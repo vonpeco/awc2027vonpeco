@@ -5,6 +5,7 @@ type Entry = { node?: { id: number; title: string; main_picture?: { medium?: str
 type Section = "Dashboard" | "Config" | "Challenges" | "Stats" | "Import" | "Settings";
 type Category = { id: string; name: string; kind: "official"|"custom"; order: number; description?: string };
 type RuleTemplate = { id:string; name:string; rule:ValidationRule; createdAt:string };
+type ActivityEntry = { id:string; type:"mission"|"category"|"assignment"|"validation"|"backup"|"official"|"template"; title:string; detail:string; at:string; missionId?:string; categoryId?:string; animeId?:number };
 const sections: {name:Section;icon:string}[] = [{name:"Dashboard",icon:"⌂"},{name:"Config",icon:"⚙"},{name:"Challenges",icon:"▦"},{name:"Stats",icon:"◷"},{name:"Import",icon:"⇧"},{name:"Settings",icon:"☷"}];
 const workerUrl = "https://mal-awc2027.madcapsoru.workers.dev";
 const storageKey = "awc2027-vonpeco-workspace-v1";
@@ -60,26 +61,29 @@ export default function App() {
   const [commentEditor,setCommentEditor] = useState<{missionId:string;ruleId:string}|null>(null);
   const [commentDraft,setCommentDraft] = useState("");
   const [storageReady,setStorageReady] = useState(false);
+  const [activityLog,setActivityLog] = useState<ActivityEntry[]>([]);
+  function addActivity(type:ActivityEntry["type"],title:string,detail:string,extra:Partial<ActivityEntry>={}) { setActivityLog(old=>[{id:crypto.randomUUID(),type,title,detail,at:new Date().toISOString(),...extra},...old].slice(0,1000)); }
 
   useEffect(() => {
     try {
       const saved = localStorage.getItem(storageKey);
       if (saved) {
-        const parsed = JSON.parse(saved) as { categories?: Category[]; missions?: Mission[]; externalEntries?: Entry[]; cachedEntries?: Entry[]; ruleTemplates?: RuleTemplate[] };
+        const parsed = JSON.parse(saved) as { categories?: Category[]; missions?: Mission[]; externalEntries?: Entry[]; cachedEntries?: Entry[]; ruleTemplates?: RuleTemplate[]; activityLog?: ActivityEntry[] };
         setCategories((parsed.categories ?? []).map((category:any,index:number)=>({...category,kind:category.kind==="official"?"official":"custom",order:typeof category.order==="number"?category.order:index})));
         setMissions(parsed.missions ?? []);
         setExternalEntries(parsed.externalEntries ?? []);
         setEntries(parsed.cachedEntries ?? []);
         setRuleTemplates(parsed.ruleTemplates ?? []);
+        setActivityLog(Array.isArray(parsed.activityLog)?parsed.activityLog:[]);
       }
     } catch { setNotice("No se pudieron recuperar los datos guardados en este navegador."); }
     finally { setStorageReady(true); }
   }, []);
   useEffect(() => {
     if (!storageReady) return;
-    try { localStorage.setItem(storageKey, JSON.stringify({ categories, missions, externalEntries, cachedEntries: entries, ruleTemplates })); }
+    try { localStorage.setItem(storageKey, JSON.stringify({ categories, missions, externalEntries, cachedEntries: entries, ruleTemplates, activityLog })); }
     catch { setNotice("No se pudieron guardar los cambios en este navegador."); }
-  }, [categories,missions,externalEntries,entries,ruleTemplates,storageReady]);
+  }, [categories,missions,externalEntries,entries,ruleTemplates,activityLog,storageReady]);
 
   async function loadAnime() {
     setLoading(true); setError("");
@@ -117,11 +121,7 @@ export default function App() {
     const requirements = missions.flatMap(m => m.requirements.map(rule => ({ mission:m, rule, result:m.validationResults?.find(v=>v.ruleId===rule.id) })));
     const assignedUnique = new Set(missions.flatMap(m=>m.assignedAnimeIds));
     const missionComplete = missions.filter(m=>m.requirements.length>0 && m.requirements.every(rule=>m.validationResults?.find(v=>v.ruleId===rule.id)?.status==="passed")).length;
-    const activity = missions.flatMap(m => [
-      ...(m.createdAt ? [{id:m.id+"-created",at:m.createdAt,title:"Misión creada",detail:m.title,kind:"mission"}] : []),
-      ...(m.assignmentHistory??[]).map((h,i)=>({id:m.id+"-assignment-"+i,at:h.at,title:h.action==="assigned"?"Anime asignado":"Anime quitado",detail:(animeByIdSafe(h.animeId)??"MAL #"+h.animeId)+" · "+m.title,kind:"assignment"})),
-      ...(m.validationResults??[]).filter(v=>v.checkedAt).map(v=>({id:m.id+"-validation-"+v.ruleId,at:v.checkedAt!,title:v.manualConfirmed?"Validación confirmada":v.status==="passed"?"Requisito cumplido":"Validación actualizada",detail:(m.requirements.find(r=>r.id===v.ruleId)?.name??"Requisito")+" · "+m.title,kind:"validation"}))
-    ]).sort((a,b)=>b.at.localeCompare(a.at)).slice(0,12);
+    const activity = activityLog.slice(0,50);
     return {
       assignedUnique:assignedUnique.size,
       assignedTotal:missions.reduce((sum,m)=>sum+m.assignedAnimeIds.length,0),
@@ -135,14 +135,14 @@ export default function App() {
       manual:requirements.filter(x=>x.rule.mode==="manual").length,
       activity
     };
-  },[missions,entries,externalEntries]);
+  },[missions,entries,externalEntries,activityLog]);
   function animeByIdSafe(id:number) { return [...entries,...externalEntries].find(e=>e.node?.id===id)?.node?.title; }
   const titles:Record<Section,string> = {Dashboard:"Tu challenge, a tu manera.",Config:"Configuración",Challenges:"Tus misiones",Stats:"Estadísticas",Import:"Importar y sincronizar",Settings:"Preferencias"};
   const filteredAnime = entries.filter(e => (e.node?.title ?? "").toLowerCase().includes(animeSearch.toLowerCase()) || String(e.node?.id ?? "").includes(animeSearch)).slice(0,30);
   function addCategory() {
     const name = categoryName.trim();
     if (!name || categories.some(c=>c.name.toLowerCase()===name.toLowerCase())) return;
-    setCategories(old=>[...old,{id:crypto.randomUUID(),name,kind:"custom",order:old.length}]); setCategoryName(""); setShowCategoryForm(false); setNotice("Categoría personalizada creada.");
+    setCategories(old=>[...old,{id:crypto.randomUUID(),name,kind:"custom",order:old.length}]); addActivity("category","Categoría creada",name); setCategoryName(""); setShowCategoryForm(false); setNotice("Categoría personalizada creada.");
   }
   function renameCategory(categoryId:string) {
     const category=categories.find(item=>item.id===categoryId);
@@ -151,6 +151,7 @@ export default function App() {
     if(!name||name.toLowerCase()===category.name.toLowerCase())return;
     if(categories.some(item=>item.id!==categoryId&&item.name.toLowerCase()===name.toLowerCase())){setNotice("Ya existe una categoría con ese nombre.");return;}
     setCategories(old=>old.map(item=>item.id===categoryId?{...item,name}:item));
+    addActivity("category","Categoría renombrada",category.name+" → "+name,{categoryId});
     setNotice("Categoría actualizada.");
   }
   function startEditMission(mission:Mission) {
@@ -159,6 +160,7 @@ export default function App() {
   function saveMissionEdit() {
     if (!editingMissionId || !editMissionTitle.trim() || !editMissionCategory) return;
     setMissions(old=>old.map(m=>m.id===editingMissionId?{...m,title:editMissionTitle.trim(),description:editMissionDescription.trim(),categoryId:editMissionCategory,updatedAt:new Date().toISOString()}:m));
+    addActivity("mission","Misión editada",editMissionTitle.trim(),{missionId:editingMissionId});
     setEditingMissionId(null);setNotice("Misión actualizada.");
   }
   function restoreOfficialMission(missionId:string) {
@@ -167,6 +169,7 @@ export default function App() {
     if(!window.confirm("Restaurar esta misión a su versión oficial original? Se reemplazarán el título, la descripción, la categoría y los requisitos oficiales. Las asignaciones y el historial se conservarán."))return;
     const snapshot=mission.officialSnapshot;
     setMissions(old=>old.map(item=>item.id===missionId?{...item,title:snapshot.title,description:snapshot.description,categoryId:snapshot.categoryId,requirements:JSON.parse(JSON.stringify(snapshot.requirements)),validationResults:[],updatedAt:new Date().toISOString()}:item));
+    addActivity("official","Misión oficial restaurada",mission.title,{missionId});
     setNotice("Misión restaurada a su versión oficial. Se conservaron tus asignaciones.");
   }
   function addMission() {
@@ -177,13 +180,14 @@ export default function App() {
     const missionId=crypto.randomUUID();
     const history=selectedAnime.map(animeId=>({animeId,action:"assigned" as const,at:now,relatedMissionIds:missions.filter(m=>m.assignedAnimeIds.includes(animeId)).map(m=>m.id)}));
     const mission: Mission = { id:missionId, categoryId:missionCategory, title:missionTitle.trim(), description:missionDescription.trim(), requirements:[], assignedAnimeIds:selectedAnime, assignmentHistory:history, status:selectedAnime.length?"in_progress":"unassigned", order:missions.length, createdAt:now, updatedAt:now };
-    setMissions(old=>[...old,mission]); setMissionTitle(""); setMissionDescription(""); setSelectedAnime([]); setShowMissionForm(false); setNotice("Misión creada. La asignación de anime quedó bajo tu control.");
+    setMissions(old=>[...old,mission]); addActivity("mission","Misión creada",mission.title,{missionId}); setMissionTitle(""); setMissionDescription(""); setSelectedAnime([]); setShowMissionForm(false); setNotice("Misión creada. La asignación de anime quedó bajo tu control.");
   }
   function assignAnime(missionId:string, animeId:number) {
     const usedMissions = missions.filter(m=>m.id!==missionId && m.assignedAnimeIds.includes(animeId));
     if (usedMissions.length && !window.confirm("Este anime ya está asignado a "+usedMissions.map(m=>"«"+m.title+"»").join(", ")+". Querés reutilizarlo también en esta misión?")) return;
     const at=new Date().toISOString();
     setMissions(old=>old.map(m=>{if(m.id!==missionId)return m;const already=m.assignedAnimeIds.includes(animeId);if(already)return m;const ids=[...m.assignedAnimeIds,animeId];return {...m,assignedAnimeIds:ids,assignmentHistory:[...(m.assignmentHistory??[]),{animeId,action:"assigned" as const,at,relatedMissionIds:usedMissions.map(x=>x.id)}],status:"in_progress",validationResults:(m.validationResults??[]).map(v=>{const rule=m.requirements.find(r=>r.id===v.ruleId);return rule?.mode==="automatic"?evaluateAutomaticRule(rule,ids):v;}),updatedAt:at};}));
+    addActivity("assignment","Anime asignado",(animeByIdSafe(animeId)??"MAL #"+animeId)+" · "+(missions.find(m=>m.id===missionId)?.title??"Misión"),{missionId,animeId});
   }
   async function lookupAndAssignAnime(missionId:string) {
     const raw=malIdDraft.trim();
@@ -266,6 +270,7 @@ export default function App() {
     }
     const result=rule.mode==="automatic"?evaluateAutomaticRule(rule,mission.assignedAnimeIds):previous?mission.validationResults?.find(v=>v.ruleId===rule.id)??{ruleId:rule.id,status:"pending" as const,message:"Requiere confirmación manual"}:{ruleId:rule.id,status:"pending" as const,message:"Requiere confirmación manual"};
     setMissions(old=>old.map(m=>m.id===mission.id?{...m,requirements:previous?m.requirements.map(r=>r.id===rule.id?rule:r):[...m.requirements,rule],validationResults:previous?(m.validationResults??[]).map(v=>v.ruleId===rule.id?result:v):[...(m.validationResults??[]),result],updatedAt:new Date().toISOString()}:m));
+    addActivity("validation",previous?"Requisito editado":"Requisito creado",rule.name,{missionId:mission.id});
     setRuleEditor(null);setEditingRuleId(null);setRuleNameDraft("");setRuleLogicDraft({id:crypto.randomUUID(),combinator:"AND",conditions:[{id:crypto.randomUUID(),field:"title",operator:"contains",value:""}]});setNotice(previous?"Requisito actualizado.":"Requisito agregado.");
   }
   function openCommentEditor(missionId:string,ruleId:string) {
@@ -275,24 +280,31 @@ export default function App() {
   function saveRuleComment() {
     if (!commentEditor) return;
     setMissions(old=>old.map(m=>m.id===commentEditor.missionId?{...m,validationResults:(m.validationResults??[]).map(v=>v.ruleId===commentEditor.ruleId?{...v,comment:commentDraft.trim(),checkedAt:new Date().toISOString()}:v),updatedAt:new Date().toISOString()}:m));
+    addActivity("validation","Comentario actualizado",commentDraft.trim()||"Comentario eliminado",{missionId:commentEditor.missionId});
     setCommentEditor(null);
   }
   function removeRule(missionId:string,ruleId:string) {
     if (!window.confirm("Eliminar este requisito y su resultado de validación?")) return;
+    const removed=missions.find(m=>m.id===missionId)?.requirements.find(r=>r.id===ruleId);
     setMissions(old=>old.map(m=>m.id===missionId?{...m,requirements:m.requirements.filter(r=>r.id!==ruleId),validationResults:(m.validationResults??[]).filter(v=>v.ruleId!==ruleId),updatedAt:new Date().toISOString()}:m));
+    addActivity("validation","Requisito eliminado",removed?.name??"Requisito",{missionId});
   }
   function confirmRule(missionId:string, ruleId:string, confirmed:boolean) {
+    const ruleName=missions.find(m=>m.id===missionId)?.requirements.find(r=>r.id===ruleId)?.name??"Requisito";
     setMissions(old=>old.map(m=>m.id===missionId?{...m,validationResults:(m.validationResults??[]).map(v=>v.ruleId===ruleId?{...v,status:confirmed?"passed":"pending",manualConfirmed:confirmed,checkedAt:new Date().toISOString(),message:confirmed?"Confirmada manualmente":"Pendiente de confirmación"}:v),updatedAt:new Date().toISOString()}:m));
+    addActivity("validation",confirmed?"Validación confirmada":"Validación reabierta",ruleName,{missionId});
   }
   function removeAnime(missionId:string, animeId:number) {
     const at=new Date().toISOString();
     setMissions(old=>old.map(m=>{if(m.id!==missionId)return m;const ids=m.assignedAnimeIds.filter(id=>id!==animeId);if(ids.length===m.assignedAnimeIds.length)return m;return {...m,assignedAnimeIds:ids,assignmentHistory:[...(m.assignmentHistory??[]),{animeId,action:"removed" as const,at}],status:ids.length===0?"unassigned":m.status,validationResults:(m.validationResults??[]).map(v=>{const rule=m.requirements.find(r=>r.id===v.ruleId);return rule?.mode==="automatic"?evaluateAutomaticRule(rule,ids):v;}),updatedAt:at};}));
+    addActivity("assignment","Anime quitado",(animeByIdSafe(animeId)??"MAL #"+animeId)+" · "+(missions.find(m=>m.id===missionId)?.title??"Misión"),{missionId,animeId});
   }
   function saveRuleAsTemplate(rule:ValidationRule) {
     const name=window.prompt("Nombre para esta plantilla",rule.name);
     if(!name?.trim()) return;
     const copy:ValidationRule=JSON.parse(JSON.stringify(rule));
     setRuleTemplates(old=>[...old,{id:crypto.randomUUID(),name:name.trim(),rule:copy,createdAt:new Date().toISOString()}]);
+    addActivity("template","Plantilla guardada",name.trim());
     setNotice("Plantilla guardada en tu biblioteca global.");
   }
   function applyRuleTemplate(templateId:string) {
@@ -305,13 +317,13 @@ export default function App() {
     setRuleEditor({missionId:ruleEditor.missionId,mode:rule.mode==="manual"?"manual":"automatic"});
   }
   function exportBackup() {
-    const backup={format:"awc2027-backup",version:1,exportedAt:new Date().toISOString(),username:"VonPeco",categories,missions,externalEntries,cachedEntries:entries,ruleTemplates};
+    const backup={format:"awc2027-backup",version:1,exportedAt:new Date().toISOString(),username:"VonPeco",categories,missions,externalEntries,cachedEntries:entries,ruleTemplates,activityLog};
     const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
     const url=URL.createObjectURL(blob);
     const link=document.createElement("a");
     link.href=url;link.download="awc2027-vonpeco-backup-"+new Date().toISOString().slice(0,10)+".json";
     document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
-    setNotice("Respaldo descargado correctamente.");
+    addActivity("backup","Respaldo descargado","Se generó una copia JSON del espacio AWC."); setNotice("Respaldo descargado correctamente.");
   }
   async function importBackup(file:File) {
     try {
@@ -320,8 +332,10 @@ export default function App() {
       if(!parsed.categories.every(isCategory)||!parsed.missions.every(isMission)||!parsed.externalEntries.every(isEntry)) throw new Error("El respaldo contiene categorías, misiones o anime con datos incompletos.");
       if(parsed.cachedEntries!==undefined&&(!Array.isArray(parsed.cachedEntries)||!parsed.cachedEntries.every(isEntry))) throw new Error("La copia de la lista MAL está incompleta o dañada.");
       if(parsed.ruleTemplates!==undefined&&(!Array.isArray(parsed.ruleTemplates)||!parsed.ruleTemplates.every(isRuleTemplate))) throw new Error("El respaldo contiene plantillas de reglas inválidas.");
+      if(parsed.activityLog!==undefined&&(!Array.isArray(parsed.activityLog)||!parsed.activityLog.every((item:any)=>isRecord(item)&&typeof item.id==="string"&&typeof item.type==="string"&&typeof item.title==="string"&&typeof item.detail==="string"&&typeof item.at==="string"))) throw new Error("El historial de actividad del respaldo está incompleto o dañado.");
       if(!window.confirm("Importar este respaldo reemplazará las categorías y misiones guardadas en este navegador. Querés continuar?")) return;
-      setCategories(parsed.categories.map((category:any,index:number)=>({...category,kind:category.kind==="official"?"official":"custom",order:typeof category.order==="number"?category.order:index})));setMissions(parsed.missions);setExternalEntries(parsed.externalEntries);setEntries(Array.isArray(parsed.cachedEntries)?parsed.cachedEntries:[]);setRuleTemplates(Array.isArray(parsed.ruleTemplates)?parsed.ruleTemplates:[]);
+      setCategories(parsed.categories.map((category:any,index:number)=>({...category,kind:category.kind==="official"?"official":"custom",order:typeof category.order==="number"?category.order:index})));setMissions(parsed.missions);setExternalEntries(parsed.externalEntries);setEntries(Array.isArray(parsed.cachedEntries)?parsed.cachedEntries:[]);setRuleTemplates(Array.isArray(parsed.ruleTemplates)?parsed.ruleTemplates:[]);setActivityLog(Array.isArray(parsed.activityLog)?parsed.activityLog:[]);
+      addActivity("backup","Respaldo restaurado",file.name);
       setNotice("Respaldo importado. Tus categorías, misiones y asignaciones fueron recuperadas.");
     } catch(e) { setNotice(e instanceof Error?e.message:"No se pudo leer el archivo de respaldo."); }
   }
@@ -341,6 +355,7 @@ export default function App() {
       });
       setCategories(old=>[...old.filter(item=>item.kind!=="official"),...officialCategories]);
       setMissions(old=>[...old.filter(item=>!item.isOfficial),...officialMissions]);
+      addActivity("official","Paquete oficial importado",file.name);
       setNotice("Estructura oficial importada. Las misiones oficiales pueden editarse y restaurarse a su versión original.");
     } catch(error) { setNotice(error instanceof Error?error.message:"No se pudo importar el paquete oficial."); }
   }
@@ -384,7 +399,7 @@ export default function App() {
           {missions.filter(m=>m.categoryId===category.id).map(mission=><article className="mission-card" key={mission.id}>{editingMissionId===mission.id?<div className="mission-edit-form"><label>Título</label><input value={editMissionTitle} onChange={e=>setEditMissionTitle(e.target.value)}/><label>Descripción</label><textarea value={editMissionDescription} onChange={e=>setEditMissionDescription(e.target.value)}/><label>Categoría</label><select value={editMissionCategory} onChange={e=>setEditMissionCategory(e.target.value)}>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select><div className="form-actions"><button className="secondary" onClick={()=>setEditingMissionId(null)}>Cancelar</button><button className="primary" onClick={saveMissionEdit} disabled={!editMissionTitle.trim()||!editMissionCategory}>Guardar cambios</button></div></div>:<div className="mission-top"><div><h4>{mission.title}</h4><p>{mission.description||"Sin descripción"}</p></div><span className="tag">{mission.assignedAnimeIds.length?"EN PROGRESO":"SIN ASIGNAR"}</span></div>}<div className="assigned-list">{mission.assignedAnimeIds.map(id=>{const anime=animeById(id);return <div className="assigned-anime" key={id}>{anime?.main_picture?.medium&&<img src={anime.main_picture.medium} alt=""/>}<span>{anime?.title??"Anime MAL #"+id}</span><button onClick={()=>removeAnime(mission.id,id)} aria-label="Quitar anime">×</button></div>})}</div><div className="validation-list"><div className="validation-heading"><b>Validaciones</b><div><button onClick={()=>{setEditingRuleId(null);setRuleEditor({missionId:mission.id,mode:"automatic"});setRuleNameDraft("");setRuleLogicDraft({id:crypto.randomUUID(),combinator:"AND",conditions:[{id:crypto.randomUUID(),field:"title",operator:"contains",value:""}]});}}>＋ Regla automática</button><button onClick={()=>{setEditingRuleId(null);setRuleEditor({missionId:mission.id,mode:"manual"});setRuleNameDraft("");}}>＋ Requisito manual</button></div></div>
           {ruleEditor?.missionId===mission.id&&<div className="rule-editor"><b>{editingRuleId?"Editar requisito":ruleEditor.mode==="automatic"?"Nueva regla automática":"Nuevo requisito manual"}</b>{ruleEditor.mode==="manual"?<>{ruleTemplates.length>0&&<><label>Usar una plantilla guardada</label><select defaultValue="" onChange={e=>e.target.value&&applyRuleTemplate(e.target.value)}><option value="">Elegir plantilla...</option>{ruleTemplates.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></>}<label>Qué requisito querés confirmar?</label><input value={ruleNameDraft} onChange={e=>setRuleNameDraft(e.target.value)} placeholder="Ej. El anime tiene más de 12 episodios"/></>:<><label>Estructura de condiciones</label><RuleTreeEditor group={ruleLogicDraft} onChange={setRuleLogicDraft}/><small>Podés combinar condiciones y subgrupos. Cada grupo decide si exige todas (AND) o acepta cualquiera (OR). La evaluación se realiza por anime asignado.</small></>}<div className="form-actions"><button className="secondary" onClick={()=>{setRuleEditor(null);setEditingRuleId(null);}}>Cancelar</button><button className="primary" onClick={saveRuleDraft} disabled={ruleEditor.mode==="manual"?!ruleNameDraft.trim():!hasRuleCondition(ruleLogicDraft)}>Guardar requisito</button></div></div>}{mission.requirements.map(rule=>{const result=mission.validationResults?.find(v=>v.ruleId===rule.id);return <div className="validation-item" key={rule.id}>{rule.mode==="manual"?<label className="validation-check"><input type="checkbox" checked={result?.manualConfirmed??false} onChange={e=>confirmRule(mission.id,rule.id,e.target.checked)}/><span>{rule.name}</span></label>:<div className="validation-rule-name">{rule.name}</div>}<span className={"validation-status "+(result?.status==="passed"?"passed":result?.status==="failed"?"failed":"pending")}>{result?.status==="passed"?"CUMPLIDA":result?.status==="failed"?"NO CUMPLE":"PENDIENTE"}</span><button className="comment-button" onClick={()=>saveRuleAsTemplate(rule)}>Guardar plantilla</button><button className="comment-button" onClick={()=>startEditRule(mission.id,rule)}>Editar</button><button className="comment-button" onClick={()=>openCommentEditor(mission.id,rule.id)}>{result?.comment?"Editar comentario":"＋ Comentario"}</button><button className="comment-button" onClick={()=>removeRule(mission.id,rule.id)}>Eliminar</button>{commentEditor?.missionId===mission.id&&commentEditor.ruleId===rule.id&&<div className="comment-editor"><textarea value={commentDraft} onChange={e=>setCommentDraft(e.target.value)} placeholder="Comentario opcional"/><div><button className="secondary" onClick={()=>setCommentEditor(null)}>Cancelar</button><button className="primary" onClick={saveRuleComment}>Guardar comentario</button></div></div>}{result?.message&&<p className="validation-comment">{result.message}</p>}{result?.comment&&<p className="validation-comment">{result.comment}</p>}</div>})}{!mission.requirements.length&&<p className="validation-empty">Todavía no hay requisitos de validación.</p>}</div>{(mission.assignmentHistory?.length??0)>0&&<div className="assignment-history"><small>Historial de asignaciones: {mission.assignmentHistory!.length} movimientos · último cambio {new Date(mission.assignmentHistory![mission.assignmentHistory!.length-1].at).toLocaleString("es-AR")}</small></div>}<div className="mission-actions">{mission.isOfficial&&mission.officialSnapshot&&<button onClick={()=>restoreOfficialMission(mission.id)}>Restaurar versión oficial</button>}<button onClick={()=>startEditMission(mission)}>Editar misión</button><button onClick={()=>{setMalIdEditor(malIdEditor===mission.id?null:mission.id);setMalIdDraft("");}}>＋ Asignar por MAL ID</button>{malIdEditor===mission.id&&<div className="mal-id-editor"><label>Buscá un anime por su ID de MyAnimeList</label><div><input inputMode="numeric" value={malIdDraft} onChange={e=>setMalIdDraft(e.target.value)} placeholder="Ej. 5114" onKeyDown={e=>e.key==="Enter"&&!malIdLoading&&void lookupAndAssignAnime(mission.id)}/><button className="primary" disabled={malIdLoading||!malIdDraft.trim()} onClick={()=>void lookupAndAssignAnime(mission.id)}>{malIdLoading?"Buscando...":"Buscar y asignar"}</button><button className="secondary" onClick={()=>setMalIdEditor(null)}>Cancelar</button></div><small>Se consulta MAL directamente. No se modifica tu lista personal.</small></div>}{mission.isOfficial?<span className="tag">MISIÓN OFICIAL</span>:<button onClick={()=>{if(window.confirm("Eliminar esta misión?"))setMissions(old=>old.filter(m=>m.id!==mission.id));}}>Eliminar misión</button>}</div></article>)}
         </div>)}
-        <div className="storage-note">Tus cambios se guardan localmente en este navegador. La sincronización en la nube y el respaldo entre dispositivos se implementarán en una etapa posterior.</div>
+        <div className="storage-note">Tus cambios se guardan localmente en este navegador. El historial de actividad también se incluye en los respaldos. La sincronización en la nube se implementará en una etapa posterior.</div>
       </section>:<section className="panel module"><span className="module-icon">{sections.find(s=>s.name===active)?.icon}</span><small>MÓDULO AWC 2027</small><h2>{active}</h2><p>Esta sección ya tiene su lugar en la aplicación. La vamos a implementar por etapas, conservando tus decisiones y sin automatizar la asignación de anime.</p><span className="tag">EN CONSTRUCCIÓN</span></section>}
       <footer className="page-footer"><span>AWC 2027 · Hecho para tu forma de ver anime.</span><span>{lastSync?"MAL · "+lastSync:"ESPERANDO DATOS"}</span></footer>
     </main>
