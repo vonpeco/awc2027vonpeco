@@ -16,6 +16,7 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [ ] Confirm official categories cannot be renamed or deleted and official missions cannot be deleted.
 - [ ] Confirm official missions can be edited and restored from their original snapshots.
 - [ ] Test nested AND/OR groups, all supported fields and operators.
+- [x] Unit-test MAL ID numeric input validation and nonnegative score/episode thresholds.
 - [ ] Test missing MAL data remains pending rather than incorrectly failing.
 - [ ] Test manual validation, optional comments and mixed validation.
 - [ ] Edit MAL start/finish dates and confirm date-based rules are recalculated.
