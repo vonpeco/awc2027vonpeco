@@ -258,6 +258,7 @@ export default function App() {
       const logic=clean(ruleLogicDraft);
       const name=validLeaves.map(condition=>(condition.field==="title"?"Título contiene ":condition.field==="malId"?"MAL ID es ":"Estado MAL es ")+String(condition.value)).join(" · ");
       rule={id:previous?.id??crypto.randomUUID(),name,mode:"automatic",condition:validLeaves[0],logic};
+    }
     const result=rule.mode==="automatic"?evaluateAutomaticRule(rule,mission.assignedAnimeIds):previous?mission.validationResults?.find(v=>v.ruleId===rule.id)??{ruleId:rule.id,status:"pending" as const,message:"Requiere confirmación manual"}:{ruleId:rule.id,status:"pending" as const,message:"Requiere confirmación manual"};
     setMissions(old=>old.map(m=>m.id===mission.id?{...m,requirements:previous?m.requirements.map(r=>r.id===rule.id?rule:r):[...m.requirements,rule],validationResults:previous?(m.validationResults??[]).map(v=>v.ruleId===rule.id?result:v):[...(m.validationResults??[]),result],updatedAt:new Date().toISOString()}:m));
     setRuleEditor(null);setEditingRuleId(null);setRuleNameDraft("");setRuleConditionsDraft([{field:"title",value:""}]);setRuleCombinatorDraft("AND");setRuleLogicDraft({id:crypto.randomUUID(),combinator:"AND",conditions:[{id:crypto.randomUUID(),field:"title",operator:"contains",value:""}]});setNotice(previous?"Requisito actualizado.":"Requisito agregado.");
