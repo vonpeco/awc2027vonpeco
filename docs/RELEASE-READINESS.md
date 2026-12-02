@@ -23,7 +23,7 @@ This document tracks the release gate. The feature branch is not production.
 
 - Confirm the final official AWC 2027 categories and missions; import only a verified official pack.
 - Implement and test authenticated MAL OAuth if private-list access is required. Current list integration is read-only and uses the public username endpoint.
-- Configure the Cloudflare KV binding `AWC_WORKSPACES` and deploy the updated Worker. The browser-side AES-GCM encryption, versioned storage API and conflict-resolution UI are implemented, but cross-device behavior is not live until the binding is configured and tested.
+- Configure the Cloudflare D1 binding `AWC_DB`, apply the workspace migration and deploy the updated Worker. The browser-side AES-GCM encryption, atomic versioned storage API and conflict-resolution UI are implemented, but cross-device behavior is not live until the binding is configured and tested.
 - Complete functional tests for backup/restore, encrypted sync, conflict resolution, rule evaluation, linked templates, command import/export, date preservation and mission filtering.
 - Perform real browser QA on desktop and mobile, including install/offline behavior and touch interactions.
 - Verify the Cloudflare Worker configuration and production endpoints without exposing secrets.
