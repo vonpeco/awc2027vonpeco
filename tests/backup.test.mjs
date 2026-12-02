@@ -126,3 +126,30 @@ test("restores older valid backups with omitted optional collections", async () 
   assert.equal(restored.profiles,undefined);
   assert.equal(restored.commands,undefined);
 });
+
+test("rejects missions with duplicate or invalid anime assignments",()=>{
+  const duplicate=stored();duplicate.missions[0].assignedAnimeIds=[5114,5114];
+  assert.equal(validateStoredWorkspace(duplicate,checks).ok,false);
+  const invalid=stored();invalid.missions[0].assignedAnimeIds=[-1];
+  assert.equal(validateStoredWorkspace(invalid,checks).ok,false);
+});
+test("rejects validation results that point to missing or duplicate rules",()=>{
+  const missing=stored();missing.missions[0].validationResults=[{ruleId:"missing",status:"passed"}];
+  assert.equal(validateStoredWorkspace(missing,checks).ok,false);
+  const duplicate=stored();duplicate.missions[0].validationResults=[{ruleId:"r1",status:"passed"},{ruleId:"r1",status:"pending"}];
+  assert.equal(validateStoredWorkspace(duplicate,checks).ok,false);
+});
+test("rejects a mission when its category collection is missing",()=>{
+  const data=stored();data.categories=[];
+  assert.equal(validateStoredWorkspace(data,checks).ok,false);
+});
+test("rejects duplicate MAL entries and invalid calendar dates",()=>{
+  const duplicate=stored();duplicate.cachedEntries=[{node:{id:5114,title:"A"}},{node:{id:5114,title:"B"}}];
+  assert.equal(validateStoredWorkspace(duplicate,checks).ok,false);
+  const invalid=stored();invalid.dateOverrides={"5114":{startDateEdited:"2025-02-30"}};
+  assert.equal(validateStoredWorkspace(invalid,checks).ok,false);
+});
+test("rejects an active command profile that is not present",()=>{
+  const data=stored();data.activeProfileId="missing";
+  assert.equal(validateStoredWorkspace(data,checks).ok,false);
+});

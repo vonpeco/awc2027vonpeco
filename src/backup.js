@@ -1,3 +1,65 @@
+
+function validDate(value) {
+  if (value === undefined || value === null) return true;
+  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const parsed = new Date(value + "T00:00:00.000Z");
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+function validateWorkspaceRelations(data, checks) {
+  const unique = (items, key = "id") => new Set(items.map(item => item[key])).size === items.length;
+  const categories = data.categories ?? [];
+  const missions = data.missions ?? [];
+  const templates = data.ruleTemplates ?? [];
+  const profiles = data.profiles ?? [];
+  const commands = data.commands ?? [];
+
+  if (!unique(categories) || !unique(missions) ||
+      missions.some(mission => !categories.some(category => category.id === mission.categoryId) ||
+        !unique(mission.requirements) ||
+        (Array.isArray(mission.assignedAnimeIds) &&
+          (mission.assignedAnimeIds.some(id => !Number.isInteger(id) || id <= 0) ||
+           new Set(mission.assignedAnimeIds).size !== mission.assignedAnimeIds.length)) ||
+        (Array.isArray(mission.validationResults) &&
+          (!unique(mission.validationResults, "ruleId") ||
+           mission.validationResults.some(result => !mission.requirements.some(rule => rule.id === result.ruleId)))) ||
+        (Array.isArray(mission.assignmentHistory) &&
+          mission.assignmentHistory.some(item => !Number.isInteger(item.animeId) || item.animeId <= 0 ||
+            !["assigned", "removed"].includes(item.action) || typeof item.at !== "string" ||
+            Number.isNaN(Date.parse(item.at)) ||
+            (item.relatedMissionIds !== undefined && (!Array.isArray(item.relatedMissionIds) ||
+              item.relatedMissionIds.some(id => typeof id !== "string"))))))) {
+    return "Los datos contienen IDs duplicados, asignaciones inválidas o referencias de misión inconsistentes.";
+  }
+
+  for (const key of ["externalEntries", "cachedEntries"]) {
+    const entries = data[key] ?? [];
+    if (!unique(entries, "node.id")) {
+      const ids = entries.map(entry => entry.node.id);
+      if (new Set(ids).size !== ids.length) return "La colección " + key + " contiene anime duplicados.";
+    }
+  }
+  if (!unique(templates) || missions.some(mission =>
+      mission.requirements.some(rule => rule.templateId && !templates.some(template => template.id === rule.templateId)))) {
+    return "Las reglas guardadas apuntan a plantillas inexistentes o duplicadas.";
+  }
+  if (!unique(profiles) || !unique(commands) ||
+      (data.activeProfileId !== undefined && !profiles.some(profile => profile.id === data.activeProfileId)) ||
+      commands.some(command =>
+        (command.scope === "profile" && !profiles.some(profile => profile.id === command.profileId)) ||
+        (command.action === "navigate" && !checks.sections.some(section => section.name === command.target)))) {
+    return "Los perfiles o comandos guardados contienen referencias inválidas.";
+  }
+  if (data.dateOverrides !== undefined &&
+      Object.entries(data.dateOverrides).some(([id, value]) =>
+        !/^[0-9]+$/.test(id) || Number(id) <= 0 ||
+        !["startDateOriginal", "finishDateOriginal", "startDateEdited", "finishDateEdited"].every(key =>
+          value[key] === undefined || validDate(value[key])))) {
+    return "Las fechas editadas contienen IDs o fechas inválidas.";
+  }
+  return "";
+}
+
 export function validateBackup(data, checks) {
   const fail = message => ({ ok: false, error: message });
   if (!data || typeof data !== "object" || Array.isArray(data) ||
@@ -28,26 +90,8 @@ export function validateBackup(data, checks) {
     return fail("Las fechas editadas del respaldo están incompletas o dañadas.");
   }
 
-  const unique = (items, key = "id") => new Set(items.map(item => item[key])).size === items.length;
-  if (!unique(data.categories) || !unique(data.missions) ||
-      data.missions.some(mission => !data.categories.some(category => category.id === mission.categoryId) ||
-        !unique(mission.requirements))) {
-    return fail("El respaldo contiene IDs duplicados o misiones sin una categoría válida.");
-  }
-  const templates = data.ruleTemplates ?? [];
-  if (!unique(templates) || data.missions.some(mission =>
-      mission.requirements.some(rule => rule.templateId && !templates.some(template => template.id === rule.templateId)))) {
-    return fail("El respaldo contiene plantillas duplicadas o reglas vinculadas a plantillas inexistentes.");
-  }
-  const profiles = data.profiles ?? [];
-  const commands = data.commands ?? [];
-  if (!unique(profiles) || !unique(commands) ||
-      (data.activeProfileId !== undefined && !profiles.some(profile => profile.id === data.activeProfileId)) ||
-      commands.some(command =>
-        (command.scope === "profile" && !profiles.some(profile => profile.id === command.profileId)) ||
-        (command.action === "navigate" && !sections.some(section => section.name === command.target)))) {
-    return fail("El respaldo contiene perfiles o comandos duplicados, o referencias inexistentes.");
-  }
+  const relationError = validateWorkspaceRelations(data, { sections });
+  if (relationError) return fail(relationError);
   return { ok: true, error: "" };
 }
 
@@ -78,29 +122,8 @@ export function validateStoredWorkspace(data, checks) {
       (data.activeProfileId !== undefined && typeof data.activeProfileId !== "string")) {
     return fail("La configuración de sincronización o perfiles está dañada.");
   }
-  const unique = (items, key = "id") => new Set(items.map(item => item[key])).size === items.length;
-  const categories = data.categories ?? [];
-  const missions = data.missions ?? [];
-  const templates = data.ruleTemplates ?? [];
-  const profiles = data.profiles ?? [];
-  const commands = data.commands ?? [];
-  if (!unique(categories) || !unique(missions) ||
-      missions.some(mission =>
-        (categories.length > 0 && !categories.some(category => category.id === mission.categoryId)) ||
-        !unique(mission.requirements))) {
-    return fail("Los datos guardados contienen IDs duplicados o referencias a categorías inexistentes.");
-  }
-  if (!unique(templates) || missions.some(mission =>
-      mission.requirements.some(rule => rule.templateId && !templates.some(template => template.id === rule.templateId)))) {
-    return fail("Las reglas guardadas apuntan a plantillas inexistentes o duplicadas.");
-  }
-  if (!unique(profiles) || !unique(commands) ||
-      (data.activeProfileId !== undefined && profiles.length > 0 && !profiles.some(profile => profile.id === data.activeProfileId)) ||
-      commands.some(command =>
-        (command.scope === "profile" && !profiles.some(profile => profile.id === command.profileId)) ||
-        (command.action === "navigate" && !sections.some(section => section.name === command.target)))) {
-    return fail("Los perfiles o comandos guardados contienen referencias inválidas.");
-  }
+  const relationError = validateWorkspaceRelations(data, { sections });
+  if (relationError) return fail(relationError);
   return { ok: true, error: "" };
 }
 
