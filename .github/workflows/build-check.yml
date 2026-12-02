@@ -2,7 +2,7 @@ name: Build check
 
 on:
   push:
-    branches: ["feature/react-foundation"]
+    branches: ["feature/react-foundation", "feature/preview-demo-mode"]
   pull_request:
     branches: ["main"]
 
