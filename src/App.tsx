@@ -331,7 +331,7 @@ export default function App() {
         if(item.field==="title")actual=entry.node?.title;
         if(item.field==="malId")actual=entry.node?.id;
         if(item.field==="malStatus")actual=entry.list_status?.status;
-        if(item.field==="malScore")actual=entry.list_status?.score;
+        if(item.field==="malScore")actual=(entry.list_status?.score??0)>0?entry.list_status?.score:undefined;
         if(item.field==="episodesWatched")actual=entry.list_status?.num_episodes_watched;
         if(item.operator==="is_present")return actual!==undefined&&actual!==null&&actual!=="";
         if(actual===undefined||actual===null||actual==="")return null;
