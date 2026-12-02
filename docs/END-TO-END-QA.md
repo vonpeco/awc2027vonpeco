@@ -28,7 +28,7 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [x] Unit-test MAL ID numeric input validation and nonnegative score/episode thresholds.
 - [ ] Test missing MAL data remains pending rather than incorrectly failing.
 - [ ] Test manual validation, optional comments and mixed validation.
-- [ ] Playwright: edit MAL start/finish dates, reload, confirm local overrides persist and no write request is sent to MAL.
+- [x] Playwright: edit MAL start/finish dates, reload, confirm local overrides persist and no write request is sent to MAL.
 - [x] Playwright: edit one linked rule and confirm it detaches without changing the source rule.
 - [ ] Playwright: update a linked template and confirm the new rule propagates to every linked mission.
 - [ ] Copy a rule template, link a template, update a linked template and verify every linked mission receives the update.
@@ -63,7 +63,7 @@ Run this checklist against a staging/preview deployment before merging or publis
 ## Offline and encrypted multi-device sync
 - [x] Unit-test service-worker network-first refresh, offline cache fallback, app-path scoping, API exclusion and app-owned cache cleanup.
 - [ ] Install the PWA and open it offline after a successful first visit.
-- [ ] Playwright: verify the production-built service worker serves the cached app shell after network loss.
+- [x] Playwright: verify the production-built service worker serves the cached app shell after network loss.
 - [ ] Confirm local missions and cached MAL entries remain accessible offline.
 - [ ] Configure D1 binding AWC_DB and apply the SQL migration.
 - [ ] Create a sync code on device A and sync the workspace.
