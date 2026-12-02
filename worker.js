@@ -73,14 +73,17 @@ async function workspaceRoute(request, env, incoming, origin) {
   if (!current) {
     if (body.baseVersion !== 0) return json({ conflict: true, version: 0, record: null }, 409, origin);
     const inserted = await env.AWC_DB.prepare(
-      "INSERT INTO awc_workspaces (id, version, updated_at, iv, ciphertext) VALUES (?, 1, ?, ?, ?) ON CONFLICT(id) DO NOTHING RETURNING version"
-    ).bind(id, body.updatedAt, body.iv, body.ciphertext).first();
+      "INSERT INTO awc_workspaces (id, version, updated_at, iv, ciphertext, auth_key) VALUES (?, 1, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING RETURNING version"
+    ).bind(id, body.updatedAt, body.iv, body.ciphertext, body.authKey).first();
     if (!inserted) {
       const latest = await selectCurrent();
       return json({ conflict: true, version: latest?.version ?? 0, record: toRecord(latest) }, 409, origin);
     }
     return json({ version: inserted.version, updatedAt: body.updatedAt }, 200, origin);
   }
+
+  const expectedAuth = await signUpdate(current.auth_key, body.baseVersion, body.updatedAt, body.iv, body.ciphertext);
+  if (!safeEqual(body.auth, expectedAuth)) return json({ error: "La clave de sincronización no es válida." }, 403, origin);
 
   const updated = await env.AWC_DB.prepare(
     "UPDATE awc_workspaces SET version = version + 1, updated_at = ?, iv = ?, ciphertext = ? WHERE id = ? AND version = ? RETURNING version"
