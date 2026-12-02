@@ -531,3 +531,38 @@ test("reusing an anime across missions requires confirmation and records assignm
   await expect(second).toContainText("Historial de asignaciones: 2 movimientos");
   expect(await page.evaluate(() => JSON.stringify(Object.keys(localStorage)))).toContain(workspaceKey);
 });
+
+
+test("an anime found by MAL ID outside the personal list is added only to the local mission", async ({ page }) => {
+  const malMutations = [];
+  page.on("request", request => {
+    if (request.url().startsWith(malOrigin + "/api/") &&
+        ["POST", "PUT", "PATCH", "DELETE"].includes(request.method())) {
+      malMutations.push(request.method());
+    }
+  });
+  await page.route(malOrigin + "/api/anime/999999", route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ id: 999999, title: "Anime externo QA", main_picture: { medium: "" } })
+  }));
+
+  await page.goto("./");
+  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await page.getByRole("button", { name: /Categoría/ }).click();
+  await page.getByPlaceholder("Nombre de la categoría").fill("MAL ID QA");
+  await page.getByRole("button", { name: "Crear categoría" }).click();
+  await page.getByRole("button", { name: "Nueva misión" }).click();
+  await page.getByPlaceholder("Ej. Ver un anime de...").fill("Misión con anime externo");
+  await page.getByPlaceholder("Requisitos o notas de la misión").fill("El anime no está en la lista personal");
+  await page.locator(".form-panel select").selectOption({ label: "MAL ID QA" });
+  await page.getByRole("button", { name: "Guardar misión", exact: true }).click();
+
+  const mission = page.locator(".mission-card").filter({ hasText: "Misión con anime externo" });
+  await mission.getByRole("button", { name: "＋ Asignar por MAL ID" }).click();
+  await mission.getByPlaceholder("Ej. 5114").fill("999999");
+  await mission.getByRole("button", { name: "Buscar y asignar" }).click();
+  await expect(mission).toContainText("Anime externo QA");
+  await expect(mission).toContainText("Historial de asignaciones: 1 movimientos");
+  expect(malMutations).toEqual([]);
+});
