@@ -225,7 +225,7 @@ export default function App() {
     if(command.action==="new-mission"){setActive("Challenges");setShowMissionForm(true);}
     if(command.action==="new-category"){setActive("Challenges");setShowCategoryForm(true);}
     if(command.action==="backup")setActive("Import");
-    if(command.action==="copy-text"&&command.payload)void navigator.clipboard.writeText(command.payload).then(()=>setNotice("Texto copiado al portapapeles.")).catch(()=>setNotice("No se pudo copiar el texto en este navegador."));
+    if(command.action==="copy-text"&&command.payload){if(navigator.clipboard?.writeText)void navigator.clipboard.writeText(command.payload).then(()=>setNotice("Texto copiado al portapapeles.")).catch(()=>setNotice("No se pudo copiar el texto en este navegador."));else setNotice("Este navegador no permite copiar automáticamente.");}
   }
   function saveCommandDraft() {
     const name=commandNameDraft.trim();if(!name)return;
