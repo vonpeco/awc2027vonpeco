@@ -599,3 +599,64 @@ test("global and profile-specific commands stay in their intended profiles", asy
   await expect(page.locator(".quick-menu")).not.toContainText("Solo Perfil QA");
   await expect(page.locator(".quick-menu")).toContainText("Comando global QA");
 });
+
+
+test("a valid official pack preserves personal content and protects/restores official missions", async ({ page }) => {
+  await page.goto("./");
+  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await page.getByRole("button", { name: /Categoría/ }).click();
+  await page.getByPlaceholder("Nombre de la categoría").fill("Categoría personal preservada");
+  await page.getByRole("button", { name: "Crear categoría" }).click();
+  await page.getByRole("button", { name: "Nueva misión" }).click();
+  await page.getByPlaceholder("Ej. Ver un anime de...").fill("Misión personal preservada");
+  await page.getByPlaceholder("Requisitos o notas de la misión").fill("No se debe borrar al importar");
+  await page.locator(".form-panel select").selectOption({ label: "Categoría personal preservada" });
+  await page.getByRole("button", { name: "Guardar misión", exact: true }).click();
+
+  const pack = {
+    format: "awc2027-official-pack",
+    version: 1,
+    categories: [{ id: "official-qa-category", name: "Categoría oficial QA" }],
+    missions: [{
+      id: "official-qa-mission",
+      categoryId: "official-qa-category",
+      title: "Misión oficial original QA",
+      description: "Paquete sintético para probar la importación",
+      requirements: [{
+        id: "official-qa-rule",
+        name: "Título contiene Alpha",
+        mode: "automatic",
+        logic: {
+          id: "official-qa-group",
+          combinator: "AND",
+          conditions: [{ id: "official-qa-condition", field: "title", operator: "contains", value: "Alpha" }]
+        }
+      }]
+    }]
+  };
+
+  await page.locator("button.nav").filter({ hasText: "Config" }).click();
+  page.once("dialog", dialog => dialog.accept());
+  await page.locator(".import-file input[type=file]").setInputFiles({
+    name: "awc2027-official-qa.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(pack))
+  });
+
+  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await expect(page.getByText("Misión personal preservada")).toBeVisible();
+  const officialCategory = page.locator(".category-block").filter({ hasText: "Categoría oficial QA" });
+  await expect(officialCategory).toContainText("OFICIAL · PROTEGIDA");
+  await expect(officialCategory.getByRole("button", { name: "Eliminar categoría" })).toHaveCount(0);
+  const officialMission = page.locator(".mission-card").filter({ hasText: "Misión oficial original QA" });
+  await expect(officialMission.getByRole("button", { name: "Eliminar misión" })).toHaveCount(0);
+
+  await officialMission.getByRole("button", { name: "Editar misión" }).click();
+  await page.locator(".mission-edit-form input").fill("Misión oficial editada QA");
+  await page.locator(".mission-edit-form").getByRole("button", { name: "Guardar cambios" }).click();
+  const editedOfficial = page.locator(".mission-card").filter({ hasText: "Misión oficial editada QA" });
+  page.once("dialog", dialog => dialog.accept());
+  await editedOfficial.getByRole("button", { name: "Restaurar versión oficial" }).click();
+  await expect(page.getByText("Misión oficial original QA")).toBeVisible();
+  await expect(page.getByText("Misión personal preservada")).toBeVisible();
+});
