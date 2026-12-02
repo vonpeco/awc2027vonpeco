@@ -29,7 +29,8 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [ ] Test missing MAL data remains pending rather than incorrectly failing.
 - [ ] Test manual validation, optional comments and mixed validation.
 - [ ] Playwright: edit MAL start/finish dates, reload, confirm local overrides persist and no write request is sent to MAL.
-- [ ] Playwright: edit one linked rule and confirm it detaches without changing the source rule.
+- [x] Playwright: edit one linked rule and confirm it detaches without changing the source rule.
+- [ ] Playwright: update a linked template and confirm the new rule propagates to every linked mission.
 - [ ] Copy a rule template, link a template, update a linked template and verify every linked mission receives the update.
 - [x] Unit-test linked-template drift detection when editing a linked rule, missing-template handling, copy isolation and key-order-independent comparisons.
 - [ ] Verify an individually edited linked rule is automatically detached and does not silently change other missions.
