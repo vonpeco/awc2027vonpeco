@@ -130,7 +130,7 @@ test("workspace endpoint rejects malformed, oversized and unauthenticated initia
   assert.deepEqual(await unchanged.json(),{version:0,record:null});
 });
 
-test("workspace CORS preflight advertises only the required methods and canonical origin",async()=>{
+test("workspace CORS allows only the canonical application origin",async()=>{
   const allowed=await worker.fetch(request("OPTIONS"),{});
   assert.equal(allowed.status,204);
   assert.equal(allowed.headers.get("Access-Control-Allow-Origin"),origin);
@@ -138,7 +138,11 @@ test("workspace CORS preflight advertises only the required methods and canonica
   const hostile=await worker.fetch(new Request("https://worker.test/api/workspace?id="+id,{
     method:"OPTIONS",headers:{Origin:"https://attacker.example"}
   }),{});
-  assert.equal(hostile.headers.get("Access-Control-Allow-Origin"),origin);
+  assert.equal(hostile.headers.get("Access-Control-Allow-Origin"),null,"untrusted origins must not receive CORS access");
+  const hostileRead=await worker.fetch(new Request("https://worker.test/api/workspace?id="+id,{
+    method:"GET",headers:{Origin:"https://attacker.example"}
+  }),{AWC_DB:makeDB()});
+  assert.equal(hostileRead.headers.get("Access-Control-Allow-Origin"),null,"untrusted origins must not read workspace data in a browser");
 });
 
 test("MAL proxy rejects invalid usernames and unknown routes without upstream requests",async()=>{
