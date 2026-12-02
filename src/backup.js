@@ -24,7 +24,7 @@ export function validateBackup(data, checks) {
   }
   if (data.dateOverrides !== undefined &&
       (!data.dateOverrides || typeof data.dateOverrides !== "object" || Array.isArray(data.dateOverrides) ||
-       Object.entries(data.dateOverrides).some(([id, value]) => !/^\\d+$/.test(id) || !isDateOverride(value)))) {
+       Object.entries(data.dateOverrides).some(([id, value]) => !/^\d+$/.test(id) || !isDateOverride(value)))) {
     return fail("Las fechas editadas del respaldo están incompletas o dañadas.");
   }
 
@@ -69,7 +69,7 @@ export function validateStoredWorkspace(data, checks) {
   }
   if (data.dateOverrides !== undefined &&
       (!data.dateOverrides || typeof data.dateOverrides !== "object" || Array.isArray(data.dateOverrides) ||
-       Object.entries(data.dateOverrides).some(([id, value]) => !/^\\d+$/.test(id) || !isDateOverride(value)))) {
+       Object.entries(data.dateOverrides).some(([id, value]) => !/^\d+$/.test(id) || !isDateOverride(value)))) {
     return fail("Las fechas editadas guardadas están incompletas o dañadas.");
   }
   if ((data.syncCode !== undefined && typeof data.syncCode !== "string") ||
