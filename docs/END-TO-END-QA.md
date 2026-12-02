@@ -17,7 +17,7 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [ ] Confirm list refresh updates MAL fields without overwriting locally edited dates.
 - [ ] Search by anime title and MAL ID.
 - [ ] Look up an anime by MAL ID that is not in the user's list; confirm it is added only to the local workspace.
-- [ ] Assign an anime already used by another mission; confirm the warning and explicit confirmation are shown.
+- [ ] Playwright: reuse an anime across missions only after explicit confirmation; verify assignment and removal history.
 - [ ] Confirm assignment history records assign and remove actions.
 
 ## Mission and rule behavior
