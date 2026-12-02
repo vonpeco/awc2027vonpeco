@@ -6,6 +6,7 @@ import { evaluateAutomaticRule as evaluateAutomaticRuleCore, evaluateMixedRule a
 import { createBackupPayload, restoreBackupPayload, validateBackup, validateStoredWorkspace } from "./backup.js";
 import { preserveRecoveryCopy, validateRecoveryPayload } from "./recovery.js";
 import { calculateChallengeStats } from "./stats.js";
+import { validateCommandBundle } from "./commands.js";
 
 type Entry = { node?: { id: number; title: string; main_picture?: { medium?: string } }; list_status?: { status?: string; score?: number; num_episodes_watched?: number; start_date?: string | null; finish_date?: string | null; updated_at?: string }; };
 type Section = "Dashboard" | "Config" | "Challenges" | "Stats" | "Import" | "Settings";
@@ -360,8 +361,8 @@ export default function App() {
   async function importCommands(file:File) {
     try {
       const data=JSON.parse(await file.text());
-      if(data?.format!=="awc2027-commands"||data?.version!==1||!Array.isArray(data.profiles)||!Array.isArray(data.commands)||!data.profiles.every((p:any)=>isRecord(p)&&typeof p.id==="string"&&typeof p.name==="string")||!data.commands.every((c:any)=>isRecord(c)&&typeof c.id==="string"&&typeof c.name==="string"&&["navigate","sync","new-mission","new-category","backup","copy-text","cloud-sync"].includes(c.action)&&["global","profile"].includes(c.scope)&&typeof c.favorite==="boolean"&&(c.action!=="copy-text"||typeof c.payload==="string")))throw new Error("El archivo de comandos no es válido.");
-      if(!data.profiles.length||new Set(data.profiles.map((p:any)=>p.id)).size!==data.profiles.length||new Set(data.commands.map((c:any)=>c.id)).size!==data.commands.length||data.commands.some((c:any)=>c.scope==="profile"&&!data.profiles.some((p:any)=>p.id===c.profileId)||c.action==="navigate"&&!sections.some(section=>section.name===c.target)))throw new Error("El archivo contiene perfiles duplicados o comandos con destinos/perfiles inexistentes.");
+      const validation=validateCommandBundle(data,sections);
+      if(!validation.ok)throw new Error(validation.error);
       if(!window.confirm("Importar estos perfiles y comandos reemplazará la configuración actual. Continuar?"))return;
       setProfiles(data.profiles);setCommands(data.commands);setActiveProfileId(data.profiles[0]?.id??"general");setNotice("Perfiles y comandos importados.");
     } catch(e) { setNotice(e instanceof Error?e.message:"No se pudo importar el archivo."); }

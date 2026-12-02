@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { validateCommandBundle } from "../src/commands.js";
+const sections=["Dashboard","Config","Challenges","Stats","Import","Settings"].map(name=>({name}));
+const valid=()=>({format:"awc2027-commands",version:1,profiles:[{id:"general",name:"General"},{id:"sakuga",name:"Sakuga"}],commands:[{id:"home",name:"Inicio",action:"navigate",target:"Dashboard",scope:"global",favorite:true},{id:"copy",name:"Copiar",action:"copy-text",payload:"hello",scope:"profile",profileId:"sakuga",favorite:false}]});
+test("accepts a valid portable command bundle",()=>assert.equal(validateCommandBundle(valid(),sections).ok,true));
+test("rejects unsupported actions, scopes and missing copy payloads",()=>{const a=valid();a.commands[0].action="delete-mal";assert.equal(validateCommandBundle(a,sections).ok,false);const b=valid();b.commands[0].scope="private";assert.equal(validateCommandBundle(b,sections).ok,false);const c=valid();delete c.commands[1].payload;assert.equal(validateCommandBundle(c,sections).ok,false);});
+test("rejects duplicate profile and command IDs",()=>{const a=valid();a.profiles.push({...a.profiles[0]});assert.equal(validateCommandBundle(a,sections).ok,false);const b=valid();b.commands.push({...b.commands[0]});assert.equal(validateCommandBundle(b,sections).ok,false);});
+test("rejects references to missing profiles and navigation destinations",()=>{const a=valid();a.commands[1].profileId="missing";assert.equal(validateCommandBundle(a,sections).ok,false);const b=valid();b.commands[0].target="Missing";assert.equal(validateCommandBundle(b,sections).ok,false);});
+test("validation does not mutate the imported bundle",()=>{const data=valid();const before=JSON.stringify(data);validateCommandBundle(data,sections);assert.equal(JSON.stringify(data),before);});
