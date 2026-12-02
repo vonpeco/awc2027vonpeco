@@ -8,6 +8,12 @@ type RuleTemplate = { id:string; name:string; rule:ValidationRule; createdAt:str
 const sections: {name:Section;icon:string}[] = [{name:"Dashboard",icon:"⌂"},{name:"Config",icon:"⚙"},{name:"Challenges",icon:"▦"},{name:"Stats",icon:"◷"},{name:"Import",icon:"⇧"},{name:"Settings",icon:"☷"}];
 const workerUrl = "https://mal-awc2027.madcapsoru.workers.dev";
 const storageKey = "awc2027-vonpeco-workspace-v1";
+function isRecord(value:unknown):value is Record<string,any>{return typeof value==="object"&&value!==null&&!Array.isArray(value);}
+function isEntry(value:unknown):boolean{return isRecord(value)&&isRecord(value.node)&&Number.isInteger(value.node.id)&&typeof value.node.title==="string";}
+function isCategory(value:unknown):boolean{return isRecord(value)&&typeof value.id==="string"&&typeof value.name==="string";}
+function isMission(value:unknown):boolean{return isRecord(value)&&typeof value.id==="string"&&typeof value.categoryId==="string"&&typeof value.title==="string"&&typeof value.description==="string"&&Array.isArray(value.requirements)&&Array.isArray(value.assignedAnimeIds)&&value.assignedAnimeIds.every((id:unknown)=>Number.isInteger(id))&&typeof value.status==="string";}
+function isRuleTemplate(value:unknown):boolean{return isRecord(value)&&typeof value.id==="string"&&typeof value.name==="string"&&isRecord(value.rule)&&typeof value.createdAt==="string";}
+
 
 type RuleTreeProps={group:RuleGroup;onChange:(group:RuleGroup)=>void;depth?:number};
 function RuleTreeEditor({group,onChange,depth=0}:RuleTreeProps){
@@ -311,6 +317,9 @@ export default function App() {
     try {
       const parsed=JSON.parse(await file.text());
       if(parsed?.format!=="awc2027-backup"||parsed?.version!==1||!Array.isArray(parsed.categories)||!Array.isArray(parsed.missions)||!Array.isArray(parsed.externalEntries)) throw new Error("El archivo no tiene el formato de respaldo AWC 2027.");
+      if(!parsed.categories.every(isCategory)||!parsed.missions.every(isMission)||!parsed.externalEntries.every(isEntry)) throw new Error("El respaldo contiene categorías, misiones o anime con datos incompletos.");
+      if(parsed.cachedEntries!==undefined&&(!Array.isArray(parsed.cachedEntries)||!parsed.cachedEntries.every(isEntry))) throw new Error("La copia de la lista MAL está incompleta o dañada.");
+      if(parsed.ruleTemplates!==undefined&&(!Array.isArray(parsed.ruleTemplates)||!parsed.ruleTemplates.every(isRuleTemplate))) throw new Error("El respaldo contiene plantillas de reglas inválidas.");
       if(!window.confirm("Importar este respaldo reemplazará las categorías y misiones guardadas en este navegador. Querés continuar?")) return;
       setCategories(parsed.categories.map((category:any,index:number)=>({...category,kind:category.kind==="official"?"official":"custom",order:typeof category.order==="number"?category.order:index})));setMissions(parsed.missions);setExternalEntries(parsed.externalEntries);setEntries(Array.isArray(parsed.cachedEntries)?parsed.cachedEntries:[]);setRuleTemplates(Array.isArray(parsed.ruleTemplates)?parsed.ruleTemplates:[]);
       setNotice("Respaldo importado. Tus categorías, misiones y asignaciones fueron recuperadas.");
