@@ -13,7 +13,8 @@ test("PWA manifest uses relative paths on GitHub Pages and root-hosted previews"
 
 test("offline service worker caches the application shell",async()=>{
   const worker=await readFile(new URL("../public/sw.js",import.meta.url),"utf8");
-  assert.match(worker,/awc2027-shell-v1/);\n  assert.match(worker,/self\.registration\.scope/);
+  assert.match(worker,/awc2027-shell-v1/);
+  assert.match(worker,/self\.registration\.scope/);
   assert.match(worker,/caches\.open\(CACHE_NAME\)/);
   assert.match(worker,/request\.mode === "navigate"/);
   assert.match(worker,/url\.pathname\.includes\("\/api\/"\)/);
