@@ -13,7 +13,7 @@ Run this checklist against a staging/preview deployment before merging or publis
 
 ## MAL integration
 - [ ] Open the app online and confirm all MAL list pages load.
-- [ ] Confirm cached MAL entries remain visible when the Worker or network is unavailable.
+- [x] Playwright: cached MAL entries remain visible when the Worker/network is unavailable.
 - [ ] Confirm list refresh updates MAL fields without overwriting locally edited dates.
 - [ ] Search by anime title and MAL ID.
 - [ ] Look up an anime by MAL ID that is not in the user's list; confirm it is added only to the local workspace.
@@ -31,9 +31,9 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [x] Playwright: edit MAL start/finish dates, reload, confirm local overrides persist and no write request is sent to MAL.
 - [x] Playwright: edit one linked rule and confirm it detaches without changing the source rule.
 - [x] Playwright: update a linked template and confirm the new rule propagates to every linked mission.
-- [ ] Copy a rule template, link a template, update a linked template and verify every linked mission receives the update.
+- [x] Playwright: copy/link a rule template, update it and verify every linked mission receives the update.
 - [x] Unit-test linked-template drift detection when editing a linked rule, missing-template handling, copy isolation and key-order-independent comparisons.
-- [ ] Verify an individually edited linked rule is automatically detached and does not silently change other missions.
+- [x] Playwright: an individually edited linked rule detaches without changing other missions.
 
 ## Data portability and statistics
 - [ ] Export a backup, clear the workspace, restore the backup and compare categories, missions, assignments, history, dates, templates, profiles and commands.
@@ -51,11 +51,11 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [ ] Import an official challenge pack and verify custom content is preserved.
 - [ ] Filter mission activity by date, type and mission.
 - [x] Unit-test unique vs total assignments, completed/in-progress/unassigned missions, requirement status totals, needs-review handling and activity filters.
-- [ ] Verify dashboard and statistics totals against the actual workspace in a browser.
+- [x] Playwright: verify dashboard statistics totals and activity filters against the created workspace.
 
 ## Commands and mobile
 - [x] Validate command bundle format, supported actions/scopes, duplicate IDs, profile references and navigation destinations before import.
-- [ ] Create, edit, duplicate, favorite, delete, export and import quick commands in a real browser.
+- [x] Playwright: create, edit, duplicate, favorite, delete, export and import quick commands.
 - [ ] Test global commands and profile-specific commands across multiple profiles.
 - [ ] Test navigation, MAL sync, cloud sync, backups and copy-text commands.
 - [x] Playwright: create a command profile, favorite a command, open mobile quick access at 320px and verify no horizontal overflow.
@@ -66,8 +66,8 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [x] Unit-test service-worker network-first refresh, offline cache fallback, app-path scoping, API exclusion and app-owned cache cleanup.
 - [ ] Install the PWA and open it offline after a successful first visit.
 - [x] Playwright: verify the production-built service worker serves the cached app shell after network loss.
-- [ ] Playwright: verify local missions and cached MAL entries remain usable offline.
-- [ ] Confirm local missions and cached MAL entries remain accessible offline.
+- [x] Playwright: verify local missions and cached MAL entries remain usable offline.
+- [x] Confirm local missions and cached MAL entries remain accessible offline.
 - [ ] Configure D1 binding AWC_DB and apply the SQL migration.
 - [ ] Create a sync code on device A and sync the workspace.
 - [ ] Enter the same code on a clean device B; confirm the remote workspace restores.
