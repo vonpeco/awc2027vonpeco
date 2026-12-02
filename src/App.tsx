@@ -555,6 +555,7 @@ export default function App() {
       const missionIds=new Set(parsed.missions.map((item:any)=>item.id));
       if(categoryIds.size!==parsed.categories.length||missionIds.size!==parsed.missions.length||parsed.missions.some((mission:any)=>!categoryIds.has(mission.categoryId)||new Set(mission.requirements.map((rule:any)=>rule.id)).size!==mission.requirements.length))throw new Error("El respaldo contiene IDs duplicados o misiones sin una categoría válida.");
       if(parsed.ruleTemplates!==undefined&&new Set(parsed.ruleTemplates.map((item:any)=>item.id)).size!==parsed.ruleTemplates.length)throw new Error("El respaldo contiene plantillas duplicadas.");
+      const templateIds=new Set((parsed.ruleTemplates??[]).map((item:any)=>item.id));if(parsed.missions.some((mission:any)=>mission.requirements.some((rule:any)=>rule.templateId&&!templateIds.has(rule.templateId))))throw new Error("El respaldo contiene reglas vinculadas a plantillas inexistentes.");
       if(parsed.profiles!==undefined&&new Set(parsed.profiles.map((item:any)=>item.id)).size!==parsed.profiles.length)throw new Error("El respaldo contiene perfiles duplicados.");
       if(parsed.commands!==undefined&&new Set(parsed.commands.map((item:any)=>item.id)).size!==parsed.commands.length)throw new Error("El respaldo contiene comandos duplicados.");
 
