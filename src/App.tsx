@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Mission, ValidationRule, RuleCondition, RuleGroup } from "./types";
 
-type Entry = { node?: { id: number; title: string; main_picture?: { medium?: string } }; list_status?: { status?: string } };
+type Entry = { node?: { id: number; title: string; main_picture?: { medium?: string } }; list_status?: { status?: string; score?: number; num_episodes_watched?: number; start_date?: string | null; finish_date?: string | null; updated_at?: string }; };
 type Section = "Dashboard" | "Config" | "Challenges" | "Stats" | "Import" | "Settings";
 type Category = { id: string; name: string; kind: "official"|"custom"; order: number; description?: string };
 type RuleTemplate = { id:string; name:string; rule:ValidationRule; createdAt:string };
@@ -24,7 +24,7 @@ function hasRuleCondition(group:RuleGroup):boolean{return group.conditions.some(
 export default function App() {
   const [active,setActive] = useState<Section>("Dashboard");
   const [entries,setEntries] = useState<Entry[]>([]);
-  const [externalEntries,setExternalEntries] = useState<Entry[]>([]);
+  const [externalEntries,setExternalEntries] = useState<Entry[]>([]);\n  const [cachedEntries,setCachedEntries] = useState<Entry[]>([]);
   const [malIdEditor,setMalIdEditor] = useState<string|null>(null);
   const [malIdDraft,setMalIdDraft] = useState("");
   const [malIdLoading,setMalIdLoading] = useState(false);
@@ -59,10 +59,10 @@ export default function App() {
     try {
       const saved = localStorage.getItem(storageKey);
       if (saved) {
-        const parsed = JSON.parse(saved) as { categories?: Category[]; missions?: Mission[]; externalEntries?: Entry[]; ruleTemplates?: RuleTemplate[] };
+        const parsed = JSON.parse(saved) as { categories?: Category[]; missions?: Mission[]; externalEntries?: Entry[]; cachedEntries?: Entry[]; ruleTemplates?: RuleTemplate[] };
         setCategories((parsed.categories ?? []).map((category:any,index:number)=>({...category,kind:category.kind==="official"?"official":"custom",order:typeof category.order==="number"?category.order:index})));
         setMissions(parsed.missions ?? []);
-        setExternalEntries(parsed.externalEntries ?? []);
+        setExternalEntries(parsed.externalEntries ?? []);\n        setCachedEntries(parsed.cachedEntries ?? []);\n        setEntries(parsed.cachedEntries ?? []);
         setRuleTemplates(parsed.ruleTemplates ?? []);
       }
     } catch { setNotice("No se pudieron recuperar los datos guardados en este navegador."); }
@@ -70,9 +70,9 @@ export default function App() {
   }, []);
   useEffect(() => {
     if (!storageReady) return;
-    try { localStorage.setItem(storageKey, JSON.stringify({ categories, missions, externalEntries, ruleTemplates })); }
+    try { localStorage.setItem(storageKey, JSON.stringify({ categories, missions, externalEntries, cachedEntries: entries, ruleTemplates })); }
     catch { setNotice("No se pudieron guardar los cambios en este navegador."); }
-  }, [categories,missions,externalEntries,ruleTemplates,storageReady]);
+  }, [categories,missions,externalEntries,entries,ruleTemplates,storageReady]);
 
   async function loadAnime() {
     setLoading(true); setError("");
@@ -88,7 +88,7 @@ export default function App() {
         if (!data.paging?.next || batch.length === 0) break;
         offset += batch.length;
       }
-      setEntries(all);
+      setEntries(all);\n      setCachedEntries(all);
       const availableEntries=[...all,...externalEntries];
       setMissions(old=>old.map(m=>({
         ...m,
@@ -101,7 +101,7 @@ export default function App() {
     } catch (e) { setError(e instanceof Error ? e.message : "No se pudo conectar con MAL."); }
     finally { setLoading(false); }
   }
-  useEffect(() => { void loadAnime(); }, []);
+  useEffect(() => { if (storageReady) void loadAnime(); }, [storageReady]);
   const stats = useMemo(() => {
     const states = entries.map(x => x.list_status?.status);
     return { total:entries.length, completed:states.filter(x=>x==="completed").length, watching:states.filter(x=>x==="watching").length, planned:states.filter(x=>x==="plan_to_watch").length };
@@ -298,7 +298,7 @@ export default function App() {
     setRuleEditor({missionId:ruleEditor.missionId,mode:rule.mode==="manual"?"manual":"automatic"});
   }
   function exportBackup() {
-    const backup={format:"awc2027-backup",version:1,exportedAt:new Date().toISOString(),username:"VonPeco",categories,missions,externalEntries,ruleTemplates};
+    const backup={format:"awc2027-backup",version:1,exportedAt:new Date().toISOString(),username:"VonPeco",categories,missions,externalEntries,cachedEntries:entries,ruleTemplates};
     const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
     const url=URL.createObjectURL(blob);
     const link=document.createElement("a");
@@ -311,7 +311,7 @@ export default function App() {
       const parsed=JSON.parse(await file.text());
       if(parsed?.format!=="awc2027-backup"||parsed?.version!==1||!Array.isArray(parsed.categories)||!Array.isArray(parsed.missions)||!Array.isArray(parsed.externalEntries)) throw new Error("El archivo no tiene el formato de respaldo AWC 2027.");
       if(!window.confirm("Importar este respaldo reemplazará las categorías y misiones guardadas en este navegador. Querés continuar?")) return;
-      setCategories(parsed.categories.map((category:any,index:number)=>({...category,kind:category.kind==="official"?"official":"custom",order:typeof category.order==="number"?category.order:index})));setMissions(parsed.missions);setExternalEntries(parsed.externalEntries);setRuleTemplates(Array.isArray(parsed.ruleTemplates)?parsed.ruleTemplates:[]);
+      setCategories(parsed.categories.map((category:any,index:number)=>({...category,kind:category.kind==="official"?"official":"custom",order:typeof category.order==="number"?category.order:index})));setMissions(parsed.missions);setExternalEntries(parsed.externalEntries);setCachedEntries(Array.isArray(parsed.cachedEntries)?parsed.cachedEntries:[]);setEntries(Array.isArray(parsed.cachedEntries)?parsed.cachedEntries:[]);setRuleTemplates(Array.isArray(parsed.ruleTemplates)?parsed.ruleTemplates:[]);
       setNotice("Respaldo importado. Tus categorías, misiones y asignaciones fueron recuperadas.");
     } catch(e) { setNotice(e instanceof Error?e.message:"No se pudo leer el archivo de respaldo."); }
   }
