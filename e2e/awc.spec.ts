@@ -844,13 +844,20 @@ test("keyboard navigation and responsive layouts remain usable at 320px, 768px a
   }));
   expect(firstFocus.visible).toBe(true);
   await page.keyboard.press("Tab");
-  const secondFocus = await page.evaluate(() => ({
-    tag: document.activeElement?.tagName,
-    label: document.activeElement?.getAttribute("aria-label"),
-    text: document.activeElement?.textContent?.trim()
-  }));
+  const secondFocus = await page.evaluate(() => {
+    const style = getComputedStyle(document.activeElement);
+    return {
+      tag: document.activeElement?.tagName,
+      label: document.activeElement?.getAttribute("aria-label"),
+      text: document.activeElement?.textContent?.trim(),
+      outlineStyle: style.outlineStyle,
+      outlineWidth: style.outlineWidth
+    };
+  });
   expect(secondFocus.tag).toBe("BUTTON");
   expect(secondFocus.label || secondFocus.text).toBeTruthy();
+  expect(secondFocus.outlineStyle).toBe("solid");
+  expect(Number.parseFloat(secondFocus.outlineWidth)).toBeGreaterThanOrEqual(2);
   await expect(page.getByRole("navigation").getByRole("button", { name: "Challenges" })).toBeVisible();
 });
 
