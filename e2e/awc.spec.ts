@@ -893,3 +893,22 @@ test("MAL list pagination loads every page into the local anime picker", async (
   expect(offsets).toContain(0);
   expect(offsets).toContain(1);
 });
+
+
+test("section select controls expose accessible names for assistive technology", async ({ page }) => {
+  await page.goto("./");
+  for (const section of ["Challenges", "Stats", "Settings"]) {
+    await page.locator("button.nav").filter({ hasText: section }).click();
+    const unnamed = await page.locator("select").evaluateAll(elements =>
+      elements.filter(element =>
+        !element.getAttribute("aria-label") &&
+        !element.getAttribute("aria-labelledby") &&
+        !(element.labels && element.labels.length)
+      ).map(element => element.outerHTML)
+    );
+    expect(unnamed, "unnamed selects in " + section).toEqual([]);
+  }
+
+  await page.getByRole("button", { name: "Abrir acceso rápido" }).click();
+  await expect(page.getByRole("combobox", { name: "Perfil activo del acceso rápido" })).toBeVisible();
+});
