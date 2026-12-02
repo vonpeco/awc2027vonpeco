@@ -546,6 +546,7 @@ export default function App() {
       });
       if(!validation.ok) throw new Error(validation.error);
       if(!window.confirm("Importar este respaldo reemplazará las categorías y misiones guardadas en este navegador. Querés continuar?")) return;
+      setStorageWritable(true);
       setCategories(parsed.categories.map((category:any,index:number)=>({...category,kind:category.kind==="official"?"official":"custom",order:typeof category.order==="number"?category.order:index})));setMissions(parsed.missions);setExternalEntries(parsed.externalEntries);setEntries(Array.isArray(parsed.cachedEntries)?parsed.cachedEntries:[]);setRuleTemplates(Array.isArray(parsed.ruleTemplates)?parsed.ruleTemplates:[]);setActivityLog(Array.isArray(parsed.activityLog)?parsed.activityLog:[]);setDateOverrides(isRecord(parsed.dateOverrides)?parsed.dateOverrides as Record<string,DateOverride>:{});
       if(Array.isArray(parsed.profiles)&&parsed.profiles.length)setProfiles(parsed.profiles);if(typeof parsed.activeProfileId==="string")setActiveProfileId(parsed.activeProfileId);if(Array.isArray(parsed.commands))setCommands(parsed.commands.map((command:any)=>command.id==="cmd-sync"&&command.name==="Sincronizar MAL"?{...command,name:"Actualizar MAL (solo lectura)"}:command));
       addActivity("backup","Respaldo restaurado",file.name);
