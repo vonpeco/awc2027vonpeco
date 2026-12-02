@@ -40,6 +40,7 @@ export default function App() {
   const [ruleValueDraft,setRuleValueDraft] = useState("");
   const [commentEditor,setCommentEditor] = useState<{missionId:string;ruleId:string}|null>(null);
   const [commentDraft,setCommentDraft] = useState("");
+  const [storageReady,setStorageReady] = useState(false);
 
   useEffect(() => {
     try {
@@ -51,11 +52,13 @@ export default function App() {
         setExternalEntries(parsed.externalEntries ?? []);
       }
     } catch { setNotice("No se pudieron recuperar los datos guardados en este navegador."); }
+    finally { setStorageReady(true); }
   }, []);
   useEffect(() => {
+    if (!storageReady) return;
     try { localStorage.setItem(storageKey, JSON.stringify({ categories, missions, externalEntries })); }
     catch { setNotice("No se pudieron guardar los cambios en este navegador."); }
-  }, [categories,missions,externalEntries]);
+  }, [categories,missions,externalEntries,storageReady]);
 
   async function loadAnime() {
     setLoading(true); setError("");
