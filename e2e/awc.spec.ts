@@ -402,8 +402,8 @@ test("custom missions and categories can be edited and deleted", async ({ page }
 
   const mission = page.locator(".mission-card").filter({ hasText: "Misión original QA" });
   await mission.getByRole("button", { name: "Editar misión" }).click();
-  await mission.locator(".mission-edit-form input").fill("Misión editada QA");
-  await mission.getByRole("button", { name: "Guardar cambios" }).click();
+  await page.locator(".mission-edit-form input").fill("Misión editada QA");
+  await page.locator(".mission-edit-form").getByRole("button", { name: "Guardar cambios" }).click();
   const edited = page.locator(".mission-card").filter({ hasText: "Misión editada QA" });
   await expect(edited).toBeVisible();
 
