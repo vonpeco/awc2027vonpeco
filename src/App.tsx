@@ -66,7 +66,10 @@ export default function App() {
   const [dateOverrides,setDateOverrides] = useState<Record<string,DateOverride>>({});
   const [dateEditor,setDateEditor] = useState<{missionId:string;animeId:number}|null>(null);
   const [dateDraft,setDateDraft] = useState({start:"",finish:""});
-  const [activityTypeFilter,setActivityTypeFilter] = useState("all");\n  const [activityMissionFilter,setActivityMissionFilter] = useState("all");\n  const [activityFrom,setActivityFrom] = useState("");\n  const [activityTo,setActivityTo] = useState("");
+  const [activityTypeFilter,setActivityTypeFilter] = useState("all");
+  const [activityMissionFilter,setActivityMissionFilter] = useState("all");
+  const [activityFrom,setActivityFrom] = useState("");
+  const [activityTo,setActivityTo] = useState("");
   function addActivity(type:ActivityEntry["type"],title:string,detail:string,extra:Partial<ActivityEntry>={}) { setActivityLog(old=>[{id:crypto.randomUUID(),type,kind:type,title,detail,at:new Date().toISOString(),...extra},...old].slice(0,1000)); }
 
   useEffect(() => {
