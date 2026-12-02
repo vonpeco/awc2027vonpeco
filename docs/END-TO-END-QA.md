@@ -1,0 +1,53 @@
+# AWC 2027 — End-to-end QA checklist
+
+Run this checklist against a staging/preview deployment before merging or publishing.
+
+## MAL integration
+- [ ] Open the app online and confirm all MAL list pages load.
+- [ ] Confirm cached MAL entries remain visible when the Worker or network is unavailable.
+- [ ] Confirm list refresh updates MAL fields without overwriting locally edited dates.
+- [ ] Search by anime title and MAL ID.
+- [ ] Look up an anime by MAL ID that is not in the user's list; confirm it is added only to the local workspace.
+- [ ] Assign an anime already used by another mission; confirm the warning and explicit confirmation are shown.
+- [ ] Confirm assignment history records assign and remove actions.
+
+## Mission and rule behavior
+- [ ] Create, edit and delete custom categories and missions.
+- [ ] Confirm official categories cannot be renamed or deleted and official missions cannot be deleted.
+- [ ] Confirm official missions can be edited and restored from their original snapshots.
+- [ ] Test nested AND/OR groups, all supported fields and operators.
+- [ ] Test missing MAL data remains pending rather than incorrectly failing.
+- [ ] Test manual validation, optional comments and mixed validation.
+- [ ] Edit MAL start/finish dates and confirm date-based rules are recalculated.
+- [ ] Copy a rule template, link a template, update a linked template, unlink it and delete the template.
+
+## Data portability and statistics
+- [ ] Export a backup, clear the workspace, restore the backup and compare categories, missions, assignments, history, dates, templates, profiles and commands.
+- [ ] Attempt to import malformed and incomplete backups; confirm existing data is not replaced.
+- [ ] Import an official challenge pack and verify custom content is preserved.
+- [ ] Filter mission activity by date, type and mission.
+- [ ] Verify dashboard and statistics totals against the actual workspace.
+
+## Commands and mobile
+- [ ] Create, edit, duplicate, favorite, delete, export and import quick commands.
+- [ ] Test global commands and profile-specific commands across multiple profiles.
+- [ ] Test navigation, MAL sync, cloud sync, backups and copy-text commands.
+- [ ] Test the floating favorites bar, quick menu and touch gestures on a real phone.
+- [ ] Check narrow layouts, keyboard navigation, focus visibility and screen-reader labels.
+
+## Offline and encrypted multi-device sync
+- [ ] Install the PWA and open it offline after a successful first visit.
+- [ ] Confirm local missions and cached MAL entries remain accessible offline.
+- [ ] Configure D1 binding AWC_DB and apply the SQL migration.
+- [ ] Create a sync code on device A and sync the workspace.
+- [ ] Enter the same code on a clean device B; confirm the remote workspace restores.
+- [ ] Change data on device A and sync; reopen device B and confirm the update is detected.
+- [ ] Make independent changes on both devices; confirm a version conflict is shown.
+- [ ] Test both conflict choices: use cloud version and keep this device.
+- [ ] Enter a wrong sync secret; confirm decryption or HMAC authorization fails without overwriting the remote workspace.
+- [ ] Confirm the Worker never returns the HMAC verifier or receives the AES decryption key.
+
+## Release gate
+- [ ] All CI checks pass on the final commit.
+- [ ] No production Worker or main changes are made before explicit approval.
+- [ ] User approves merging the draft PR and publishing GitHub Pages.
