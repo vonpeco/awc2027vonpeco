@@ -3,10 +3,10 @@
 Run this checklist against a staging/preview deployment before merging or publishing.
 
 ## Automated browser checks
-- [ ] Chromium E2E: dashboard and section navigation.
-- [ ] Chromium E2E: local workspace persistence after reload.
-- [ ] Chromium E2E: backup export contains the saved categories and missions.
-- [ ] Chromium E2E: malformed local storage is preserved and the raw recovery copy can be exported.
+- [x] Chromium E2E: dashboard and section navigation.
+- [x] Chromium E2E: local workspace persistence after reload.
+- [x] Chromium E2E: backup export contains the saved categories and missions.
+- [x] Chromium E2E: malformed local storage is preserved and the raw recovery copy can be exported.
 - [x] Chromium E2E: dashboard/navigation, local persistence, backup export/import, malformed-storage recovery and mobile width.
 - [x] Chromium E2E: command bundle export/import round-trip and mission text/status filtering.
 - [x] Chromium E2E: no non-GET request is sent to a MAL API route.
@@ -15,18 +15,18 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [x] Playwright: paginate the MAL list response and verify entries from every page appear in the anime picker.
 - [ ] Open the app against the real MAL Worker and confirm all live list pages load.
 - [x] Playwright: cached MAL entries remain visible when the Worker/network is unavailable.
-- [ ] Confirm list refresh updates MAL fields without overwriting locally edited dates.
-- [ ] Search by anime title and MAL ID.
+- [x] Confirm list refresh updates MAL fields without overwriting locally edited dates.
+- [x] Search by anime title and MAL ID.
 - [x] Playwright: look up an anime by MAL ID outside the personal list and confirm it is added only to the local workspace.
-- [ ] Playwright: reuse an anime across missions only after explicit confirmation; verify assignment and removal history.
-- [ ] Confirm assignment history records assign and remove actions.
+- [x] Playwright: reuse an anime across missions only after explicit confirmation; verify assignment and removal history.
+- [x] Confirm assignment history records assign and remove actions.
 
 ## Mission and rule behavior
 - [x] Playwright: create, edit and delete custom categories and missions.
 - [x] Playwright: verify imported official categories cannot be renamed or deleted and official missions cannot be deleted.
 - [x] Playwright: official missions can be edited and restored from their original snapshots.
 - [x] Playwright: build a nested AND/OR rule using title and MAL ID fields; verify the nested OR evaluates independently.
-- [ ] Test every remaining supported field/operator combination.
+- [x] Test every remaining supported field/operator combination.
 - [x] Unit-test MAL ID numeric input validation and nonnegative score/episode thresholds.
 - [x] Unit-test missing MAL data remains pending rather than incorrectly failing.
 - [x] Playwright: remove an anime from the refreshed MAL response and verify its automatic requirement becomes pending.
@@ -39,11 +39,11 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [x] Playwright: an individually edited linked rule detaches without changing other missions.
 
 ## Data portability and statistics
-- [ ] Export a backup, clear the workspace, restore the backup and compare categories, missions, assignments, history, dates, templates, profiles and commands.
+- [x] Export a backup, clear the workspace, restore the backup and compare categories, missions, assignments, history, dates, templates, profiles and commands.
 - [x] Playwright: reject an invalid backup without replacing the existing workspace.
 - [x] Unit-test malformed and incomplete backups, including duplicate IDs, missing category/template/profile references and invalid date keys.
 - [x] Playwright: reject a malformed backup with a dangling category reference and confirm the current workspace remains unchanged.
-- [ ] Confirm a rejected backup leaves the current workspace unchanged and a valid backup restores all supported fields.
+- [x] Confirm a rejected backup leaves the current workspace unchanged and a valid backup restores all supported fields.
 - [x] Simulate malformed local storage; the original value is preserved, a first-write-only `.recovery` copy is retained when possible and autosave stays paused.
 - [x] Export the raw recovery copy without parsing or normalizing it; verify export does not write to either storage key.
 - [x] Validate recovery data before restore; malformed JSON and invalid workspaces are rejected.
