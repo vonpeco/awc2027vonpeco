@@ -281,3 +281,48 @@ test("installed service worker serves the app shell after the network goes offli
   await expect(page.getByText("MAL · SOLO LECTURA")).toBeVisible();
   await context.setOffline(false);
 });
+
+
+test("updating a linked template propagates the new rule to every linked mission", async ({ page }) => {
+  await page.goto("./");
+  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await page.getByRole("button", { name: /Categoría/ }).click();
+  await page.getByPlaceholder("Nombre de la categoría").fill("Propagación QA");
+  await page.getByRole("button", { name: "Crear categoría" }).click();
+
+  for (const title of ["Misión plantilla base", "Misión receptora A", "Misión receptora B"]) {
+    await page.getByRole("button", { name: "Nueva misión" }).click();
+    await page.getByPlaceholder("Ej. Ver un anime de...").fill(title);
+    await page.getByPlaceholder("Requisitos o notas de la misión").fill("Prueba de propagación");
+    await page.locator(".form-panel select").selectOption({ label: "Propagación QA" });
+    await page.getByRole("button", { name: "Guardar misión", exact: true }).click();
+  }
+
+  const source = page.locator(".mission-card").filter({ hasText: "Misión plantilla base" });
+  await source.getByRole("button", { name: "＋ Regla automática" }).click();
+  await source.locator(".rule-condition-row input").fill("Original");
+  await source.getByRole("button", { name: "Guardar requisito" }).click();
+  page.once("dialog", dialog => dialog.accept("Plantilla propagable"));
+  await source.getByRole("button", { name: "Guardar plantilla" }).click();
+
+  for (const title of ["Misión receptora A", "Misión receptora B"]) {
+    const target = page.locator(".mission-card").filter({ hasText: title });
+    await target.getByRole("button", { name: "＋ Regla automática" }).click();
+    await target.locator(".rule-editor select").first().selectOption({ label: "Plantilla propagable · automática" });
+    await target.getByRole("button", { name: "Vincular plantilla seleccionada" }).click();
+    await target.getByRole("button", { name: "Guardar requisito" }).click();
+  }
+
+  const first = page.locator(".mission-card").filter({ hasText: "Misión receptora A" });
+  await first.getByRole("button", { name: "Editar", exact: true }).click();
+  await first.getByRole("button", { name: "Vincular plantilla seleccionada" }).click();
+  await first.locator(".rule-condition-row input").fill("Actualizada");
+  await first.getByRole("button", { name: "Guardar requisito" }).click();
+  page.once("dialog", dialog => dialog.accept("Plantilla propagable actualizada"));
+  await first.getByRole("button", { name: "Actualizar plantilla vinculada" }).click();
+
+  const second = page.locator(".mission-card").filter({ hasText: "Misión receptora B" });
+  await expect(first).toContainText("Título contiene Actualizada");
+  await expect(second).toContainText("Título contiene Actualizada");
+  await expect(source).toContainText("Título contiene Original");
+});
