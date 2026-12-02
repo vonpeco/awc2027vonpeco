@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Mission, ValidationRule, ValidationResult, RuleCondition, RuleGroup, RuleOperator } from "./types";
+import { createSyncCode, decryptWorkspace, encryptWorkspace, parseSyncCode, type CloudWorkspaceRecord } from "./cloudSync";
 
 type Entry = { node?: { id: number; title: string; main_picture?: { medium?: string } }; list_status?: { status?: string; score?: number; num_episodes_watched?: number; start_date?: string | null; finish_date?: string | null; updated_at?: string }; };
 type Section = "Dashboard" | "Config" | "Challenges" | "Stats" | "Import" | "Settings";
@@ -10,6 +11,7 @@ type DateOverride = { startDateOriginal?:string|null; finishDateOriginal?:string
 type CommandAction = "navigate"|"sync"|"new-mission"|"new-category"|"backup"|"copy-text";
 type CommandProfile = { id:string; name:string; description?:string };
 type QuickCommand = { id:string; name:string; action:CommandAction; target?:Section; scope:"global"|"profile"; profileId?:string; favorite:boolean; payload?:string };
+type CloudConflict = { version:number; record:CloudWorkspaceRecord };
 const sections: {name:Section;icon:string}[] = [{name:"Dashboard",icon:"⌂"},{name:"Config",icon:"⚙"},{name:"Challenges",icon:"▦"},{name:"Stats",icon:"◷"},{name:"Import",icon:"⇧"},{name:"Settings",icon:"☷"}];
 const workerUrl = "https://mal-awc2027.madcapsoru.workers.dev";
 const storageKey = "awc2027-vonpeco-workspace-v1";
@@ -51,6 +53,12 @@ export default function App() {
   const [commandTargetDraft,setCommandTargetDraft] = useState<Section>("Challenges");
   const [commandScopeDraft,setCommandScopeDraft] = useState<"global"|"profile">("profile");
   const [newProfileName,setNewProfileName] = useState("");
+  const [syncCode,setSyncCode] = useState("");
+  const [syncCodeDraft,setSyncCodeDraft] = useState("");
+  const [cloudVersion,setCloudVersion] = useState(0);
+  const [cloudStatus,setCloudStatus] = useState("Todavía no configurada.");
+  const [cloudBusy,setCloudBusy] = useState(false);
+  const [cloudConflict,setCloudConflict] = useState<CloudConflict|null>(null);
   const [touchStartX,setTouchStartX] = useState<number|null>(null);
   const [entries,setEntries] = useState<Entry[]>([]);
   const [externalEntries,setExternalEntries] = useState<Entry[]>([]);
@@ -104,7 +112,7 @@ export default function App() {
     try {
       const saved = localStorage.getItem(storageKey);
       if (saved) {
-        const parsed = JSON.parse(saved) as { categories?: Category[]; missions?: Mission[]; externalEntries?: Entry[]; cachedEntries?: Entry[]; ruleTemplates?: RuleTemplate[]; activityLog?: ActivityEntry[]; dateOverrides?: Record<string,DateOverride>; profiles?:CommandProfile[]; activeProfileId?:string; commands?:QuickCommand[] };
+        const parsed = JSON.parse(saved) as { categories?: Category[]; missions?: Mission[]; externalEntries?: Entry[]; cachedEntries?: Entry[]; ruleTemplates?: RuleTemplate[]; activityLog?: ActivityEntry[]; dateOverrides?: Record<string,DateOverride>; profiles?:CommandProfile[]; activeProfileId?:string; commands?:QuickCommand[]; syncCode?:string; cloudVersion?:number };
         setCategories((parsed.categories ?? []).map((category:any,index:number)=>({...category,kind:category.kind==="official"?"official":"custom",order:typeof category.order==="number"?category.order:index})));
         setMissions(parsed.missions ?? []);
         setExternalEntries(parsed.externalEntries ?? []);
@@ -114,15 +122,17 @@ export default function App() {
         if(Array.isArray(parsed.profiles)&&parsed.profiles.length)setProfiles(parsed.profiles);
         if(typeof parsed.activeProfileId==="string")setActiveProfileId(parsed.activeProfileId);
         if(Array.isArray(parsed.commands))setCommands(parsed.commands);
+        if(typeof parsed.syncCode==="string"){setSyncCode(parsed.syncCode);setSyncCodeDraft(parsed.syncCode);}
+        if(typeof parsed.cloudVersion==="number")setCloudVersion(parsed.cloudVersion);
       }
     } catch { setNotice("No se pudieron recuperar los datos guardados en este navegador."); }
     finally { setStorageReady(true); }
   }, []);
   useEffect(() => {
     if (!storageReady) return;
-    try { localStorage.setItem(storageKey, JSON.stringify({ categories, missions, externalEntries, cachedEntries: entries, ruleTemplates, activityLog, dateOverrides, profiles, activeProfileId, commands })); }
+    try { localStorage.setItem(storageKey, JSON.stringify({ categories, missions, externalEntries, cachedEntries: entries, ruleTemplates, activityLog, dateOverrides, profiles, activeProfileId, commands, syncCode, cloudVersion })); }
     catch { setNotice("No se pudieron guardar los cambios en este navegador."); }
-  }, [categories,missions,externalEntries,entries,ruleTemplates,activityLog,dateOverrides,profiles,activeProfileId,commands,storageReady]);
+  }, [categories,missions,externalEntries,entries,ruleTemplates,activityLog,dateOverrides,profiles,activeProfileId,commands,syncCode,cloudVersion,storageReady]);
 
   async function loadAnime() {
     setLoading(true); setError("");
@@ -233,6 +243,55 @@ export default function App() {
     const history=selectedAnime.map(animeId=>({animeId,action:"assigned" as const,at:now,relatedMissionIds:missions.filter(m=>m.assignedAnimeIds.includes(animeId)).map(m=>m.id)}));
     const mission: Mission = { id:missionId, categoryId:missionCategory, title:missionTitle.trim(), description:missionDescription.trim(), requirements:[], assignedAnimeIds:selectedAnime, assignmentHistory:history, status:selectedAnime.length?"in_progress":"unassigned", order:missions.length, createdAt:now, updatedAt:now };
     setMissions(old=>[...old,mission]); addActivity("mission","Misión creada",mission.title,{missionId}); setMissionTitle(""); setMissionDescription(""); setSelectedAnime([]); setShowMissionForm(false); setNotice("Misión creada. La asignación de anime quedó bajo tu control.");
+  }
+  function workspacePayload() {
+    return {categories,missions,externalEntries,cachedEntries:entries,ruleTemplates,activityLog,dateOverrides,profiles,activeProfileId,commands};
+  }
+  function applyWorkspacePayload(value:unknown) {
+    if(!isRecord(value)||!Array.isArray(value.categories)||!value.categories.every(isCategory)||!Array.isArray(value.missions)||!value.missions.every(isMission)||!Array.isArray(value.externalEntries)||!value.externalEntries.every(isEntry)||!Array.isArray(value.cachedEntries)||!value.cachedEntries.every(isEntry))throw new Error("El espacio remoto no contiene una estructura AWC válida.");
+    setCategories(value.categories.map((category:any,index:number)=>({...category,kind:category.kind==="official"?"official":"custom",order:typeof category.order==="number"?category.order:index})));
+    setMissions(value.missions);setExternalEntries(value.externalEntries);setEntries(value.cachedEntries);
+    setRuleTemplates(Array.isArray(value.ruleTemplates)?value.ruleTemplates:[]);
+    setActivityLog(Array.isArray(value.activityLog)?value.activityLog:[]);
+    setDateOverrides(isRecord(value.dateOverrides)?value.dateOverrides as Record<string,DateOverride>:{});
+    if(Array.isArray(value.profiles)&&value.profiles.length)setProfiles(value.profiles);
+    if(typeof value.activeProfileId==="string")setActiveProfileId(value.activeProfileId);
+    if(Array.isArray(value.commands))setCommands(value.commands);
+  }
+  async function uploadCloud(baseVersion:number,code=parseSyncCode(syncCode)) {
+    if(!code)throw new Error("Ingresá un código de sincronización válido.");
+    const encrypted=await encryptWorkspace(workspacePayload(),code.secret);
+    const response=await fetch(workerUrl+"/api/workspace?id="+encodeURIComponent(code.id),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({baseVersion,...encrypted})});
+    const body=await response.json();
+    if(response.status===409){setCloudConflict({version:body.version,record:body.record});setCloudStatus("Hay cambios de otro dispositivo que requieren resolver un conflicto.");return false;}
+    if(!response.ok)throw new Error(body.error||"No se pudo guardar el espacio cifrado.");
+    setCloudVersion(body.version);setCloudStatus("Sincronizado · versión "+body.version);setCloudConflict(null);return true;
+  }
+  async function syncCloud() {
+    const code=parseSyncCode(syncCode);
+    if(!code){setCloudStatus("Ingresá o generá un código de sincronización.");return;}
+    setCloudBusy(true);setCloudStatus("Conectando con el espacio cifrado...");
+    try {
+      const response=await fetch(workerUrl+"/api/workspace?id="+encodeURIComponent(code.id));
+      const remote=await response.json();
+      if(!response.ok)throw new Error(remote.error||"No se pudo consultar la sincronización.");
+      if(remote.version===0){await uploadCloud(0,code);return;}
+      if(remote.version===cloudVersion){await uploadCloud(remote.version,code);return;}
+      const localEmpty=missions.length===0&&categories.length===0&&externalEntries.length===0&&ruleTemplates.length===0;
+      if(cloudVersion===0&&localEmpty&&remote.record){const restored=await decryptWorkspace(remote.record,code.secret);applyWorkspacePayload(restored);setCloudVersion(remote.version);setCloudStatus("Espacio restaurado desde la nube · versión "+remote.version);return;}
+      if(remote.record){setCloudConflict({version:remote.version,record:remote.record});setCloudStatus("Conflicto detectado. Elegí qué versión conservar.");}
+    } catch(error) {setCloudStatus(error instanceof Error?error.message:"No se pudo sincronizar el espacio.");}
+    finally {setCloudBusy(false);}
+  }
+  async function resolveCloudConflict(choice:"remote"|"local") {
+    if(!cloudConflict)return;
+    const code=parseSyncCode(syncCode);if(!code)return;
+    setCloudBusy(true);
+    try {
+      if(choice==="remote"){const restored=await decryptWorkspace(cloudConflict.record,code.secret);applyWorkspacePayload(restored);setCloudVersion(cloudConflict.version);setCloudConflict(null);setCloudStatus("Se restauró la versión de la nube.");}
+      else {await uploadCloud(cloudConflict.version,code);}
+    } catch(error) {setCloudStatus(error instanceof Error?error.message:"No se pudo resolver el conflicto.");}
+    finally {setCloudBusy(false);}
   }
   function executeCommand(command:QuickCommand) {
     setQuickMenuOpen(false);
