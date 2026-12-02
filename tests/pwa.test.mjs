@@ -24,7 +24,7 @@ test("service worker refreshes cached assets from network before offline fallbac
   assert.match(worker,/const CACHE_NAME = "awc2027-shell-v2"/);
   assert.match(worker,/const response = await fetch\(request\)/);
   assert.match(worker,/await cache\.put\(cacheKey, response\.clone\(\)\)/);
-  assert.match(worker,/return \(await caches\.match\(request\)\)/);
+  assert.match(worker,/return \(await cache\.match\(request\)\)/);
   assert.match(worker,/event\.respondWith\(networkFirst\(request\)\)/);
 });
 
