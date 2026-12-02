@@ -1016,3 +1016,58 @@ test("cloud sync UI uploads only encrypted workspace data", async ({ page }) => 
   expect(JSON.stringify(uploadBody)).not.toContain("Contenido que no debe viajar en claro");
   expect(malMutations).toEqual([]);
 });
+
+
+test("cloud sync surfaces local/remote conflicts and requires a choice before upload", async ({ page }) => {
+  let uploadBody = null;
+  await page.route(malOrigin + "/api/workspace**", route => {
+    if (route.request().method() === "GET") {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          version: 1,
+          record: {
+            version: 1,
+            updatedAt: "2026-12-01T00:00:00.000Z",
+            iv: "aWlpaWlpaWlpaWlp",
+            ciphertext: "Y2lwaGVydGV4dA=="
+          }
+        })
+      });
+    }
+    if (route.request().method() === "PUT") {
+      uploadBody = route.request().postDataJSON();
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ version: 2, updatedAt: uploadBody.updatedAt })
+      });
+    }
+    return route.fulfill({ status: 405, body: "Method not allowed" });
+  });
+
+  await page.goto("./");
+  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await page.getByRole("button", { name: /Categoría/ }).click();
+  await page.getByPlaceholder("Nombre de la categoría").fill("Conflicto local QA");
+  await page.getByRole("button", { name: "Crear categoría" }).click();
+  await page.getByRole("button", { name: "Nueva misión" }).click();
+  await page.getByPlaceholder("Ej. Ver un anime de...").fill("Misión local en conflicto");
+  await page.getByPlaceholder("Requisitos o notas de la misión").fill("No sobrescribir sin elección");
+  await page.locator(".form-panel select").selectOption({ label: "Conflicto local QA" });
+  await page.getByRole("button", { name: "Guardar misión", exact: true }).click();
+
+  await page.locator("button.nav").filter({ hasText: "Settings" }).click();
+  await page.getByRole("button", { name: "Generar código nuevo" }).click();
+  await expect(page.locator(".cloud-conflict")).toContainText("Hay dos versiones diferentes");
+  await expect(page.getByRole("button", { name: "Usar versión de la nube" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Conservar este dispositivo" })).toBeVisible();
+
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "Conservar este dispositivo" }).click();
+  await expect(page.locator(".cloud-status")).toContainText("Sincronizado · versión 2");
+  expect(uploadBody.baseVersion).toBe(1);
+  expect(uploadBody.auth).toMatch(/^[a-f0-9]{64}$/);
+  expect(uploadBody.authKey).toBeUndefined();
+});
