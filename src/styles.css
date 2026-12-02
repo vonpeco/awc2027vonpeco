@@ -17,3 +17,5 @@
 .validation-comment{grid-column:1/-1;margin:0 0 0 25px;font-size:12px;color:var(--muted,#777)}
 .validation-empty{font-size:12px;color:var(--muted,#777);margin:0}
 @media(max-width:600px){.validation-item{grid-template-columns:1fr auto}.comment-button{grid-column:1/-1;text-align:left;padding-left:25px}}
+
+.validation-status.failed{color:#bd3e43}.validation-heading>div{display:flex;gap:12px;flex-wrap:wrap}.validation-rule-name{font-size:13px}
