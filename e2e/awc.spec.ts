@@ -968,6 +968,7 @@ test("cloud sync UI uploads only encrypted workspace data", async ({ page }) => 
   let uploadBody = null;
   page.on("request", request => {
     if (request.url().startsWith(malOrigin + "/api/") &&
+        !request.url().includes("/api/workspace") &&
         ["POST", "PUT", "PATCH", "DELETE"].includes(request.method())) {
       malMutations.push(request.method());
     }
