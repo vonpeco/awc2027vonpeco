@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Mission, ValidationRule, ValidationResult, RuleCondition, RuleGroup, RuleOperator } from "./types";
-import { createSyncCode, decryptWorkspace, encryptWorkspace, hashWorkspaceSnapshot, parseSyncCode, type CloudWorkspaceRecord } from "./cloudSync";
+import { createSyncCode, decryptWorkspace, deriveWorkspaceAuthKey, encryptWorkspace, hashWorkspaceSnapshot, parseSyncCode, signWorkspaceUpdate, type CloudWorkspaceRecord } from "./cloudSync";
 
 type Entry = { node?: { id: number; title: string; main_picture?: { medium?: string } }; list_status?: { status?: string; score?: number; num_episodes_watched?: number; start_date?: string | null; finish_date?: string | null; updated_at?: string }; };
 type Section = "Dashboard" | "Config" | "Challenges" | "Stats" | "Import" | "Settings";
@@ -269,7 +269,10 @@ export default function App() {
   async function uploadCloud(baseVersion:number,code=parseSyncCode(syncCode)) {
     if(!code)throw new Error("Ingresá un código de sincronización válido.");
     const payload=workspacePayload();const snapshot=await hashWorkspaceSnapshot(JSON.stringify(payload));const encrypted=await encryptWorkspace(payload,code.secret);
-    const response=await fetch(workerUrl+"/api/workspace?id="+encodeURIComponent(code.id),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({baseVersion,...encrypted})});
+    if(encrypted.ciphertext.length>1800000)throw new Error("El espacio ocupa demasiado para el límite de D1. Descargá un respaldo y reducí la caché de MAL antes de sincronizar.");
+    const authKey=await deriveWorkspaceAuthKey(code.secret);
+    const authorization=baseVersion===0?{authKey}:{auth:await signWorkspaceUpdate(authKey,baseVersion,encrypted)};
+    const response=await fetch(workerUrl+"/api/workspace?id="+encodeURIComponent(code.id),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({baseVersion,...encrypted,...authorization})});
     const body=await response.json();
     if(response.status===409){setCloudConflict({version:body.version,record:body.record});setCloudStatus("Hay cambios de otro dispositivo que requieren resolver un conflicto.");return false;}
     if(!response.ok)throw new Error(body.error||"No se pudo guardar el espacio cifrado.");
