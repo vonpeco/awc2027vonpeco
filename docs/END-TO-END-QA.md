@@ -80,7 +80,8 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [x] Confirm local missions and cached MAL entries remain accessible offline.
 - [x] Create the staging D1 database, apply the SQL migration and bind it as AWC_DB to the dedicated staging Worker.
 - [x] Manually exercise the staging API with synthetic data: initial create, GET, authenticated update, stale-version 409 and final GET; delete the synthetic row and verify COUNT(*) = 0.
-- [x] Redeploy the staging Worker with the CORS allowlist correction; the canonical GitHub Pages origin returned HTTP 200 in a browser, and automated Worker tests verify an untrusted origin receives no Access-Control-Allow-Origin header.
+- [x] Redeploy the staging Worker with the CORS allowlist correction; the canonical GitHub Pages origin returned HTTP 200 in a browser.
+- [x] Directly test the staging Worker: encrypted create/read, HMAC rejection, authenticated update, stale-version 409, DELETE rejection and CORS allowlisting.
 - [ ] Create a sync code on device A and sync the workspace.
 - [ ] Enter the same code on a clean device B; confirm the remote workspace restores.
 - [ ] Change data on device A and sync; reopen device B and confirm the update is detected.
