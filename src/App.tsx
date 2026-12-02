@@ -279,7 +279,7 @@ export default function App() {
       if(!response.ok)throw new Error(remote.error||"No se pudo consultar la sincronización.");
       if(remote.version===0){await uploadCloud(0,code);return;}
       if(remote.version===cloudVersion){const snapshot=JSON.stringify(workspacePayload());if(snapshot===lastSyncedSnapshot){setCloudStatus("Ya está sincronizado · versión "+remote.version);return;}await uploadCloud(remote.version,code);return;}
-      const localEmpty=missions.length===0&&categories.length===0&&externalEntries.length===0&&ruleTemplates.length===0;
+      const defaultCommandIds=["cmd-dashboard","cmd-challenges","cmd-sync","cmd-backup"];const localEmpty=missions.length===0&&categories.length===0&&externalEntries.length===0&&ruleTemplates.length===0&&activityLog.length===0&&Object.keys(dateOverrides).length===0&&profiles.length===1&&profiles[0].id==="general"&&activeProfileId==="general"&&commands.length===4&&commands.every(command=>defaultCommandIds.includes(command.id));
       if(cloudVersion===0&&localEmpty&&remote.record){const restored=await decryptWorkspace(remote.record,code.secret);applyWorkspacePayload(restored);setCloudVersion(remote.version);setLastSyncedSnapshot(JSON.stringify(restored));setCloudStatus("Espacio restaurado desde la nube · versión "+remote.version);return;}
       if(remote.record){setCloudConflict({version:remote.version,record:remote.record});setCloudStatus("Conflicto detectado. Elegí qué versión conservar.");}
     } catch(error) {setCloudStatus(error instanceof Error?error.message:"No se pudo sincronizar el espacio.");}
