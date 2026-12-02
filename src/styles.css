@@ -44,3 +44,5 @@
 .mission-edit-form label{font-size:10px;color:#bcb4c9}
 .mission-edit-form input,.mission-edit-form textarea,.mission-edit-form select{width:100%;background:#171520;border:1px solid #393345;border-radius:7px;padding:9px 10px;color:#f3f0fa;font:11px "DM Sans"}
 .mission-edit-form textarea{min-height:64px;resize:vertical}
+
+.assignment-history{padding:8px 12px;margin-top:8px;border-top:1px solid var(--line,#e8e8e8);color:var(--muted,#777)}.assignment-history small{font-size:11px;line-height:1.5}
