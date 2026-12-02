@@ -408,7 +408,7 @@ export default function App() {
     function testGroup(group:RuleGroup,entry:Entry):boolean|null{
       const values=group.conditions.map(item=>{
         if("conditions" in item)return testGroup(item,entry);
-        let actual:string|number|undefined;
+        let actual:string|number|null|undefined;
         if(item.field==="title")actual=entry.node?.title;
         if(item.field==="malId")actual=entry.node?.id;
         if(item.field==="malStatus")actual=entry.list_status?.status;
