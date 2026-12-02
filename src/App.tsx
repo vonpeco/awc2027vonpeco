@@ -9,6 +9,18 @@ const sections: {name:Section;icon:string}[] = [{name:"Dashboard",icon:"⌂"},{n
 const workerUrl = "https://mal-awc2027.madcapsoru.workers.dev";
 const storageKey = "awc2027-vonpeco-workspace-v1";
 
+type RuleTreeProps={group:RuleGroup;onChange:(group:RuleGroup)=>void;depth?:number};
+function RuleTreeEditor({group,onChange,depth=0}:RuleTreeProps){
+  function update(index:number,next:RuleCondition|RuleGroup){onChange({...group,conditions:group.conditions.map((item,i)=>i===index?next:item)});}
+  function addCondition(){onChange({...group,conditions:[...group.conditions,{id:crypto.randomUUID(),field:"title",operator:"contains",value:""}]});}
+  function addGroup(){onChange({...group,conditions:[...group.conditions,{id:crypto.randomUUID(),combinator:"AND",conditions:[{id:crypto.randomUUID(),field:"title",operator:"contains",value:""}]}]});}
+  return <div className="rule-tree-group" style={{marginLeft:depth?14:0}}>
+    <div className="rule-tree-heading"><b>{depth?"Subgrupo":"Grupo principal"}</b><select value={group.combinator} onChange={e=>onChange({...group,combinator:e.target.value as "AND"|"OR"})}><option value="AND">AND · todas</option><option value="OR">OR · cualquiera</option></select></div>
+    {group.conditions.map((item,index)=>"conditions" in item?<div className="rule-tree-nested" key={item.id}><RuleTreeEditor group={item} depth={depth+1} onChange={next=>update(index,next)}/><button type="button" className="comment-button" onClick={()=>onChange({...group,conditions:group.conditions.filter((_,i)=>i!==index)})}>Quitar subgrupo</button></div>:<div className="rule-condition-row" key={item.id}><div><label>Condición</label><select value={item.field} onChange={e=>update(index,{...item,field:e.target.value,operator:e.target.value==="title"?"contains":"equals"})}><option value="title">Título del anime</option><option value="malId">ID de MyAnimeList</option><option value="malStatus">Estado en mi lista MAL</option></select><input value={String(item.value??"")} onChange={e=>update(index,{...item,value:item.field==="malId"&&/^\\d*$/.test(e.target.value)?e.target.value:e.target.value})} placeholder={item.field==="title"?"Texto que debe contener el título":item.field==="malId"?"Ej. 5114":"completed, watching, on_hold, dropped o plan_to_watch"}/></div><button type="button" className="comment-button" onClick={()=>onChange({...group,conditions:group.conditions.filter((_,i)=>i!==index)})}>Quitar</button></div>)}
+    <div className="rule-tree-actions"><button type="button" className="secondary" onClick={addCondition}>＋ Condición</button><button type="button" className="secondary" onClick={addGroup}>＋ Subgrupo</button></div>
+  </div>;
+}
+function hasRuleCondition(group:RuleGroup):boolean{return group.conditions.some(item=>"conditions" in item?hasRuleCondition(item):String(item.value??"").trim().length>0);}
 export default function App() {
   const [active,setActive] = useState<Section>("Dashboard");
   const [entries,setEntries] = useState<Entry[]>([]);
@@ -40,6 +52,7 @@ export default function App() {
   const [ruleNameDraft,setRuleNameDraft] = useState("");
   const [ruleCombinatorDraft,setRuleCombinatorDraft] = useState<"AND"|"OR">("AND");
   const [ruleConditionsDraft,setRuleConditionsDraft] = useState<Array<{field:"title"|"malId"|"malStatus";value:string}>>([{field:"title",value:""}]);
+  const [ruleLogicDraft,setRuleLogicDraft] = useState<RuleGroup>({id:crypto.randomUUID(),combinator:"AND",conditions:[{id:crypto.randomUUID(),field:"title",operator:"contains",value:""}]});
   const [commentEditor,setCommentEditor] = useState<{missionId:string;ruleId:string}|null>(null);
   const [commentDraft,setCommentDraft] = useState("");
   const [storageReady,setStorageReady] = useState(false);
@@ -189,39 +202,41 @@ export default function App() {
   }
   function evaluateAutomaticRule(rule:any, animeIds:number[], availableEntries:Entry[]=[...entries,...externalEntries]) {
     const logic:RuleGroup|undefined=rule.logic;
-    const conditions:RuleCondition[]=logic?.conditions?.filter((item:any)=>"field" in item) as RuleCondition[]|undefined ?? (rule.condition?[rule.condition]:[]);
-    if (!conditions.length || !animeIds.length) return {ruleId:rule.id,status:"pending" as const,message:"Agregá condiciones y asigná al menos un anime para comprobar este requisito.",checkedAt:new Date().toISOString()};
-    let checked=0,matched=false,hasIncomplete=false;
-    for(const id of animeIds){
-      const entry=availableEntries.find(e=>e.node?.id===id);
-      if(!entry?.node) continue;
-      const outcomes=conditions.map(condition=>{
+    const legacy:RuleGroup=logic??{id:"legacy",combinator:"AND",conditions:rule.condition?[rule.condition]:[]};
+    if(!hasRuleCondition(legacy)||!animeIds.length)return {ruleId:rule.id,status:"pending" as const,message:"Agregá condiciones y asigná al menos un anime para comprobar este requisito.",checkedAt:new Date().toISOString()};
+    function testGroup(group:RuleGroup,entry:Entry):boolean|null{
+      const values=group.conditions.map(item=>{
+        if("conditions" in item)return testGroup(item,entry);
         let actual:string|number|undefined;
-        if(condition.field==="title") actual=entry.node!.title;
-        if(condition.field==="malId") actual=entry.node!.id;
-        if(condition.field==="malStatus") actual=entry.list_status?.status;
-        if(actual===undefined||actual===null||actual==="") return null;
-        checked++;
-        const expected=String(condition.value??"").toLowerCase(),value=String(actual).toLowerCase();
-        if(condition.operator==="contains") return value.includes(expected);
-        if(condition.operator==="not_equals") return value!==expected;
+        if(item.field==="title")actual=entry.node?.title;
+        if(item.field==="malId")actual=entry.node?.id;
+        if(item.field==="malStatus")actual=entry.list_status?.status;
+        if(actual===undefined||actual===null||actual==="")return null;
+        const expected=String(item.value??"").toLowerCase(),value=String(actual).toLowerCase();
+        if(item.operator==="contains")return value.includes(expected);
+        if(item.operator==="not_equals")return value!==expected;
+        if(item.operator==="greater_than")return Number(actual)>Number(item.value);
+        if(item.operator==="less_than")return Number(actual)<Number(item.value);
+        if(item.operator==="is_present")return true;
         return value===expected;
       });
-      const known=outcomes.filter((x):x is boolean=>x!==null);
-      if(known.length!==conditions.length) hasIncomplete=true;
-      const success=logic?.combinator==="OR"?known.some(Boolean):known.length===conditions.length&&known.every(Boolean);
-      if(success){matched=true;break;}
+      const known=values.filter((v):v is boolean=>v!==null);
+      if(group.combinator==="OR"){if(known.some(Boolean))return true;if(known.length===values.length)return false;return null;}
+      if(known.some(v=>!v))return false;
+      if(known.length===values.length)return true;
+      return null;
     }
+    let matched=false,checked=0,unknown=false;
+    for(const id of animeIds){const entry=availableEntries.find(e=>e.node?.id===id);if(!entry?.node){unknown=true;continue;}const result=testGroup(legacy,entry);if(result===true){matched=true;break;}if(result===null)unknown=true;else checked++;}
     const checkedAt=new Date().toISOString();
-    if(matched) return {ruleId:rule.id,status:"passed" as const,message:"Un anime asignado cumple el grupo de condiciones.",checkedAt};
-    if(!checked||hasIncomplete&&logic?.combinator!=="OR") return {ruleId:rule.id,status:"pending" as const,message:"Faltan datos de MAL para comprobar todas las condiciones del grupo.",checkedAt};
-    return {ruleId:rule.id,status:"failed" as const,message:"Ningún anime asignado cumple el grupo de condiciones.",checkedAt};
+    if(matched)return {ruleId:rule.id,status:"passed" as const,message:"Un anime asignado cumple la estructura de condiciones.",checkedAt};
+    if(unknown||!checked)return {ruleId:rule.id,status:"pending" as const,message:"Faltan datos de MAL para comprobar todos los grupos.",checkedAt};
+    return {ruleId:rule.id,status:"failed" as const,message:"Ningún anime asignado cumple la estructura de condiciones.",checkedAt};
   }
   function startEditRule(missionId:string, rule:ValidationRule) {
     setEditingRuleId(rule.id);setRuleEditor({missionId,mode:rule.mode==="manual"?"manual":"automatic"});setRuleNameDraft(rule.name);
-    const saved=rule.logic?.conditions?.filter((item):item is RuleCondition=>"field" in item)??(rule.condition?[rule.condition]:[]);
-    setRuleCombinatorDraft(rule.logic?.combinator??"AND");
-    setRuleConditionsDraft(saved.length?saved.map(condition=>({field:condition.field as "title"|"malId"|"malStatus",value:String(condition.value??"")})):[{field:"title",value:""}]);
+    const fallback:RuleGroup={id:crypto.randomUUID(),combinator:"AND",conditions:rule.condition?[rule.condition]:[]};
+    setRuleLogicDraft(JSON.parse(JSON.stringify(rule.logic??fallback)));
     
   }
   function saveRuleDraft() {
@@ -234,18 +249,18 @@ export default function App() {
       if (!ruleNameDraft.trim()) return;
       rule={id:previous?.id??crypto.randomUUID(),name:ruleNameDraft.trim(),mode:"manual",manualConfirmationRequired:true,allowComment:true};
     } else {
-      const valid=ruleConditionsDraft.filter(condition=>condition.value.trim());
-      if(!valid.length)return;
-      if(valid.some(condition=>condition.field==="malId"&&(!/^\\d+$/.test(condition.value.trim())||Number(condition.value)<=0))){setNotice("Ingresá un MAL ID numérico válido.");return;}
-      const conditions:RuleCondition[]=valid.map(condition=>({id:crypto.randomUUID(),field:condition.field,operator:condition.field==="title"?"contains":"equals",value:condition.field==="malId"?Number(condition.value):condition.value.trim()}));
-      const label=(condition:RuleCondition)=>condition.field==="title"?"Título contiene ":condition.field==="malId"?"MAL ID es ":"Estado MAL es ";
-      const name=conditions.map(condition=>label(condition)+String(condition.value)).join(ruleCombinatorDraft==="AND"?" Y ":" O ");
-      const logic:RuleGroup={id:previous?.logic?.id??crypto.randomUUID(),combinator:ruleCombinatorDraft,conditions};
-      rule={id:previous?.id??crypto.randomUUID(),name,mode:"automatic",condition:conditions[0],logic};
-    }
+      const validLeaves:RuleCondition[]=[];
+      const collect=(group:RuleGroup)=>group.conditions.forEach(item=>{if("conditions" in item)collect(item);else if(String(item.value??"").trim())validLeaves.push(item);});
+      collect(ruleLogicDraft);
+      if(!validLeaves.length)return;
+      if(validLeaves.some(condition=>condition.field==="malId"&&(!/^\\d+$/.test(String(condition.value))||Number(condition.value)<=0))){setNotice("Ingresá un MAL ID numérico válido.");return;}
+      const clean=(group:RuleGroup):RuleGroup=>({...group,conditions:group.conditions.filter(item=>"conditions" in item?hasRuleCondition(item):String(item.value??"").trim().length>0).map(item=>"conditions" in item?clean(item):{...item,value:item.field==="malId"?Number(item.value):String(item.value).trim()})});
+      const logic=clean(ruleLogicDraft);
+      const name=validLeaves.map(condition=>(condition.field==="title"?"Título contiene ":condition.field==="malId"?"MAL ID es ":"Estado MAL es ")+String(condition.value)).join(" · ");
+      rule={id:previous?.id??crypto.randomUUID(),name,mode:"automatic",condition:validLeaves[0],logic};
     const result=rule.mode==="automatic"?evaluateAutomaticRule(rule,mission.assignedAnimeIds):previous?mission.validationResults?.find(v=>v.ruleId===rule.id)??{ruleId:rule.id,status:"pending" as const,message:"Requiere confirmación manual"}:{ruleId:rule.id,status:"pending" as const,message:"Requiere confirmación manual"};
     setMissions(old=>old.map(m=>m.id===mission.id?{...m,requirements:previous?m.requirements.map(r=>r.id===rule.id?rule:r):[...m.requirements,rule],validationResults:previous?(m.validationResults??[]).map(v=>v.ruleId===rule.id?result:v):[...(m.validationResults??[]),result],updatedAt:new Date().toISOString()}:m));
-    setRuleEditor(null);setEditingRuleId(null);setRuleNameDraft("");setRuleConditionsDraft([{field:"title",value:""}]);setRuleCombinatorDraft("AND");setNotice(previous?"Requisito actualizado.":"Requisito agregado.");
+    setRuleEditor(null);setEditingRuleId(null);setRuleNameDraft("");setRuleConditionsDraft([{field:"title",value:""}]);setRuleCombinatorDraft("AND");setRuleLogicDraft({id:crypto.randomUUID(),combinator:"AND",conditions:[{id:crypto.randomUUID(),field:"title",operator:"contains",value:""}]});setNotice(previous?"Requisito actualizado.":"Requisito agregado.");
   }
   function openCommentEditor(missionId:string,ruleId:string) {
     const current=missions.find(m=>m.id===missionId)?.validationResults?.find(v=>v.ruleId===ruleId)?.comment??"";
