@@ -65,7 +65,7 @@ export default function App() {
   const [activityLog,setActivityLog] = useState<ActivityEntry[]>([]);
   const [dateOverrides,setDateOverrides] = useState<Record<string,DateOverride>>({});
   const [dateEditor,setDateEditor] = useState<{missionId:string;animeId:number}|null>(null);
-  const [dateDraft,setDateDraft] = useState({start:"",finish:""});
+  const [dateDraft,setDateDraft] = useState({start:"",finish:""});\n  const [activityTypeFilter,setActivityTypeFilter] = useState("all");\n  const [activityMissionFilter,setActivityMissionFilter] = useState("all");\n  const [activityFrom,setActivityFrom] = useState("");\n  const [activityTo,setActivityTo] = useState("");
   function addActivity(type:ActivityEntry["type"],title:string,detail:string,extra:Partial<ActivityEntry>={}) { setActivityLog(old=>[{id:crypto.randomUUID(),type,kind:type,title,detail,at:new Date().toISOString(),...extra},...old].slice(0,1000)); }
 
   useEffect(() => {
@@ -129,7 +129,7 @@ export default function App() {
     const requirements = missions.flatMap(m => m.requirements.map(rule => ({ mission:m, rule, result:m.validationResults?.find(v=>v.ruleId===rule.id) })));
     const assignedUnique = new Set(missions.flatMap(m=>m.assignedAnimeIds));
     const missionComplete = missions.filter(m=>m.requirements.length>0 && m.requirements.every(rule=>m.validationResults?.find(v=>v.ruleId===rule.id)?.status==="passed")).length;
-    const activity = activityLog.slice(0,50);
+    const activity = activityLog.filter(item=>(activityTypeFilter==="all"||item.type===activityTypeFilter)&&(activityMissionFilter==="all"||item.missionId===activityMissionFilter)&&(!activityFrom||item.at.slice(0,10)>=activityFrom)&&(!activityTo||item.at.slice(0,10)<=activityTo)).slice(0,100);
     return {
       assignedUnique:assignedUnique.size,
       assignedTotal:missions.reduce((sum,m)=>sum+m.assignedAnimeIds.length,0),
@@ -143,7 +143,7 @@ export default function App() {
       manual:requirements.filter(x=>x.rule.mode==="manual").length,
       activity
     };
-  },[missions,entries,externalEntries,activityLog]);
+  },[missions,entries,externalEntries,activityLog,activityTypeFilter,activityMissionFilter,activityFrom,activityTo]);
   function animeByIdSafe(id:number) { return [...entries,...externalEntries].find(e=>e.node?.id===id)?.node?.title; }
   const titles:Record<Section,string> = {Dashboard:"Tu challenge, a tu manera.",Config:"Configuración",Challenges:"Tus misiones",Stats:"Estadísticas",Import:"Importar y sincronizar",Settings:"Preferencias"};
   const filteredAnime = entries.filter(e => (e.node?.title ?? "").toLowerCase().includes(animeSearch.toLowerCase()) || String(e.node?.id ?? "").includes(animeSearch)).slice(0,30);
@@ -412,7 +412,7 @@ export default function App() {
             <h3 className="stats-subtitle">Por categoría</h3>{categories.length?categories.map(category=>{const items=missions.filter(m=>m.categoryId===category.id);const done=items.filter(m=>m.requirements.length>0&&m.requirements.every(r=>m.validationResults?.find(v=>v.ruleId===r.id)?.status==="passed")).length;const pct=items.length?Math.round(done/items.length*100):0;return <div className="category-progress" key={category.id}><div><span>{category.name}</span><b>{done}/{items.length}</b></div><div className="progress-track"><span style={{width:pct+"%"}}/></div></div>}):<p className="storage-note">Creá categorías para ver el progreso por área.</p>}
           </div>
           <div className="panel import-panel"><h2>Validaciones</h2><div className="detail"><span>Requisitos totales</span><b>{challengeStats.automatic+challengeStats.manual}</b></div><div className="detail"><span>Cumplidos</span><b>{challengeStats.passed}</b></div><div className="detail"><span>Pendientes</span><b>{challengeStats.pending}</b></div><div className="detail"><span>No cumplidos</span><b>{challengeStats.failed}</b></div><div className="detail"><span>Automáticos</span><b>{challengeStats.automatic}</b></div><div className="detail"><span>Manuales</span><b>{challengeStats.manual}</b></div>
-            <h3 className="stats-subtitle">Actividad reciente</h3>{challengeStats.activity.length?<div className="activity-feed">{challengeStats.activity.map(item=><div className="activity-item" key={item.id}><span className={"activity-mark "+item.kind}/><div><b>{item.title}</b><p>{item.detail}</p><small>{new Date(item.at).toLocaleString("es-AR")}</small></div></div>)}</div>:<p className="storage-note">Todavía no hay actividad registrada. Al crear misiones, asignar anime o validar requisitos, aparecerá acá.</p>}
+            <h3 className="stats-subtitle">Actividad reciente</h3><div className="activity-filters"><select value={activityTypeFilter} onChange={e=>setActivityTypeFilter(e.target.value)}><option value="all">Todos los tipos</option><option value="mission">Misiones</option><option value="category">Categorías</option><option value="assignment">Asignaciones</option><option value="validation">Validaciones</option><option value="date">Fechas</option><option value="backup">Respaldos</option><option value="official">Estructura oficial</option><option value="template">Plantillas</option></select><select value={activityMissionFilter} onChange={e=>setActivityMissionFilter(e.target.value)}><option value="all">Todas las misiones</option>{missions.map(m=><option key={m.id} value={m.id}>{m.title}</option>)}</select><input type="date" aria-label="Desde" value={activityFrom} onChange={e=>setActivityFrom(e.target.value)}/><input type="date" aria-label="Hasta" value={activityTo} onChange={e=>setActivityTo(e.target.value)}/><button className="comment-button" onClick={()=>{setActivityTypeFilter("all");setActivityMissionFilter("all");setActivityFrom("");setActivityTo("");}}>Limpiar filtros</button></div>{challengeStats.activity.length?<div className="activity-feed">{challengeStats.activity.map(item=><div className="activity-item" key={item.id}><span className={"activity-mark "+item.kind}/><div><b>{item.title}</b><p>{item.detail}</p><small>{new Date(item.at).toLocaleString("es-AR")}</small></div></div>)}</div>:<p className="storage-note">Todavía no hay actividad registrada. Al crear misiones, asignar anime o validar requisitos, aparecerá acá.</p>}
           </div>
         </div>
       </section>:active==="Config"?<section className="challenge-layout">
