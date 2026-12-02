@@ -18,7 +18,8 @@ This document tracks the release gate. The feature branch is not production.
 - Mission search by title, description, anime title or MAL ID; category/status filters and cards/list view.
 - Hybrid global/profile-specific quick commands, favorites, command import/export, duplication, editing and copy-text actions.
 - Floating quick-access menu with touch gesture support.
-- PWA manifest, app icon and scoped network-first offline shell caching with app-owned cache cleanup.\n- Linked rule templates are checked for drift: editing one linked rule detaches that instance instead of silently leaving it linked to stale shared content.
+- PWA manifest, app icon and scoped network-first offline shell caching with app-owned cache cleanup.
+- Linked rule templates are checked for drift: editing one linked rule detaches that instance instead of silently leaving it linked to stale shared content.
 
 ## Release blockers / work still required
 
@@ -26,8 +27,9 @@ This document tracks the release gate. The feature branch is not production.
 - Implement and test authenticated MAL OAuth if private-list access is required. Current list integration is read-only and uses the public username endpoint.
 - Configure the Cloudflare D1 binding `AWC_DB`, apply the workspace migration and deploy the updated Worker. The browser-side AES-GCM encryption, atomic versioned storage API and conflict-resolution UI are implemented, but cross-device behavior is not live until the binding is configured and tested.
 - Automated CI now runs 78 tests covering Worker versioning/HMAC authorization, AES-GCM encryption, sync-code handling, safe cloud-sync decisions (fast-forward, explicit conflicts and missing remote copies), complete backup export/restore round-trips, cross-collection workspace integrity (assignment IDs, validation references, categories, profiles and MAL cache uniqueness), strict ISO calendar date validation, numeric rule-input validation, official challenge-pack structure and collision checks, rule evaluation (including mixed and date rules), recovery metadata, PWA assets, service-worker cache scope/refresh/fallback behavior, linked-template drift detection and D1 migration SQL.
-- Still perform end-to-end browser tests for backup/restore, linked-template propagation, command import/export, date editing, mission filtering, offline behavior and multi-device conflict resolution.
-- Perform real browser QA on desktop and mobile, including install/offline behavior and touch interactions.
+- Playwright browser E2E checks now run in an isolated local Vite server in CI: dashboard/navigation, local persistence after reload, backup export contents, malformed-storage recovery export and a guard against non-GET MAL API requests.
+- Still perform manual browser tests for linked-template propagation, command import/export, date editing, mission filtering, real offline/PWA install behavior and multi-device conflict resolution.
+- Perform manual browser QA on desktop and mobile, including install/offline behavior and touch interactions; automated Chromium coverage does not replace device-level checks.
 - Verify the Cloudflare Worker configuration and production endpoints without exposing secrets.
 - Verify GitHub Pages base path, PWA scope and service-worker cache behavior in a real deployment preview.
 - Review accessibility, keyboard navigation, error handling and responsive layouts.
