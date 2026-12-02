@@ -46,7 +46,7 @@ async function workspaceRoute(request, env, incoming, origin) {
 
   if (!Number.isInteger(body?.baseVersion) || body.baseVersion < 0 ||
       typeof body?.iv !== "string" || body.iv.length > 128 ||
-      typeof body?.ciphertext !== "string" || body.ciphertext.length > 7000000 ||
+      typeof body?.ciphertext !== "string" || body.ciphertext.length > 1800000 ||
       typeof body?.updatedAt !== "string") {
     return json({ error: "El paquete de sincronización está incompleto o supera el tamaño permitido." }, 400, origin);
   }
