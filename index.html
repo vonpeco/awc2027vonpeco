@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Anime Watching Challenge</title>
+<title>Anime Watching Challenge 2027</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -38,114 +38,113 @@ button{border:1px solid var(--line);background:var(--card);color:var(--ink);bord
 <body>
 <div id="app"></div>
 <script>
-/* =====================  EDITA SOLO ESTE BLOQUE  =====================
-   user: tu nombre de usuario de MyAnimeList (tu lista debe ser pública).
-   items: cada anime puede ser su ID de MAL (el número de la URL
-   myanimelist.net/anime/ID) o su título exacto tal como aparece en tu lista. */
+/* ===================== EDITA SOLO ESTE BLOQUE =====================
+   workerUrl: URL del Cloudflare Worker que configuraremos.
+   items: IDs de MAL (recomendado) o títulos exactos.
+   Cada sección agrupa las misiones del challenge.
+*/
 const CONFIG = {
-  user: "TU_USUARIO_DE_MAL",
-  title: "Anime Watching Challenge 2026",
+  user: "VonPeco",
+  title: "Anime Watching Challenge 2027",
   subtitle: "Mi progreso en MyAnimeList",
+  workerUrl: "PEGAR_AQUI_URL_DEL_CLOUDFLARE_WORKER",
   sections: [
     { name: "Sección de ejemplo", items: [5114, 9253] }
     // { name: "Soda", items: [ ... ] },
     // { name: "Gyoza", items: [ ... ] },
   ]
 };
-/* ================================================================== */
+/* ================================================================ */
 
-const API = "https://api.jikan.moe/v4";
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const h = (t, p = {}, ...k) => { const e = document.createElement(t); for (const [a, v] of Object.entries(p)) { if (a === 'class') e.className = v; else if (a === 'text') e.textContent = v; else if (a.startsWith('on')) e.addEventListener(a.slice(2), v); else e.setAttribute(a, v) } e.append(...k.filter(x => x != null)); return e };
 const user = new URLSearchParams(location.search).get('user') || CONFIG.user;
-const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } } };
-
-async function jget(path) {
-  for (let i = 0; i < 4; i++) {
-    const r = await fetch(API + path);
-    if (r.status === 429) { await sleep(1300); continue }
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    return r.json();
-  }
-  throw new Error('Demasiadas peticiones, inténtalo en un minuto.');
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} } };
+function apiUrl(path) {
+  if (!CONFIG.workerUrl || CONFIG.workerUrl.includes("PEGAR_AQUI")) throw new Error("Falta configurar la URL del Cloudflare Worker.");
+  return CONFIG.workerUrl.replace(/\/$/, "") + path;
 }
-function mapSt(st) {
-  const v = String(st).toLowerCase();
-  if (v === '1' || v.includes('watching')) return 'w';
-  if (v === '2' || v.includes('completed')) return 'c';
-  return 'p';
+async function api(path) {
+  const r = await fetch(apiUrl(path));
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(body.error || ("Error HTTP " + r.status));
+  return body;
 }
-function norm(e, forceSt) {
-  const a = e.anime || e;
-  const img = a.images && ((a.images.jpg && a.images.jpg.image_url) || (a.images.webp && a.images.webp.image_url)) || '';
-  return { id: a.mal_id, title: a.title || '', en: a.title_english || '', img, s: forceSt || mapSt(e.watching_status ?? e.status ?? 0) };
+function norm(node, status) {
+  const img = node.main_picture?.large || node.main_picture?.medium || "";
+  return { id: node.id, title: node.title || "", img, s: status === "completed" ? "c" : status === "watching" ? "w" : "p" };
 }
 async function loadList() {
-  const c = store.get('awc-list');
-  if (c && c.user === user && Date.now() - c.t < 30 * 60e3) return c.data;
-  const out = []; let page = 1, more = true;
-  while (more && page <= 40) {
-    const j = await jget('/users/' + encodeURIComponent(user) + '/animelist?page=' + page);
-    out.push(...(j.data || []).map(e => norm(e)));
-    more = j.pagination && j.pagination.has_next_page; page++;
-    if (more) await sleep(400);
+  const cached = store.get("awc-mal-list");
+  if (cached && cached.user === user && Date.now() - cached.t < 10 * 60e3) return cached.data;
+  const out = []; let offset = 0;
+  while (true) {
+    const j = await api("/api/animelist?user=" + encodeURIComponent(user) + "&offset=" + offset);
+    const entries = j.data || [];
+    out.push(...entries.map(e => norm(e.node, e.list_status?.status)));
+    if (!j.paging?.next || !entries.length) break;
+    offset += entries.length;
   }
-  store.set('awc-list', { user, t: Date.now(), data: out });
+  store.set("awc-mal-list", { user, t: Date.now(), data: out });
   return out;
 }
-async function lookup(it) {
-  const key = 'awc-x-' + it, c = store.get(key);
-  if (c) return c;
-  await sleep(400);
-  const j = typeof it === 'number' ? await jget('/anime/' + it) : await jget('/anime?limit=1&q=' + encodeURIComponent(it));
-  const a = Array.isArray(j.data) ? j.data[0] : j.data;
-  const r = a ? norm({ anime: a }, 'p') : { id: null, title: String(it), img: '', s: 'p' };
-  store.set(key, r);
-  return r;
+async function lookup(item) {
+  const key = "awc-mal-item-" + item, cached = store.get(key);
+  if (cached) return cached;
+  const j = typeof item === "number"
+    ? await api("/api/anime/" + item)
+    : await api("/api/search?q=" + encodeURIComponent(item));
+  const node = j.data?.node || j.data?.[0]?.node || j.data?.[0] || j.data;
+  const result = node?.id ? norm(node, "plan_to_watch") : { id: null, title: String(item), img: "", s: "p" };
+  store.set(key, result);
+  return result;
 }
 function tile(x) {
-  const t = h('div', { class: 'tile ' + x.s, title: x.title });
-  t.append(x.img && x.img.startsWith('https://') ? h('img', { src: x.img, alt: x.title, loading: 'lazy', referrerpolicy: 'no-referrer' }) : h('div', { class: 'ph', text: x.title || '?' }));
-  if (x.s === 'c') t.append(h('span', { class: 'ck', text: '✓' }));
-  return x.id ? h('a', { href: 'https://myanimelist.net/anime/' + x.id, target: '_blank', rel: 'noopener' }, t) : t;
+  const t = h("div", { class: "tile " + x.s, title: x.title });
+  t.append(x.img && x.img.startsWith("https://") ? h("img", { src: x.img, alt: x.title, loading: "lazy", referrerpolicy: "no-referrer" }) : h("div", { class: "ph", text: x.title || "?" }));
+  if (x.s === "c") t.append(h("span", { class: "ck", text: "✓" }));
+  return x.id ? h("a", { href: "https://myanimelist.net/anime/" + x.id, target: "_blank", rel: "noopener" }, t) : t;
 }
 function paint(data, note, isErr) {
-  const app = $('#app'); app.replaceChildren();
-  const all = data.flatMap(s => s.items), n = all.length, c = all.filter(x => x.s === 'c').length, w = all.filter(x => x.s === 'w').length;
+  const app = $("#app"); app.replaceChildren();
+  const all = data.flatMap(s => s.items), n = all.length, c = all.filter(x => x.s === "c").length, w = all.filter(x => x.s === "w").length;
   const pct = n ? Math.round(c / n * 100) : 0;
-  app.append(h('h1', { text: CONFIG.title }), h('p', { class: 'sub', text: CONFIG.subtitle }),
-    h('div', { class: 'big' }, h('b', { text: pct + '%' }), h('div', { class: 'track' }, h('div', { class: 'fill', style: 'width:' + pct + '%' }))),
-    h('div', { class: 'legend' }, h('span', { text: c + ' de ' + n + ' completados' }), h('span', { text: w + ' viendo' }), h('span', { text: (n - c - w) + ' pendientes' })),
-    h('div', { class: 'status' + (isErr ? ' err' : '') }, h('span', { text: note }),
-      h('button', { text: 'Actualizar', onclick: () => { Object.keys(localStorage).filter(k => k === 'awc-list').forEach(k => localStorage.removeItem(k)); init() } })));
+  app.append(h("h1", { text: CONFIG.title }), h("p", { class: "sub", text: CONFIG.subtitle }),
+    h("div", { class: "big" }, h("b", { text: pct + "%" }), h("div", { class: "track" }, h("div", { class: "fill", style: "width:" + pct + "%" }))),
+    h("div", { class: "legend" }, h("span", { text: c + " de " + n + " completados" }), h("span", { text: w + " viendo" }), h("span", { text: (n - c - w) + " pendientes" })),
+    h("div", { class: "status" + (isErr ? " err" : "") }, h("span", { text: note }),
+      h("button", { text: "Actualizar", onclick: () => { localStorage.removeItem("awc-mal-list"); init() } })));
   data.forEach(s => {
-    const done = s.items.filter(x => x.s === 'c').length;
-    app.append(h('section', { class: 'sec' }, h('h2', { text: s.name }, h('small', { text: done + '/' + s.items.length })), h('div', { class: 'tiles' }, ...s.items.map(tile))));
+    const done = s.items.filter(x => x.s === "c").length;
+    app.append(h("section", { class: "sec" }, h("h2", { text: s.name }, h("small", { text: done + "/" + s.items.length })), h("div", { class: "tiles" }, ...s.items.map(tile))));
   });
 }
 async function init() {
-  const skeleton = CONFIG.sections.map(s => ({ name: s.name, items: s.items.map(i => ({ id: typeof i === 'number' ? i : null, title: String(i), img: '', s: 'p' })) }));
-  paint(skeleton, 'Cargando tu lista de MyAnimeList…');
+  const skeleton = CONFIG.sections.map(s => ({ name: s.name, items: s.items.map(i => ({ id: typeof i === "number" ? i : null, title: String(i), img: "", s: "p" })) }));
+  paint(skeleton, "Conectando con MyAnimeList…");
   try {
-    if (!user || user === 'TU_USUARIO_DE_MAL') throw new Error('Falta tu usuario de MAL en CONFIG.user (o usa ?user=tu_usuario en la dirección).');
+    if (!user) throw new Error("No se indicó un usuario de MAL.");
     const list = await loadList();
     const byId = new Map(list.map(e => [e.id, e])), byTitle = new Map();
-    list.forEach(e => { byTitle.set(e.title.toLowerCase(), e); if (e.en) byTitle.set(e.en.toLowerCase(), e) });
+    list.forEach(e => byTitle.set(e.title.toLowerCase(), e));
     const data = [];
     for (const sec of CONFIG.sections) {
       const items = [];
-      for (const it of sec.items) {
-        let e = typeof it === 'number' ? byId.get(it) : byTitle.get(String(it).toLowerCase());
-        if (!e) { try { e = await lookup(it) } catch (err) { e = { id: typeof it === 'number' ? it : null, title: String(it), img: '', s: 'p' } } }
-        items.push(e);
+      for (const item of sec.items) {
+        let entry = typeof item === "number" ? byId.get(item) : byTitle.get(String(item).toLowerCase());
+        if (!entry) {
+          try { entry = await lookup(item); }
+          catch (err) { entry = { id: typeof item === "number" ? item : null, title: String(item), img: "", s: "p" }; }
+        }
+        items.push(entry);
       }
       data.push({ name: sec.name, items });
-      paint(data.concat(skeleton.slice(data.length)), 'Cargando…');
+      paint(data.concat(skeleton.slice(data.length)), "Cargando misiones…");
     }
-    paint(data, 'Lista de ' + user + ' · actualizada ' + new Date().toLocaleString('es'));
+    paint(data, "Lista de " + user + " · actualizada " + new Date().toLocaleString("es"));
   } catch (err) {
-    paint(skeleton, 'No se pudo cargar: ' + err.message, true);
+    paint(skeleton, "No se pudo cargar: " + err.message, true);
   }
 }
 init();
