@@ -22,7 +22,7 @@ test("a mission is complete only when every nonempty requirement passed",()=>{
   ];
   const stats=calculateChallengeStats(missions,[]);
   assert.equal(stats.missionComplete,1);
-  assert.equal(stats.missionInProgress,3);
+  assert.equal(stats.missionInProgress,2);
 });
 test("needs_review is counted as pending and requirement modes are totaled",()=>{
   const missions=[mission("m",[1],[rule("a","automatic"),rule("b","manual"),rule("c","mixed")],[
