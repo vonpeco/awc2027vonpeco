@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import type { Mission } from "./types";
+import type { Mission, ValidationRule } from "./types";
 
 type Entry = { node?: { id: number; title: string; main_picture?: { medium?: string } }; list_status?: { status?: string } };
 type Section = "Dashboard" | "Config" | "Challenges" | "Stats" | "Import" | "Settings";
@@ -111,11 +111,11 @@ export default function App() {
     if(!fieldChoice) return;
     const field=fieldChoice.trim();
     if(!["title","malId","malStatus"].includes(field)) {setNotice("Campo no reconocido. Usá title, malId o malStatus.");return;}
-    const operator=field==="title"?"contains":"equals";
+    const operator:"contains"|"equals"=field==="title"?"contains":"equals";
     const examples=field==="title"?"Parte del título":field==="malId"?"ID numérico de MAL":"completed, watching, on_hold, dropped o plan_to_watch";
     const value=window.prompt("Valor requerido ("+examples+")");
     if(value===null||!value.trim()) return;
-    const rule={id:crypto.randomUUID(),name:(field==="title"?"El título contiene ":field==="malId"?"El MAL ID es ":"El estado MAL es ")+value.trim(),mode:"automatic" as const,condition:{id:crypto.randomUUID(),field,operator,value:field==="malId"?Number(value):value}};
+    const rule:ValidationRule={id:crypto.randomUUID(),name:(field==="title"?"El título contiene ":field==="malId"?"El MAL ID es ":"El estado MAL es ")+value.trim(),mode:"automatic",condition:{id:crypto.randomUUID(),field,operator,value:field==="malId"?Number(value):value}};
     const mission=missions.find(m=>m.id===missionId);
     if(!mission) return;
     const result=evaluateAutomaticRule(rule,mission.assignedAnimeIds);
