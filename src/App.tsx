@@ -143,7 +143,8 @@ export default function App() {
       pending:requirements.filter(x=>!x.result||x.result.status==="pending").length,
       failed:requirements.filter(x=>x.result?.status==="failed").length,
       automatic:requirements.filter(x=>x.rule.mode==="automatic").length,
-      manual:requirements.filter(x=>x.rule.mode==="manual").length,\n      mixed:requirements.filter(x=>x.rule.mode==="mixed").length,
+      manual:requirements.filter(x=>x.rule.mode==="manual").length,
+      mixed:requirements.filter(x=>x.rule.mode==="mixed").length,
       activity
     };
   },[missions,entries,externalEntries,activityLog,activityTypeFilter,activityMissionFilter,activityFrom,activityTo]);
