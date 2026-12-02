@@ -48,3 +48,15 @@ export async function hashWorkspaceSnapshot(snapshot:string):Promise<string> {
   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(snapshot));
   return bytesToHex(new Uint8Array(digest));
 }
+
+export async function deriveWorkspaceAuthKey(secret:string):Promise<string> {
+  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("awc2027-auth:"+secret));
+  return bytesToHex(new Uint8Array(digest));
+}
+
+export async function signWorkspaceUpdate(authKey:string,baseVersion:number,record:EncryptedWorkspace):Promise<string> {
+  const key=await crypto.subtle.importKey("raw",hexToBytes(authKey),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  const message=new TextEncoder().encode([baseVersion,record.updatedAt,record.iv,record.ciphertext].join("\n"));
+  const signature=await crypto.subtle.sign("HMAC",key,message);
+  return bytesToHex(new Uint8Array(signature));
+}
