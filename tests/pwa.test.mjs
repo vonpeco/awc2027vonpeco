@@ -16,5 +16,5 @@ test("offline service worker caches the application shell",async()=>{
   assert.match(worker,/awc2027-shell-v1/);
   assert.match(worker,/caches\.open\(CACHE_NAME\)/);
   assert.match(worker,/request\.mode === "navigate"/);
-  assert.match(worker,/request\.pathname\.includes\("\/api\/"\)/);
+  assert.match(worker,/url\.pathname\.includes\("\/api\/"\)/);
 });
