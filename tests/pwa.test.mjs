@@ -11,7 +11,7 @@ test("PWA manifest uses relative paths across GitHub Pages and Vercel",async()=>
   await readFile(new URL("../public/icon.svg",import.meta.url),"utf8");
 });
 
-test("service worker registration is limited to the GitHub Pages production host",async()=>{
+test("service worker registration is limited to production and local preview hosts",async()=>{
   const entry=await readFile(new URL("../src/main.tsx",import.meta.url),"utf8");
   assert.match(entry,/window\.location\.hostname === "vonpeco\.github\.io"/);
   assert.match(entry,/serviceWorker\.register\("\/awc2027vonpeco\/sw\.js"\)/);
