@@ -18,8 +18,9 @@ async function networkFirst(request, cacheKey = request) {
     }
     return response;
   } catch {
-    return (await caches.match(request)) ||
-      (cacheKey !== request ? await caches.match(cacheKey) : undefined);
+    return (await cache.match(request)) ||
+      (cacheKey !== request ? await cache.match(cacheKey) : undefined) ||
+      Response.error();
   }
 }
 
