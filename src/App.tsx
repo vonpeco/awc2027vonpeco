@@ -62,7 +62,8 @@ export default function App() {
         const parsed = JSON.parse(saved) as { categories?: Category[]; missions?: Mission[]; externalEntries?: Entry[]; cachedEntries?: Entry[]; ruleTemplates?: RuleTemplate[] };
         setCategories((parsed.categories ?? []).map((category:any,index:number)=>({...category,kind:category.kind==="official"?"official":"custom",order:typeof category.order==="number"?category.order:index})));
         setMissions(parsed.missions ?? []);
-        setExternalEntries(parsed.externalEntries ?? []);\n        setEntries(parsed.cachedEntries ?? []);
+        setExternalEntries(parsed.externalEntries ?? []);
+        setEntries(parsed.cachedEntries ?? []);
         setRuleTemplates(parsed.ruleTemplates ?? []);
       }
     } catch { setNotice("No se pudieron recuperar los datos guardados en este navegador."); }
@@ -88,7 +89,7 @@ export default function App() {
         if (!data.paging?.next || batch.length === 0) break;
         offset += batch.length;
       }
-      setEntries(all);\n      setCachedEntries(all);
+      setEntries(all);
       const availableEntries=[...all,...externalEntries];
       setMissions(old=>old.map(m=>({
         ...m,
