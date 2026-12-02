@@ -961,3 +961,58 @@ test("quick commands execute copy-text, backup and navigation actions without MA
   await expect(page.getByRole("heading", { name: "Estadísticas", exact: true })).toBeVisible();
   expect(malMutations).toEqual([]);
 });
+
+
+test("cloud sync UI uploads only encrypted workspace data", async ({ page }) => {
+  const malMutations = [];
+  let uploadBody = null;
+  page.on("request", request => {
+    if (request.url().startsWith(malOrigin + "/api/") &&
+        ["POST", "PUT", "PATCH", "DELETE"].includes(request.method())) {
+      malMutations.push(request.method());
+    }
+  });
+  await page.route(malOrigin + "/api/workspace**", route => {
+    if (route.request().method() === "GET") {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ version: 0, record: null })
+      });
+    }
+    if (route.request().method() === "PUT") {
+      uploadBody = route.request().postDataJSON();
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ version: 1, updatedAt: uploadBody.updatedAt })
+      });
+    }
+    return route.fulfill({ status: 405, body: "Method not allowed" });
+  });
+
+  await page.goto("./");
+  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await page.getByRole("button", { name: /Categoría/ }).click();
+  await page.getByPlaceholder("Nombre de la categoría").fill("Cifrado QA");
+  await page.getByRole("button", { name: "Crear categoría" }).click();
+  await page.getByRole("button", { name: "Nueva misión" }).click();
+  await page.getByPlaceholder("Ej. Ver un anime de...").fill("Título privado QA");
+  await page.getByPlaceholder("Requisitos o notas de la misión").fill("Contenido que no debe viajar en claro");
+  await page.locator(".form-panel select").selectOption({ label: "Cifrado QA" });
+  await page.getByRole("button", { name: "Guardar misión", exact: true }).click();
+
+  await page.locator("button.nav").filter({ hasText: "Settings" }).click();
+  await page.getByRole("button", { name: "Generar código nuevo" }).click();
+  await page.getByRole("button", { name: "Sincronizar ahora", exact: true }).click();
+  await expect(page.locator(".cloud-status")).toContainText("Sincronizado · versión 1");
+
+  expect(uploadBody).not.toBeNull();
+  expect(uploadBody.baseVersion).toBe(0);
+  expect(uploadBody.authKey).toMatch(/^[a-f0-9]{64}$/);
+  expect(uploadBody.iv).toBeTruthy();
+  expect(uploadBody.ciphertext).toBeTruthy();
+  expect(JSON.stringify(uploadBody)).not.toContain("Título privado QA");
+  expect(JSON.stringify(uploadBody)).not.toContain("Contenido que no debe viajar en claro");
+  expect(malMutations).toEqual([]);
+});
