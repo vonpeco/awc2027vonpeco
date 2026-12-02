@@ -637,7 +637,7 @@ test("a valid official pack preserves personal content and protects/restores off
 
   await page.locator("button.nav").filter({ hasText: "Config" }).click();
   page.once("dialog", dialog => dialog.accept());
-  await page.locator(".import-file input[type=file]").setInputFiles({
+  await page.locator(".import-file input[type=file]").first().setInputFiles({
     name: "awc2027-official-qa.json",
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(pack))
