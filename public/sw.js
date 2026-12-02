@@ -1,34 +1,60 @@
-const CACHE_NAME = "awc2027-shell-v1";
+const CACHE_NAME = "awc2027-shell-v2";
+const CACHE_PREFIX = "awc2027-shell-";
 const BASE = "/awc2027vonpeco/";
 const SHELL = [BASE, BASE + "manifest.webmanifest", BASE + "icon.svg"];
 
+function isAppRequest(url) {
+  return url.origin === self.location.origin &&
+    url.pathname.startsWith(BASE) &&
+    !url.pathname.startsWith(BASE + "api/");
+}
+
+async function networkFirst(request, cacheKey = request) {
+  const cache = await caches.open(CACHE_NAME);
+  try {
+    const response = await fetch(request);
+    if (response.ok && response.type !== "opaque") {
+      await cache.put(cacheKey, response.clone());
+    }
+    return response;
+  } catch {
+    return (await caches.match(request)) ||
+      (cacheKey !== request ? await caches.match(cacheKey) : undefined);
+  }
+}
+
 self.addEventListener("install", event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then(cache => cache.addAll(SHELL))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener("activate", event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key)))).then(() => self.clients.claim()));
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys
+        .filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+        .map(key => caches.delete(key))
+      ))
+      .then(() => self.clients.claim())
+  );
 });
 
 self.addEventListener("fetch", event => {
   const request = event.request;
   if (request.method !== "GET") return;
+
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin || url.pathname.includes("/api/")) return;
+  if (!isAppRequest(url)) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request).then(response => {
-      const copy = response.clone();
-      caches.open(CACHE_NAME).then(cache => cache.put(BASE, copy));
-      return response;
-    }).catch(() => caches.match(BASE)));
+    event.respondWith(networkFirst(request, BASE));
     return;
   }
 
-  if (request.destination === "script" || request.destination === "style" || request.destination === "image" || request.destination === "font") {
-    event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => {
-      if (response.ok) caches.open(CACHE_NAME).then(cache => cache.put(request, response.clone()));
-      return response;
-    })));
+  if (["script", "style", "image", "font"].includes(request.destination)) {
+    event.respondWith(networkFirst(request));
   }
 });
