@@ -256,7 +256,7 @@ export default function App() {
   function applyWorkspacePayload(value:unknown) {
     if(!isRecord(value)||!Array.isArray(value.categories)||!value.categories.every(isCategory)||!Array.isArray(value.missions)||!value.missions.every(isMission)||!Array.isArray(value.externalEntries)||!value.externalEntries.every(isEntry)||!Array.isArray(value.cachedEntries)||!value.cachedEntries.every(isEntry))throw new Error("El espacio remoto no contiene una estructura AWC válida.");
     setCategories(value.categories.map((category:any,index:number)=>({...category,kind:category.kind==="official"?"official":"custom",order:typeof category.order==="number"?category.order:index})));
-    setMissions(value.missions);setExternalEntries(value.externalEntries);setEntries(entries.length&&!error?entries:value.cachedEntries);
+    setMissions(value.missions);setExternalEntries(value.externalEntries);setEntries(error?value.cachedEntries:entries);
     setRuleTemplates(Array.isArray(value.ruleTemplates)?value.ruleTemplates:[]);
     setActivityLog(Array.isArray(value.activityLog)?value.activityLog:[]);
     setDateOverrides(isRecord(value.dateOverrides)?value.dateOverrides as Record<string,DateOverride>:{});
