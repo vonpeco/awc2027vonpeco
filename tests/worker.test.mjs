@@ -181,3 +181,35 @@ test("staging workspace Worker independently enforces the canonical CORS origin"
   assert.equal(hostileRead.status,200);
   assert.equal(hostileRead.headers.get("Access-Control-Allow-Origin"),null);
 });
+
+
+test("staging Worker independently enforces encrypted versioned writes",async()=>{
+  const db=makeDB();
+  const create=await stagingWorker.fetch(request("PUT",{baseVersion:0,...encrypted,authKey}),{AWC_DB:db});
+  assert.equal(create.status,200);
+  assert.equal((await create.json()).version,1);
+
+  const read=await stagingWorker.fetch(request("GET"),{AWC_DB:db});
+  const remote=await read.json();
+  assert.equal(remote.version,1);
+  assert.equal(remote.record.ciphertext,encrypted.ciphertext);
+  assert.equal(remote.record.auth_key,undefined);
+
+  const next={...encrypted,updatedAt:"2026-12-03T00:00:00.000Z",ciphertext:"bmV3LXN0YWdpbmctY2lwaGVydGV4dA=="};
+  const denied=await stagingWorker.fetch(request("PUT",{baseVersion:1,...next,auth:"0".repeat(64)}),{AWC_DB:db});
+  assert.equal(denied.status,403);
+
+  const auth=await signature(authKey,1,next);
+  const accepted=await stagingWorker.fetch(request("PUT",{baseVersion:1,...next,auth}),{AWC_DB:db});
+  assert.equal(accepted.status,200);
+  assert.equal((await accepted.json()).version,2);
+
+  const stale=await stagingWorker.fetch(request("PUT",{baseVersion:1,...next,auth}),{AWC_DB:db});
+  assert.equal(stale.status,409);
+  assert.equal((await stale.json()).version,2);
+
+  const deletion=await stagingWorker.fetch(new Request("https://worker.test/api/workspace?id="+id,{
+    method:"DELETE",headers:{Origin:origin}
+  }),{AWC_DB:db});
+  assert.equal(deletion.status,405);
+});
