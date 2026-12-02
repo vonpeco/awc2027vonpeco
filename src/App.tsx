@@ -50,6 +50,7 @@ export default function App() {
   const [commandTargetDraft,setCommandTargetDraft] = useState<Section>("Challenges");
   const [commandScopeDraft,setCommandScopeDraft] = useState<"global"|"profile">("profile");
   const [newProfileName,setNewProfileName] = useState("");
+  const [touchStartX,setTouchStartX] = useState<number|null>(null);
   const [entries,setEntries] = useState<Entry[]>([]);
   const [externalEntries,setExternalEntries] = useState<Entry[]>([]);
   const [malIdEditor,setMalIdEditor] = useState<string|null>(null);
