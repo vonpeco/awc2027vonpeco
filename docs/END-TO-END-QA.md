@@ -27,7 +27,8 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [x] Playwright: build a nested AND/OR rule using title and MAL ID fields; verify the nested OR evaluates independently.
 - [ ] Test every remaining supported field/operator combination.
 - [x] Unit-test MAL ID numeric input validation and nonnegative score/episode thresholds.
-- [ ] Test missing MAL data remains pending rather than incorrectly failing.
+- [x] Unit-test missing MAL data remains pending rather than incorrectly failing.
+- [ ] Playwright: remove an anime from the refreshed MAL response and verify its automatic requirement becomes pending.
 - [x] Playwright: manual validation, optional comments, statistics totals and activity filters.
 - [x] Playwright: edit MAL start/finish dates, reload, confirm local overrides persist and no write request is sent to MAL.
 - [x] Playwright: edit one linked rule and confirm it detaches without changing the source rule.
@@ -39,7 +40,8 @@ Run this checklist against a staging/preview deployment before merging or publis
 ## Data portability and statistics
 - [ ] Export a backup, clear the workspace, restore the backup and compare categories, missions, assignments, history, dates, templates, profiles and commands.
 - [x] Playwright: reject an invalid backup without replacing the existing workspace.
-- [ ] Attempt to import malformed and incomplete backups, including duplicate IDs, missing category/template/profile references and invalid date keys; confirm existing data is not replaced.
+- [x] Unit-test malformed and incomplete backups, including duplicate IDs, missing category/template/profile references and invalid date keys.
+- [x] Playwright: reject a malformed backup with a dangling category reference and confirm the current workspace remains unchanged.
 - [ ] Confirm a rejected backup leaves the current workspace unchanged and a valid backup restores all supported fields.
 - [x] Simulate malformed local storage; the original value is preserved, a first-write-only `.recovery` copy is retained when possible and autosave stays paused.
 - [x] Export the raw recovery copy without parsing or normalizing it; verify export does not write to either storage key.
@@ -51,7 +53,7 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [x] Unit-test strict ISO calendar date validation, including leap days and impossible dates.
 - [x] Playwright: import a schema-valid synthetic official pack; verify personal content is preserved, official categories/missions are protected and mission snapshots can be restored.
 - [ ] Import the final verified official AWC 2027 pack and verify custom content is preserved.
-- [ ] Playwright: filter mission activity by date, type and mission.
+- [x] Playwright: filter mission activity by date, type and mission.
 - [x] Unit-test unique vs total assignments, completed/in-progress/unassigned missions, requirement status totals, needs-review handling and activity filters.
 - [x] Playwright: verify dashboard statistics totals and activity filters against the created workspace.
 
@@ -62,7 +64,8 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [ ] Test navigation, MAL sync, cloud sync, backups and copy-text commands.
 - [x] Playwright: create a command profile, favorite a command, open mobile quick access at 320px and verify no horizontal overflow.
 - [ ] Test the floating favorites bar, quick menu and touch gestures on a real phone.
-- [ ] Check narrow layouts, keyboard navigation, focus visibility and screen-reader labels.
+- [x] Playwright: check horizontal overflow at 320px, 768px and desktop widths, plus basic keyboard focus progression.
+- [ ] Manual: verify focus visibility, screen-reader labels and touch navigation on a real device.
 
 ## Offline and encrypted multi-device sync
 - [x] Unit-test service-worker network-first refresh, offline cache fallback, app-path scoping, API exclusion and app-owned cache cleanup.
