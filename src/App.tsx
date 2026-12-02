@@ -91,6 +91,7 @@ export default function App() {
   const [missionViewMode,setMissionViewMode] = useState<"cards"|"list">("cards");
   const [selectedAnime,setSelectedAnime] = useState<number[]>([]);
   const [notice,setNotice] = useState("");
+  const [isOnline,setIsOnline] = useState(typeof navigator==="undefined"?true:navigator.onLine);
   const [showCategoryForm,setShowCategoryForm] = useState(false);
   const [showMissionForm,setShowMissionForm] = useState(false);
   const [ruleEditor,setRuleEditor] = useState<{missionId:string;mode:"automatic"|"manual"|"mixed"}|null>(null);
@@ -169,6 +170,7 @@ export default function App() {
     } catch (e) { setError(e instanceof Error ? e.message : "No se pudo conectar con MAL."); }
     finally { setLoading(false); }
   }
+  useEffect(() => { const online=()=>setIsOnline(true);const offline=()=>setIsOnline(false);window.addEventListener("online",online);window.addEventListener("offline",offline);return ()=>{window.removeEventListener("online",online);window.removeEventListener("offline",offline);}; }, []);
   useEffect(() => { if (storageReady) void loadAnime(); }, [storageReady]);
   useEffect(() => { if(storageReady&&syncCode&&!loading) void syncCloud(); }, [storageReady,syncCode,loading]);
   const stats = useMemo(() => {
