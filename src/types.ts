@@ -59,6 +59,7 @@ export interface ValidationRule {
   name: string;
   mode: "automatic" | "manual" | "mixed";
   logic?: RuleGroup;
+  condition?: RuleCondition;
   manualConfirmationRequired?: boolean;
   allowComment?: boolean;
 }
