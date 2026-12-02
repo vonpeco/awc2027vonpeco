@@ -17,3 +17,21 @@ export function validateStoredWorkspace(data: unknown, checks: BackupValidationC
   ok: boolean;
   error: string;
 };
+
+export function createBackupPayload(workspace: {
+  categories?: unknown[]; missions?: unknown[]; externalEntries?: unknown[];
+  cachedEntries?: unknown[]; ruleTemplates?: unknown[]; activityLog?: unknown[];
+  dateOverrides?: Record<string, unknown>; profiles?: unknown[];
+  activeProfileId?: string; commands?: unknown[];
+}, metadata?: { exportedAt?: string; username?: string }): Record<string, unknown>;
+export function restoreBackupPayload(data: {
+  categories: unknown[]; missions: unknown[]; externalEntries: unknown[];
+  cachedEntries?: unknown[]; ruleTemplates?: unknown[]; activityLog?: unknown[];
+  dateOverrides?: Record<string, unknown>; profiles?: unknown[];
+  activeProfileId?: string; commands?: unknown[];
+}): {
+  categories: unknown[]; missions: unknown[]; externalEntries: unknown[];
+  cachedEntries: unknown[]; ruleTemplates: unknown[]; activityLog: unknown[];
+  dateOverrides: Record<string, unknown>; profiles?: unknown[];
+  activeProfileId?: string; commands?: unknown[];
+};
