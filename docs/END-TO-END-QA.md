@@ -32,10 +32,12 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [ ] Verify the recovery flow in a real browser with quota/security exceptions.
 - [ ] Import an official challenge pack and verify custom content is preserved.
 - [ ] Filter mission activity by date, type and mission.
-- [ ] Verify dashboard and statistics totals against the actual workspace.
+- [x] Unit-test unique vs total assignments, completed/in-progress/unassigned missions, requirement status totals, needs-review handling and activity filters.
+- [ ] Verify dashboard and statistics totals against the actual workspace in a browser.
 
 ## Commands and mobile
-- [ ] Create, edit, duplicate, favorite, delete, export and import quick commands.
+- [x] Validate command bundle format, supported actions/scopes, duplicate IDs, profile references and navigation destinations before import.
+- [ ] Create, edit, duplicate, favorite, delete, export and import quick commands in a real browser.
 - [ ] Test global commands and profile-specific commands across multiple profiles.
 - [ ] Test navigation, MAL sync, cloud sync, backups and copy-text commands.
 - [ ] Test the floating favorites bar, quick menu and touch gestures on a real phone.
