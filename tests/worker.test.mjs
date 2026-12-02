@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
 import worker from "../worker.js";
+import stagingWorker from "../cloudflare/worker-staging.js";
 
 globalThis.crypto ??= webcrypto;
 
@@ -158,4 +159,25 @@ test("MAL proxy rejects invalid usernames and unknown routes without upstream re
     assert.equal(missingSecret.status,500);
     assert.equal(calls,0);
   } finally { globalThis.fetch=originalFetch; }
+});
+
+
+test("staging workspace Worker independently enforces the canonical CORS origin",async()=>{
+  const allowed=await stagingWorker.fetch(new Request("https://staging.test/api/workspace?id="+id,{
+    method:"OPTIONS",headers:{Origin:origin}
+  }),{});
+  assert.equal(allowed.status,204);
+  assert.equal(allowed.headers.get("Access-Control-Allow-Origin"),origin);
+
+  const hostile=await stagingWorker.fetch(new Request("https://staging.test/api/workspace?id="+id,{
+    method:"OPTIONS",headers:{Origin:"https://attacker.example"}
+  }),{});
+  assert.equal(hostile.status,204);
+  assert.equal(hostile.headers.get("Access-Control-Allow-Origin"),null);
+
+  const hostileRead=await stagingWorker.fetch(new Request("https://staging.test/api/workspace?id="+id,{
+    method:"GET",headers:{Origin:"https://attacker.example"}
+  }),{AWC_DB:makeDB()});
+  assert.equal(hostileRead.status,200);
+  assert.equal(hostileRead.headers.get("Access-Control-Allow-Origin"),null);
 });
