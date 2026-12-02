@@ -15,6 +15,6 @@ test("preview build can use the domain root without changing the Pages default",
   const config = await readFile(new URL("../vite.config.ts", import.meta.url), "utf8");
   const entry = await readFile(new URL("../src/main.tsx", import.meta.url), "utf8");
   assert.match(config, /env\.VERCEL === "1"/);\n  assert.match(config, /env\.VITE_BASE_PATH \|\| "\/awc2027vonpeco\/"/);
-  assert.match(entry, /VITE_AWC_DEMO_MODE !== "true"/);
+  assert.match(entry, /VITE_AWC_DEMO_MODE !== "true"/);\n  assert.match(entry, /!window\.location\.hostname\.endsWith\("\.vercel\.app"\)/);
   assert.match(entry, /import\.meta\.env\.BASE_URL/);
 });
