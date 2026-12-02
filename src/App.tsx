@@ -14,8 +14,10 @@ type CommandProfile = { id:string; name:string; description?:string };
 type QuickCommand = { id:string; name:string; action:CommandAction; target?:Section; scope:"global"|"profile"; profileId?:string; favorite:boolean; payload?:string };
 type CloudConflict = { version:number; record:CloudWorkspaceRecord };
 const sections: {name:Section;icon:string}[] = [{name:"Dashboard",icon:"⌂"},{name:"Config",icon:"⚙"},{name:"Challenges",icon:"▦"},{name:"Stats",icon:"◷"},{name:"Import",icon:"⇧"},{name:"Settings",icon:"☷"}];
-const workerUrl = "https://mal-awc2027.madcapsoru.workers.dev";
-const storageKey = "awc2027-vonpeco-workspace-v1";
+const demoMode = import.meta.env.VITE_AWC_DEMO_MODE === "true" || (import.meta.env.PROD && window.location.hostname.endsWith(".vercel.app"));
+const workerUrl = import.meta.env.VITE_AWC_WORKER_URL || "https://mal-awc2027.madcapsoru.workers.dev";
+const storageKey = demoMode ? "awc2027-vonpeco-preview-workspace-v2" : "awc2027-vonpeco-workspace-v1";
+const demoEntries: Entry[] = [{"node":{"id":5114,"title":"Fullmetal Alchemist: Brotherhood"},"list_status":{"status":"completed","score":10,"num_episodes_watched":64,"start_date":"2026-01-05","finish_date":"2026-01-20"}},{"node":{"id":9253,"title":"Steins;Gate"},"list_status":{"status":"completed","score":10,"num_episodes_watched":24,"start_date":"2026-02-01","finish_date":"2026-02-04"}},{"node":{"id":16498,"title":"Shingeki no Kyojin"},"list_status":{"status":"completed","score":9,"num_episodes_watched":25,"start_date":"2026-02-10","finish_date":"2026-02-18"}},{"node":{"id":1,"title":"Cowboy Bebop"},"list_status":{"status":"completed","score":9,"num_episodes_watched":26,"start_date":"2026-03-01","finish_date":"2026-03-12"}},{"node":{"id":30,"title":"Neon Genesis Evangelion"},"list_status":{"status":"completed","score":10,"num_episodes_watched":26,"start_date":"2026-03-15","finish_date":"2026-03-25"}},{"node":{"id":2001,"title":"Tengen Toppa Gurren Lagann"},"list_status":{"status":"completed","score":9,"num_episodes_watched":27,"start_date":"2026-04-02","finish_date":"2026-04-10"}},{"node":{"id":19,"title":"Monster"},"list_status":{"status":"completed","score":10,"num_episodes_watched":74,"start_date":"2026-04-12","finish_date":"2026-05-08"}},{"node":{"id":34599,"title":"Made in Abyss"},"list_status":{"status":"completed","score":9,"num_episodes_watched":13,"start_date":"2026-05-15","finish_date":"2026-05-20"}},{"node":{"id":37521,"title":"Vinland Saga"},"list_status":{"status":"completed","score":9,"num_episodes_watched":24,"start_date":"2026-06-01","finish_date":"2026-06-12"}},{"node":{"id":40748,"title":"Jujutsu Kaisen"},"list_status":{"status":"watching","score":8,"num_episodes_watched":18,"start_date":"2026-11-20"}},{"node":{"id":52991,"title":"Sousou no Frieren"},"list_status":{"status":"watching","score":9,"num_episodes_watched":14,"start_date":"2026-11-25"}},{"node":{"id":52299,"title":"Bocchi the Rock!"},"list_status":{"status":"watching","score":8,"num_episodes_watched":8,"start_date":"2026-11-28"}},{"node":{"id":48583,"title":"Dandadan"},"list_status":{"status":"watching","score":9,"num_episodes_watched":5,"start_date":"2026-11-30"}},{"node":{"id":21,"title":"One Piece"},"list_status":{"status":"plan_to_watch","score":0,"num_episodes_watched":0}},{"node":{"id":11061,"title":"Hunter x Hunter (2011)"},"list_status":{"status":"plan_to_watch","score":0,"num_episodes_watched":0}},{"node":{"id":20583,"title":"Haikyuu!!"},"list_status":{"status":"on_hold","score":8,"num_episodes_watched":12,"start_date":"2026-07-01"}},{"node":{"id":32281,"title":"Kimi no Na wa."},"list_status":{"status":"dropped","score":6,"num_episodes_watched":1,"start_date":"2026-08-02"}}];
 function isRecord(value:unknown):value is Record<string,any>{return typeof value==="object"&&value!==null&&!Array.isArray(value);}
 function isEntry(value:unknown):boolean{return isRecord(value)&&isRecord(value.node)&&Number.isInteger(value.node.id)&&typeof value.node.title==="string";}
 function isCategory(value:unknown):boolean{return isRecord(value)&&typeof value.id==="string"&&typeof value.name==="string";}
@@ -136,6 +138,14 @@ export default function App() {
         if(Array.isArray(parsed.commands))setCommands(parsed.commands);
         if(typeof parsed.syncCode==="string"){setSyncCode(parsed.syncCode);setSyncCodeDraft(parsed.syncCode);}
         if(typeof parsed.cloudVersion==="number")setCloudVersion(parsed.cloudVersion);if(typeof parsed.lastSyncedSnapshot==="string")setLastSyncedSnapshot(parsed.lastSyncedSnapshot);
+      } else if (demoMode) {
+        const now = new Date().toISOString();
+        setCategories([{id:"demo-category",name:"Misiones de ejemplo",kind:"custom",order:0,description:"Contenido ficticio para explorar el funcionamiento del AWC 2027."}]);
+        setMissions([
+          {id:"demo-mission-assignment",categoryId:"demo-category",title:"Explorá tu lista de anime",description:"Probá la asignación manual de anime desde tu lista MAL de demostración.",requirements:[],assignedAnimeIds:[5114,9253],status:"in_progress",order:0,createdAt:now,updatedAt:now},
+          {id:"demo-mission-validation",categoryId:"demo-category",title:"Probá una validación manual",description:"Marcá el requisito como cumplido y agregá un comentario opcional.",requirements:[{id:"demo-rule-manual",name:"Confirmar que completaste el anime",mode:"manual",manualConfirmationRequired:true,allowComment:true}],validationResults:[{ruleId:"demo-rule-manual",status:"pending",manualConfirmed:false}],assignedAnimeIds:[30],status:"pending_validation",order:1,createdAt:now,updatedAt:now},
+          {id:"demo-mission-automatic",categoryId:"demo-category",title:"Probá una regla automática",description:"Esta regla de ejemplo comprueba si el título del anime contiene Cowboy.",requirements:[{id:"demo-rule-title",name:"El título contiene Cowboy",mode:"automatic",logic:{id:"demo-logic-title",combinator:"AND",conditions:[{id:"demo-condition-title",field:"title",operator:"contains",value:"Cowboy"}]}}],validationResults:[{ruleId:"demo-rule-title",status:"passed",message:"Cowboy Bebop coincide con el título configurado."}],assignedAnimeIds:[1],status:"completed",order:2,createdAt:now,updatedAt:now}
+        ]);
       }
     } catch { setNotice("No se pudieron recuperar los datos guardados en este navegador."); }
     finally { setStorageReady(true); }
@@ -148,6 +158,14 @@ export default function App() {
 
   async function loadAnime() {
     setLoading(true); setError("");
+    if (demoMode) {
+      const all = demoEntries;
+      setEntries(all);
+      setDateOverrides(old=>{const next={...old};for(const entry of all){const id=String(entry.node?.id??"");if(!id)continue;next[id]={...next[id],startDateOriginal:next[id]?.startDateOriginal??entry.list_status?.start_date??null,finishDateOriginal:next[id]?.finishDateOriginal??entry.list_status?.finish_date??null};}return next;});
+      setLastSync("Datos de ejemplo");
+      setLoading(false);
+      return;
+    }
     try {
       const all: Entry[] = [];
       let offset = 0;
@@ -178,7 +196,7 @@ export default function App() {
   }
   useEffect(() => { const online=()=>setIsOnline(true);const offline=()=>setIsOnline(false);window.addEventListener("online",online);window.addEventListener("offline",offline);return ()=>{window.removeEventListener("online",online);window.removeEventListener("offline",offline);}; }, []);
   useEffect(() => { if (storageReady) void loadAnime(); }, [storageReady]);
-  useEffect(() => { if(storageReady&&syncCode&&!loading) void syncCloud(); }, [storageReady,syncCode,loading]);
+  useEffect(() => { if(!demoMode&&storageReady&&syncCode&&!loading) void syncCloud(); }, [storageReady,syncCode,loading]);
   const stats = useMemo(() => {
     const states = entries.map(x => x.list_status?.status);
     return { total:entries.length, completed:states.filter(x=>x==="completed").length, watching:states.filter(x=>x==="watching").length, planned:states.filter(x=>x==="plan_to_watch").length };
@@ -285,6 +303,7 @@ export default function App() {
     setCloudVersion(body.version);setLastSyncedSnapshot(snapshot);setCloudStatus("Sincronizado · versión "+body.version);setCloudConflict(null);return true;
   }
   async function syncCloud() {
+    if(demoMode){setCloudStatus("La sincronización en la nube está desactivada en la vista de demostración.");return;}
     const code=parseSyncCode(syncCode);
     if(!code){setCloudStatus("Ingresá o generá un código de sincronización.");return;}
     if(cloudSyncInFlight.current)return;cloudSyncInFlight.current=true;setCloudBusy(true);setCloudStatus("Conectando con el espacio cifrado...");
@@ -384,6 +403,7 @@ export default function App() {
     try {
       let found=[...entries,...externalEntries].find(e=>e.node?.id===id);
       if (!found) {
+        if(demoMode)throw new Error("La búsqueda externa de MAL está desactivada en la demostración. Probá con un anime de la lista de ejemplo.");
         const response=await fetch(workerUrl+"/api/anime/"+id);
         const data=await response.json();
         if (!response.ok) throw new Error(data.error || (response.status===404?"No encontramos ese anime en MAL.":"No se pudo consultar MyAnimeList."));
@@ -562,9 +582,10 @@ export default function App() {
   const visibleCommands=commands.filter(command=>command.scope==="global"||command.profileId===activeProfileId);
   const favoriteCommands=visibleCommands.filter(command=>command.favorite);
   return <div className="shell">
+    {demoMode&&<div className="offline-banner demo-banner">VISTA DE DEMOSTRACIÓN · Datos ficticios para probar las funciones. Tus cambios se guardan solo en este navegador.</div>}
     {!isOnline&&<div className="offline-banner">Sin conexión. Tus datos guardados siguen disponibles; MAL y la nube necesitan internet.</div>}
-    <aside className="sidebar"><a className="brand" href="#home" onClick={e=>{e.preventDefault();setActive("Dashboard");}}><span className="brand-mark">P</span><span><b>AWC <i>2027</i></b><small>VONPECO EDITION</small></span></a><div className="side-label">ESPACIO DE TRABAJO</div><nav>{sections.map(s=><button key={s.name} className={active===s.name?"nav active":"nav"} onClick={()=>setActive(s.name)}><span>{s.icon}</span>{s.name}</button>)}</nav><div className="profile"><div className="avatar">V</div><div><b>VonPeco</b><small>MyAnimeList</small></div><span className="online"/></div><small className="version">AWC 2027 · PREVIEW 0.2</small></aside>
-    <main><header className="topbar"><span>AWC 2027 <i>/</i> {active}</span><div className="sync"><span className={error?"dot warn":loading?"dot loading":"dot"}/>{error?"Conexión pendiente":loading?"Conectando con MAL":"MAL conectado"}<button onClick={()=>void loadAnime()} aria-label="Actualizar">↻</button></div></header>
+    <aside className="sidebar"><a className="brand" href="#home" onClick={e=>{e.preventDefault();setActive("Dashboard");}}><span className="brand-mark">P</span><span><b>AWC <i>2027</i></b><small>VONPECO EDITION</small></span></a><div className="side-label">ESPACIO DE TRABAJO</div><nav>{sections.map(s=><button key={s.name} className={active===s.name?"nav active":"nav"} onClick={()=>setActive(s.name)}><span>{s.icon}</span>{s.name}</button>)}</nav><div className="profile"><div className="avatar">V</div><div><b>VonPeco</b><small>MyAnimeList</small></div><span className="online"/></div><small className="version">AWC 2027 · {demoMode?"DEMO":"PREVIEW 0.2"}</small></aside>
+    <main><header className="topbar"><span>AWC 2027 <i>/</i> {active}</span><div className="sync"><span className={error?"dot warn":loading?"dot loading":"dot"}/>{demoMode?"Modo demo":error?"Conexión pendiente":loading?"Conectando con MAL":"MAL conectado"}<button onClick={()=>void loadAnime()} aria-label="Actualizar">↻</button></div></header>
       <section className="heading"><div><small>ANIME WATCHING CHALLENGE · 2027</small><h1>{titles[active]}</h1><p>Un espacio personal para organizar y seguir tu recorrido anime.</p></div><span className="edition">● EDICIÓN 2027</span></section>
       {active==="Dashboard"?<>
         <section className="hero"><div><small>TU RECORRIDO EMPIEZA ACÁ</small><h2>Un año. Nuevos desafíos.<br/><em>Tu propia selección.</em></h2><p>Vos elegís qué anime va en cada misión.</p></div><div className="hero-art" aria-hidden="true"><span>27</span></div><footer><span>● ESPACIO PERSONAL</span><span>VONPECO / 2027</span></footer></section>
