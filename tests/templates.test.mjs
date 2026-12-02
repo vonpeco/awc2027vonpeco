@@ -25,3 +25,23 @@ test("copied template snapshots do not retain a link to their source template",(
   assert.notEqual(copy.logic,linked.logic);
   assert.deepEqual(linked.templateId,"template-1");
 });
+
+test("linked rules ignore object key ordering when checking for drift",()=>{
+  const reordered={
+    templateId:"template-1",
+    mode:"automatic",
+    name:"Find a title",
+    id:"mission-rule",
+    logic:{
+      conditions:[{value:"gundam",operator:"contains",field:"title",id:"condition-a"}],
+      combinator:"AND",
+      id:"root-a"
+    }
+  };
+  assert.equal(hasLinkedTemplateDrift(reordered,{rule:template}),false);
+});
+
+test("linked rules still detect changes in condition order and values",()=>{
+  const changed={...linked,logic:{...linked.logic,conditions:[{...linked.logic.conditions[0],value:"macross"}]}};
+  assert.equal(hasLinkedTemplateDrift(changed,{rule:template}),true);
+});
