@@ -245,7 +245,7 @@ test("editing one linked rule detaches it without changing the source rule", asy
 
   const linked = page.locator(".mission-card").filter({ hasText: "Misión plantilla vinculada" });
   await linked.getByRole("button", { name: "＋ Regla automática" }).click();
-  await linked.locator(".rule-editor select").selectOption({ label: /Plantilla de prueba/ });
+  await linked.locator(".rule-editor select").selectOption({ label: "Plantilla de prueba · automática" });
   await linked.getByRole("button", { name: "Vincular plantilla seleccionada" }).click();
   await linked.getByRole("button", { name: "Guardar requisito" }).click();
   await expect(linked.getByRole("button", { name: "Actualizar plantilla vinculada" })).toBeVisible();
