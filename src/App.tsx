@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Mission, ValidationRule, ValidationResult, RuleCondition, RuleGroup, RuleOperator } from "./types";
 import { createSyncCode, decryptWorkspace, deriveWorkspaceAuthKey, encryptWorkspace, hashWorkspaceSnapshot, parseSyncCode, signWorkspaceUpdate, type CloudWorkspaceRecord } from "./cloudSync.js";
+import { decideCloudSync } from "./syncPolicy.js";
 import { evaluateAutomaticRule as evaluateAutomaticRuleCore, evaluateMixedRule as evaluateMixedRuleCore } from "./rules.js";
 import { validateBackup, validateStoredWorkspace } from "./backup.js";
 
@@ -318,11 +319,14 @@ export default function App() {
       const response=await fetch(workerUrl+"/api/workspace?id="+encodeURIComponent(code.id));
       const remote=await response.json();
       if(!response.ok)throw new Error(remote.error||"No se pudo consultar la sincronización.");
-      if(remote.version===0){await uploadCloud(0,code);return;}
-      if(remote.version===cloudVersion){const snapshot=await hashWorkspaceSnapshot(JSON.stringify(workspacePayload()));if(snapshot===lastSyncedSnapshot){setCloudStatus("Ya está sincronizado · versión "+remote.version);return;}await uploadCloud(remote.version,code);return;}
+      const snapshot=await hashWorkspaceSnapshot(JSON.stringify(workspacePayload()));
       const localEmpty=missions.length===0&&categories.length===0&&externalEntries.length===0&&ruleTemplates.length===0&&activityLog.length===0&&Object.keys(dateOverrides).length===0&&profiles.length===1&&profiles[0].id==="general"&&activeProfileId==="general"&&commands.length===4&&commands.every(command=>{const defaults=[{id:"cmd-dashboard",name:"Inicio",action:"navigate",target:"Dashboard",scope:"global",favorite:true},{id:"cmd-challenges",name:"Misiones",action:"navigate",target:"Challenges",scope:"global",favorite:true},{id:"cmd-sync",name:"Actualizar MAL (solo lectura)",action:"sync",scope:"global",favorite:true},{id:"cmd-backup",name:"Respaldos",action:"backup",scope:"global",favorite:false}];const original=defaults.find(item=>item.id===command.id);return !!original&&(command.name===original.name||(command.id==="cmd-sync"&&command.name==="Sincronizar MAL"))&&command.action===original.action&&command.target===original.target&&command.scope===original.scope&&command.favorite===original.favorite;});
-      if(cloudVersion===0&&localEmpty&&remote.record){const restored=await decryptWorkspace(remote.record,code.secret);applyWorkspacePayload(restored);setCloudVersion(remote.version);setLastSyncedSnapshot(await hashWorkspaceSnapshot(JSON.stringify(restored)));setCloudStatus("Espacio restaurado desde la nube · versión "+remote.version);return;}
+      const decision=decideCloudSync({remoteVersion:remote.version,localVersion:cloudVersion,localSnapshot:snapshot,lastSyncedSnapshot,localEmpty,hasRemoteRecord:!!remote.record});
+      if(decision==="already-synced"){setCloudStatus("Ya está sincronizado · versión "+remote.version);return;}
+      if(decision==="upload"){await uploadCloud(remote.version,code);return;}
+      if(decision==="restore"&&remote.record){const restored=await decryptWorkspace(remote.record,code.secret);applyWorkspacePayload(restored);setCloudVersion(remote.version);setLastSyncedSnapshot(await hashWorkspaceSnapshot(JSON.stringify(restored)));setCloudStatus("Espacio restaurado desde la nube · versión "+remote.version);return;}
       if(remote.record){setCloudConflict({version:remote.version,record:remote.record});setCloudStatus("Conflicto detectado. Elegí qué versión conservar.");}
+      else if(decision==="remote-missing"){setCloudStatus("La copia remota ya no existe. Para evitar sobrescribirla, revisá el código o recuperá un respaldo.");}
     } catch(error) {setCloudStatus(error instanceof Error?error.message:"No se pudo sincronizar el espacio.");}
     finally {cloudSyncInFlight.current=false;setCloudBusy(false);}
   }
