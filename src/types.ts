@@ -1,0 +1,99 @@
+export type AnimeStatus = "watching" | "completed" | "on_hold" | "dropped" | "plan_to_watch";
+
+export interface AnimeRecord {
+  malId: number;
+  title: string;
+  titleJapanese?: string;
+  titleSynonyms?: string[];
+  posterUrl?: string;
+  type?: string;
+  episodes?: number;
+  year?: number;
+  season?: string;
+  studios?: string[];
+  genres?: string[];
+  malStatus?: AnimeStatus;
+  source: "myanimelist" | "manual";
+  lastSyncedAt?: string;
+}
+
+export interface ChallengeCategory {
+  id: string;
+  name: string;
+  kind: "official" | "custom";
+  order: number;
+  description?: string;
+}
+
+export interface Mission {
+  id: string;
+  categoryId: string;
+  isOfficial?: boolean;
+  officialSnapshot?: { categoryId: string; title: string; description: string; requirements: ValidationRule[] };
+  title: string;
+  description: string;
+  requirements: ValidationRule[];
+  validationResults?: ValidationResult[];
+  assignedAnimeIds: number[];
+  assignmentHistory?: Array<{ animeId: number; action: "assigned" | "removed"; at: string; relatedMissionIds?: string[] }>;
+  status: "unassigned" | "in_progress" | "completed" | "pending_validation" | "needs_attention";
+  order: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type RuleOperator = "equals" | "not_equals" | "contains" | "greater_than" | "less_than" | "after" | "before" | "is_present";
+
+export interface RuleCondition {
+  id: string;
+  field: string;
+  operator: RuleOperator;
+  value?: string | number | boolean;
+}
+
+export interface RuleGroup {
+  id: string;
+  combinator: "AND" | "OR";
+  conditions: Array<RuleCondition | RuleGroup>;
+}
+
+export interface ValidationRule {
+  id: string;
+  name: string;
+  mode: "automatic" | "manual" | "mixed";
+  logic?: RuleGroup;
+  condition?: RuleCondition;
+  manualConfirmationRequired?: boolean;
+  allowComment?: boolean;
+  templateId?: string;
+}
+
+export interface ValidationResult {
+  ruleId: string;
+  status: "passed" | "failed" | "pending" | "needs_review";
+  message?: string;
+  checkedAt?: string;
+  manualConfirmed?: boolean;
+  comment?: string;
+}
+
+export interface Evidence {
+  id: string;
+  kind: "image" | "document" | "link" | "comment";
+  name: string;
+  url?: string;
+  note?: string;
+  linkedAnimeIds?: number[];
+  linkedMissionIds?: string[];
+  createdAt: string;
+}
+
+export interface AppData {
+  schemaVersion: 1;
+  categories: ChallengeCategory[];
+  missions: Mission[];
+  anime: AnimeRecord[];
+  validations: ValidationResult[];
+  evidence: Evidence[];
+  updatedAt: string;
+}
