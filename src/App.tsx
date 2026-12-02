@@ -112,29 +112,6 @@ export default function App() {
     if(!checked) return {ruleId:rule.id,status:"pending" as const,message:"No hay datos suficientes para comprobar esta condición.",checkedAt};
     return {ruleId:rule.id,status:"failed" as const,message:"Ningún anime asignado cumple la condición configurada.",checkedAt};
   }
-  function addAutomaticRule(missionId:string) {
-    const fieldChoice=window.prompt("Campo objetivo: escribí title, malId o malStatus","title");
-    if(!fieldChoice) return;
-    const field=fieldChoice.trim();
-    if(!["title","malId","malStatus"].includes(field)) {setNotice("Campo no reconocido. Usá title, malId o malStatus.");return;}
-    const operator:"contains"|"equals"=field==="title"?"contains":"equals";
-    const examples=field==="title"?"Parte del título":field==="malId"?"ID numérico de MAL":"completed, watching, on_hold, dropped o plan_to_watch";
-    const value=window.prompt("Valor requerido ("+examples+")");
-    if(value===null||!value.trim()) return;
-    const rule:ValidationRule={id:crypto.randomUUID(),name:(field==="title"?"El título contiene ":field==="malId"?"El MAL ID es ":"El estado MAL es ")+value.trim(),mode:"automatic",condition:{id:crypto.randomUUID(),field,operator,value:field==="malId"?Number(value):value}};
-    const mission=missions.find(m=>m.id===missionId);
-    if(!mission) return;
-    const result=evaluateAutomaticRule(rule,mission.assignedAnimeIds);
-    setMissions(old=>old.map(m=>m.id===missionId?{...m,requirements:[...m.requirements,rule],validationResults:[...(m.validationResults??[]),result],updatedAt:new Date().toISOString()}:m));
-    setNotice("Regla automática creada y comprobada con los datos disponibles.");
-  }
-  function addManualRule(missionId:string) {
-    const name = window.prompt("Qué requisito querés validar manualmente?");
-    if (!name?.trim()) return;
-    const rule = { id:crypto.randomUUID(), name:name.trim(), mode:"manual" as const, manualConfirmationRequired:true, allowComment:true };
-    setMissions(old=>old.map(m=>m.id===missionId?{...m,requirements:[...m.requirements,rule],validationResults:[...(m.validationResults??[]),{ruleId:rule.id,status:"pending" as const,message:"Requiere confirmación manual"}],updatedAt:new Date().toISOString()}:m));
-    setNotice("Validación manual agregada.");
-  }
   function saveRuleDraft() {
     if (!ruleEditor) return;
     const mission=missions.find(m=>m.id===ruleEditor.missionId);
@@ -170,12 +147,6 @@ export default function App() {
   }
   function confirmRule(missionId:string, ruleId:string, confirmed:boolean) {
     setMissions(old=>old.map(m=>m.id===missionId?{...m,validationResults:(m.validationResults??[]).map(v=>v.ruleId===ruleId?{...v,status:confirmed?"passed":"pending",manualConfirmed:confirmed,checkedAt:new Date().toISOString(),message:confirmed?"Confirmada manualmente":"Pendiente de confirmación"}:v),updatedAt:new Date().toISOString()}:m));
-  }
-  function editRuleComment(missionId:string, ruleId:string) {
-    const current = missions.find(m=>m.id===missionId)?.validationResults?.find(v=>v.ruleId===ruleId)?.comment??"";
-    const comment = window.prompt("Comentario opcional para esta validación",current);
-    if (comment===null) return;
-    setMissions(old=>old.map(m=>m.id===missionId?{...m,validationResults:(m.validationResults??[]).map(v=>v.ruleId===ruleId?{...v,comment:comment.trim(),checkedAt:new Date().toISOString()}:v),updatedAt:new Date().toISOString()}:m));
   }
   function removeAnime(missionId:string, animeId:number) {
     setMissions(old=>old.map(m=>{if(m.id!==missionId)return m;const ids=m.assignedAnimeIds.filter(id=>id!==animeId);return {...m,assignedAnimeIds:ids,status:ids.length===0?"unassigned":m.status,validationResults:(m.validationResults??[]).map(v=>{const rule=m.requirements.find(r=>r.id===v.ruleId);return rule?.mode==="automatic"?evaluateAutomaticRule(rule,ids):v;}),updatedAt:new Date().toISOString()};}));
