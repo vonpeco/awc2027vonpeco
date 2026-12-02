@@ -48,7 +48,8 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [x] Unit-test official pack schema, category/mission references, rule fields, duplicate IDs and collisions with personal content.
 - [x] Unit-test workspace integrity: duplicate/invalid anime assignments, dangling validation results, missing categories, duplicate MAL cache entries, invalid calendar dates and active-profile references.
 - [x] Unit-test strict ISO calendar date validation, including leap days and impossible dates.
-- [ ] Import an official challenge pack and verify custom content is preserved.
+- [ ] Playwright: import a schema-valid synthetic official pack; verify personal content is preserved, official categories/missions are protected and mission snapshots can be restored.
+- [ ] Import the final verified official AWC 2027 pack and verify custom content is preserved.
 - [ ] Filter mission activity by date, type and mission.
 - [x] Unit-test unique vs total assignments, completed/in-progress/unassigned missions, requirement status totals, needs-review handling and activity filters.
 - [x] Playwright: verify dashboard statistics totals and activity filters against the created workspace.
