@@ -213,3 +213,21 @@ test("staging Worker independently enforces encrypted versioned writes",async()=
   }),{AWC_DB:db});
   assert.equal(deletion.status,405);
 });
+
+
+test("MAL and staging Workers allow the canonical app and protected Vercel preview origins only",async()=>{
+  const previewOrigin="https://awc2027vonpeco-preview-madcapsoru-5271.vercel.app";
+  for(const candidate of [worker,stagingWorker]){
+    for(const allowedOrigin of [origin,previewOrigin]){
+      const response=await candidate.fetch(new Request("https://worker.test/api/workspace?id="+id,{
+        method:"OPTIONS",headers:{Origin:allowedOrigin}
+      }),{});
+      assert.equal(response.status,204);
+      assert.equal(response.headers.get("Access-Control-Allow-Origin"),allowedOrigin);
+    }
+    const hostile=await candidate.fetch(new Request("https://worker.test/api/workspace?id="+id,{
+      method:"OPTIONS",headers:{Origin:"https://attacker.example"}
+    }),{});
+    assert.equal(hostile.headers.get("Access-Control-Allow-Origin"),null);
+  }
+});
