@@ -24,7 +24,7 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [x] Playwright: create, edit and delete custom categories and missions.
 - [ ] Confirm official categories cannot be renamed or deleted and official missions cannot be deleted.
 - [x] Playwright: official missions can be edited and restored from their original snapshots.
-- [ ] Playwright: build a nested AND/OR rule using title and MAL ID fields; verify the nested OR evaluates independently.
+- [x] Playwright: build a nested AND/OR rule using title and MAL ID fields; verify the nested OR evaluates independently.
 - [ ] Test every remaining supported field/operator combination.
 - [x] Unit-test MAL ID numeric input validation and nonnegative score/episode thresholds.
 - [ ] Test missing MAL data remains pending rather than incorrectly failing.
@@ -51,7 +51,7 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [x] Unit-test strict ISO calendar date validation, including leap days and impossible dates.
 - [x] Playwright: import a schema-valid synthetic official pack; verify personal content is preserved, official categories/missions are protected and mission snapshots can be restored.
 - [ ] Import the final verified official AWC 2027 pack and verify custom content is preserved.
-- [x] Playwright: filter mission activity by date, type and mission.
+- [ ] Playwright: filter mission activity by date, type and mission.
 - [x] Unit-test unique vs total assignments, completed/in-progress/unassigned missions, requirement status totals, needs-review handling and activity filters.
 - [x] Playwright: verify dashboard statistics totals and activity filters against the created workspace.
 
