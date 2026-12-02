@@ -566,3 +566,35 @@ test("an anime found by MAL ID outside the personal list is added only to the lo
   await expect(mission).toContainText("Historial de asignaciones: 1 movimientos");
   expect(malMutations).toEqual([]);
 });
+
+
+test("global and profile-specific commands stay in their intended profiles", async ({ page }) => {
+  await page.goto("./");
+  await page.locator("button.nav").filter({ hasText: "Settings" }).click();
+  const profiles = page.locator(".panel").filter({ hasText: "Perfiles de comandos" });
+  await profiles.getByPlaceholder("Nombre de un nuevo perfil").fill("Perfil exclusivo QA");
+  await profiles.getByRole("button", { name: /Crear perfil/ }).click();
+  await profiles.locator("select").first().selectOption({ label: "Perfil exclusivo QA" });
+
+  const commandPanel = page.locator(".panel").filter({ hasText: "Comandos personalizados" });
+  await commandPanel.getByRole("button", { name: "＋ Nuevo comando" }).click();
+  await commandPanel.getByPlaceholder("Ej. Abrir misiones").fill("Solo Perfil QA");
+  await commandPanel.getByRole("button", { name: "Guardar comando" }).click();
+
+  await commandPanel.getByRole("button", { name: "＋ Nuevo comando" }).click();
+  await commandPanel.getByPlaceholder("Ej. Abrir misiones").fill("Comando global QA");
+  await commandPanel.locator(".form-panel select").last().selectOption("global");
+  await commandPanel.getByRole("button", { name: "Guardar comando" }).click();
+
+  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await page.getByRole("button", { name: "Abrir acceso rápido" }).click();
+  await expect(page.locator(".quick-menu")).toContainText("Solo Perfil QA");
+  await expect(page.locator(".quick-menu")).toContainText("Comando global QA");
+
+  await page.locator("button.nav").filter({ hasText: "Settings" }).click();
+  await profiles.locator("select").first().selectOption({ label: "General" });
+  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await page.getByRole("button", { name: "Abrir acceso rápido" }).click();
+  await expect(page.locator(".quick-menu")).not.toContainText("Solo Perfil QA");
+  await expect(page.locator(".quick-menu")).toContainText("Comando global QA");
+});
