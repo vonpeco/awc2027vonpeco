@@ -1005,7 +1005,6 @@ test("cloud sync UI uploads only encrypted workspace data", async ({ page }) => 
 
   await page.locator("button.nav").filter({ hasText: "Settings" }).click();
   await page.getByRole("button", { name: "Generar código nuevo" }).click();
-  await page.getByRole("button", { name: "Sincronizar ahora", exact: true }).click();
   await expect(page.locator(".cloud-status")).toContainText("Sincronizado · versión 1");
 
   expect(uploadBody).not.toBeNull();
