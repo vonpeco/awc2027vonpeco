@@ -50,3 +50,56 @@ export function validateBackup(data, checks) {
   }
   return { ok: true, error: "" };
 }
+
+export function validateStoredWorkspace(data, checks) {
+  const fail = message => ({ ok: false, error: message });
+  if (!data || typeof data !== "object" || Array.isArray(data)) return fail("El espacio guardado no tiene una estructura válida.");
+  const { isCategory, isMission, isEntry, isRuleTemplate, isActivityEntry,
+    isDateOverride, isCommandProfile, isQuickCommand, sections } = checks;
+  const arrays = [
+    ["categories", isCategory], ["missions", isMission],
+    ["externalEntries", isEntry], ["cachedEntries", isEntry],
+    ["ruleTemplates", isRuleTemplate], ["activityLog", isActivityEntry],
+    ["profiles", isCommandProfile], ["commands", isQuickCommand]
+  ];
+  for (const [key, validator] of arrays) {
+    if (data[key] !== undefined && (!Array.isArray(data[key]) || !data[key].every(validator))) {
+      return fail("Los datos guardados en " + key + " están incompletos o dañados.");
+    }
+  }
+  if (data.dateOverrides !== undefined &&
+      (!data.dateOverrides || typeof data.dateOverrides !== "object" || Array.isArray(data.dateOverrides) ||
+       Object.entries(data.dateOverrides).some(([id, value]) => !/^\\d+$/.test(id) || !isDateOverride(value)))) {
+    return fail("Las fechas editadas guardadas están incompletas o dañadas.");
+  }
+  if ((data.syncCode !== undefined && typeof data.syncCode !== "string") ||
+      (data.cloudVersion !== undefined && (!Number.isInteger(data.cloudVersion) || data.cloudVersion < 0)) ||
+      (data.lastSyncedSnapshot !== undefined && typeof data.lastSyncedSnapshot !== "string") ||
+      (data.activeProfileId !== undefined && typeof data.activeProfileId !== "string")) {
+    return fail("La configuración de sincronización o perfiles está dañada.");
+  }
+  const unique = (items, key = "id") => new Set(items.map(item => item[key])).size === items.length;
+  const categories = data.categories ?? [];
+  const missions = data.missions ?? [];
+  const templates = data.ruleTemplates ?? [];
+  const profiles = data.profiles ?? [];
+  const commands = data.commands ?? [];
+  if (!unique(categories) || !unique(missions) ||
+      missions.some(mission =>
+        (categories.length > 0 && !categories.some(category => category.id === mission.categoryId)) ||
+        !unique(mission.requirements))) {
+    return fail("Los datos guardados contienen IDs duplicados o referencias a categorías inexistentes.");
+  }
+  if (!unique(templates) || missions.some(mission =>
+      mission.requirements.some(rule => rule.templateId && !templates.some(template => template.id === rule.templateId)))) {
+    return fail("Las reglas guardadas apuntan a plantillas inexistentes o duplicadas.");
+  }
+  if (!unique(profiles) || !unique(commands) ||
+      (data.activeProfileId !== undefined && profiles.length > 0 && !profiles.some(profile => profile.id === data.activeProfileId)) ||
+      commands.some(command =>
+        (command.scope === "profile" && !profiles.some(profile => profile.id === command.profileId)) ||
+        (command.action === "navigate" && !sections.some(section => section.name === command.target)))) {
+    return fail("Los perfiles o comandos guardados contienen referencias inválidas.");
+  }
+  return { ok: true, error: "" };
+}
