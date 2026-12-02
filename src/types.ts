@@ -65,6 +65,7 @@ export interface ValidationRule {
   condition?: RuleCondition;
   manualConfirmationRequired?: boolean;
   allowComment?: boolean;
+  templateId?: string;
 }
 
 export interface ValidationResult {
