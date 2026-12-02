@@ -136,7 +136,7 @@ export function restoreBackupPayload(data) {
     ruleTemplates: cloneJson(Array.isArray(data.ruleTemplates) ? data.ruleTemplates : []),
     activityLog: cloneJson(Array.isArray(data.activityLog) ? data.activityLog : []),
     dateOverrides: cloneJson(data.dateOverrides && typeof data.dateOverrides === "object" ? data.dateOverrides : {}),
-    profiles: cloneJson(Array.isArray(data.profiles) && data.profiles.length ? data.profiles : undefined),
+    profiles: Array.isArray(data.profiles) && data.profiles.length ? cloneJson(data.profiles) : undefined,
     activeProfileId: typeof data.activeProfileId === "string" ? data.activeProfileId : undefined,
     commands: Array.isArray(data.commands) ? cloneJson(data.commands).map(command => command.id === "cmd-sync" && command.name === "Sincronizar MAL" ? { ...command, name: "Actualizar MAL (solo lectura)" } : command) : undefined
   };
