@@ -24,7 +24,8 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [x] Playwright: create, edit and delete custom categories and missions.
 - [ ] Confirm official categories cannot be renamed or deleted and official missions cannot be deleted.
 - [x] Playwright: official missions can be edited and restored from their original snapshots.
-- [ ] Test nested AND/OR groups, all supported fields and operators.
+- [ ] Playwright: build a nested AND/OR rule using title and MAL ID fields; verify the nested OR evaluates independently.
+- [ ] Test every remaining supported field/operator combination.
 - [x] Unit-test MAL ID numeric input validation and nonnegative score/episode thresholds.
 - [ ] Test missing MAL data remains pending rather than incorrectly failing.
 - [x] Playwright: manual validation, optional comments, statistics totals and activity filters.
