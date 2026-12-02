@@ -2,13 +2,19 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-test("PWA manifest points to the GitHub Pages app scope and icon",async()=>{
+test("PWA manifest uses relative paths across GitHub Pages and Vercel",async()=>{
   const manifest=JSON.parse(await readFile(new URL("../public/manifest.webmanifest",import.meta.url),"utf8"));
-  assert.equal(manifest.start_url,"/awc2027vonpeco/");
-  assert.equal(manifest.scope,"/awc2027vonpeco/");
+  assert.equal(manifest.start_url,"./");
+  assert.equal(manifest.scope,"./");
   assert.equal(manifest.display,"standalone");
-  assert.ok(manifest.icons.some(icon=>icon.src==="/awc2027vonpeco/icon.svg"));
+  assert.ok(manifest.icons.some(icon=>icon.src==="./icon.svg"));
   await readFile(new URL("../public/icon.svg",import.meta.url),"utf8");
+});
+
+test("service worker registration is limited to the GitHub Pages production host",async()=>{
+  const entry=await readFile(new URL("../src/main.tsx",import.meta.url),"utf8");
+  assert.match(entry,/window\.location\.hostname === "vonpeco\.github\.io"/);
+  assert.match(entry,/serviceWorker\.register\("\/awc2027vonpeco\/sw\.js"\)/);
 });
 
 test("service worker scopes caching to the app and excludes API requests",async()=>{
