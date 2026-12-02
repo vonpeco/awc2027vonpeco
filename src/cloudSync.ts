@@ -43,3 +43,8 @@ export async function decryptWorkspace(record:CloudWorkspaceRecord,secret:string
   const decrypted=await crypto.subtle.decrypt({name:"AES-GCM",iv:base64ToBytes(record.iv)},key,base64ToBytes(record.ciphertext));
   return JSON.parse(new TextDecoder().decode(decrypted));
 }
+
+export async function hashWorkspaceSnapshot(snapshot:string):Promise<string> {
+  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(snapshot));
+  return bytesToHex(new Uint8Array(digest));
+}
