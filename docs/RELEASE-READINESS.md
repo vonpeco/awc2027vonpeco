@@ -32,6 +32,8 @@ This document tracks the release gate. The feature branch is not production.
 - Review accessibility, keyboard navigation, error handling and responsive layouts.
 - Run a clean production build and confirm all GitHub Actions checks pass for the final release commit.
 
+The complete manual verification plan is in [END-TO-END-QA.md](END-TO-END-QA.md).
+
 ## Publishing safeguards
 
 - Work continues on `feature/react-foundation`.
