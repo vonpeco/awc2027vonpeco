@@ -62,6 +62,7 @@ Run this checklist against a staging/preview deployment before merging or publis
 ## Offline and encrypted multi-device sync
 - [x] Unit-test service-worker network-first refresh, offline cache fallback, app-path scoping, API exclusion and app-owned cache cleanup.
 - [ ] Install the PWA and open it offline after a successful first visit.
+- [ ] Playwright: verify the production-built service worker serves the cached app shell after network loss.
 - [ ] Confirm local missions and cached MAL entries remain accessible offline.
 - [ ] Configure D1 binding AWC_DB and apply the SQL migration.
 - [ ] Create a sync code on device A and sync the workspace.
