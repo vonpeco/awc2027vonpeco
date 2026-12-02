@@ -7,6 +7,9 @@ type Category = { id: string; name: string; kind: "official"|"custom"; order: nu
 type RuleTemplate = { id:string; name:string; rule:ValidationRule; createdAt:string };
 type ActivityEntry = { id:string; type:"mission"|"category"|"assignment"|"validation"|"backup"|"official"|"template"|"date"; title:string; detail:string; at:string; kind?:string; missionId?:string; categoryId?:string; animeId?:number };
 type DateOverride = { startDateOriginal?:string|null; finishDateOriginal?:string|null; startDateEdited?:string|null; finishDateEdited?:string|null };
+type CommandAction = "navigate"|"sync"|"new-mission"|"new-category"|"backup";
+type CommandProfile = { id:string; name:string; description?:string };
+type QuickCommand = { id:string; name:string; action:CommandAction; target?:Section; scope:"global"|"profile"; profileId?:string; favorite:boolean };
 const sections: {name:Section;icon:string}[] = [{name:"Dashboard",icon:"⌂"},{name:"Config",icon:"⚙"},{name:"Challenges",icon:"▦"},{name:"Stats",icon:"◷"},{name:"Import",icon:"⇧"},{name:"Settings",icon:"☷"}];
 const workerUrl = "https://mal-awc2027.madcapsoru.workers.dev";
 const storageKey = "awc2027-vonpeco-workspace-v1";
@@ -31,6 +34,22 @@ function RuleTreeEditor({group,onChange,depth=0}:RuleTreeProps){
 function hasRuleCondition(group:RuleGroup):boolean{return group.conditions.some(item=>"conditions" in item?hasRuleCondition(item):String(item.value??"").trim().length>0);}
 export default function App() {
   const [active,setActive] = useState<Section>("Dashboard");
+  const [profiles,setProfiles] = useState<CommandProfile[]>([{id:"general",name:"General",description:"Comandos compartidos"}]);
+  const [activeProfileId,setActiveProfileId] = useState("general");
+  const [commands,setCommands] = useState<QuickCommand[]>([
+    {id:"cmd-dashboard",name:"Inicio",action:"navigate",target:"Dashboard",scope:"global",favorite:true},
+    {id:"cmd-challenges",name:"Misiones",action:"navigate",target:"Challenges",scope:"global",favorite:true},
+    {id:"cmd-sync",name:"Sincronizar MAL",action:"sync",scope:"global",favorite:true},
+    {id:"cmd-backup",name:"Respaldos",action:"backup",scope:"global",favorite:false}
+  ]);
+  const [quickMenuOpen,setQuickMenuOpen] = useState(false);
+  const [showCommandForm,setShowCommandForm] = useState(false);
+  const [editingCommandId,setEditingCommandId] = useState<string|null>(null);
+  const [commandNameDraft,setCommandNameDraft] = useState("");
+  const [commandActionDraft,setCommandActionDraft] = useState<CommandAction>("navigate");
+  const [commandTargetDraft,setCommandTargetDraft] = useState<Section>("Challenges");
+  const [commandScopeDraft,setCommandScopeDraft] = useState<"global"|"profile">("profile");
+  const [newProfileName,setNewProfileName] = useState("");
   const [entries,setEntries] = useState<Entry[]>([]);
   const [externalEntries,setExternalEntries] = useState<Entry[]>([]);
   const [malIdEditor,setMalIdEditor] = useState<string|null>(null);
@@ -76,22 +95,25 @@ export default function App() {
     try {
       const saved = localStorage.getItem(storageKey);
       if (saved) {
-        const parsed = JSON.parse(saved) as { categories?: Category[]; missions?: Mission[]; externalEntries?: Entry[]; cachedEntries?: Entry[]; ruleTemplates?: RuleTemplate[]; activityLog?: ActivityEntry[]; dateOverrides?: Record<string,DateOverride> };
+        const parsed = JSON.parse(saved) as { categories?: Category[]; missions?: Mission[]; externalEntries?: Entry[]; cachedEntries?: Entry[]; ruleTemplates?: RuleTemplate[]; activityLog?: ActivityEntry[]; dateOverrides?: Record<string,DateOverride>; profiles?:CommandProfile[]; activeProfileId?:string; commands?:QuickCommand[] };
         setCategories((parsed.categories ?? []).map((category:any,index:number)=>({...category,kind:category.kind==="official"?"official":"custom",order:typeof category.order==="number"?category.order:index})));
         setMissions(parsed.missions ?? []);
         setExternalEntries(parsed.externalEntries ?? []);
         setEntries(parsed.cachedEntries ?? []);
         setRuleTemplates(parsed.ruleTemplates ?? []);
         setActivityLog(Array.isArray(parsed.activityLog)?parsed.activityLog:[]);setDateOverrides(isRecord(parsed.dateOverrides)?parsed.dateOverrides as Record<string,DateOverride>:{});
+        if(Array.isArray(parsed.profiles)&&parsed.profiles.length)setProfiles(parsed.profiles);
+        if(typeof parsed.activeProfileId==="string")setActiveProfileId(parsed.activeProfileId);
+        if(Array.isArray(parsed.commands))setCommands(parsed.commands);
       }
     } catch { setNotice("No se pudieron recuperar los datos guardados en este navegador."); }
     finally { setStorageReady(true); }
   }, []);
   useEffect(() => {
     if (!storageReady) return;
-    try { localStorage.setItem(storageKey, JSON.stringify({ categories, missions, externalEntries, cachedEntries: entries, ruleTemplates, activityLog, dateOverrides })); }
+    try { localStorage.setItem(storageKey, JSON.stringify({ categories, missions, externalEntries, cachedEntries: entries, ruleTemplates, activityLog, dateOverrides, profiles, activeProfileId, commands })); }
     catch { setNotice("No se pudieron guardar los cambios en este navegador."); }
-  }, [categories,missions,externalEntries,entries,ruleTemplates,activityLog,dateOverrides,storageReady]);
+  }, [categories,missions,externalEntries,entries,ruleTemplates,activityLog,dateOverrides,profiles,activeProfileId,commands,storageReady]);
 
   async function loadAnime() {
     setLoading(true); setError("");
@@ -193,6 +215,45 @@ export default function App() {
     const history=selectedAnime.map(animeId=>({animeId,action:"assigned" as const,at:now,relatedMissionIds:missions.filter(m=>m.assignedAnimeIds.includes(animeId)).map(m=>m.id)}));
     const mission: Mission = { id:missionId, categoryId:missionCategory, title:missionTitle.trim(), description:missionDescription.trim(), requirements:[], assignedAnimeIds:selectedAnime, assignmentHistory:history, status:selectedAnime.length?"in_progress":"unassigned", order:missions.length, createdAt:now, updatedAt:now };
     setMissions(old=>[...old,mission]); addActivity("mission","Misión creada",mission.title,{missionId}); setMissionTitle(""); setMissionDescription(""); setSelectedAnime([]); setShowMissionForm(false); setNotice("Misión creada. La asignación de anime quedó bajo tu control.");
+  }
+  function executeCommand(command:QuickCommand) {
+    setQuickMenuOpen(false);
+    if(command.action==="navigate"&&command.target)setActive(command.target);
+    if(command.action==="sync")void loadAnime();
+    if(command.action==="new-mission"){setActive("Challenges");setShowMissionForm(true);}
+    if(command.action==="new-category"){setActive("Challenges");setShowCategoryForm(true);}
+    if(command.action==="backup")setActive("Import");
+  }
+  function saveCommandDraft() {
+    const name=commandNameDraft.trim();if(!name)return;
+    const command:QuickCommand={id:editingCommandId??crypto.randomUUID(),name,action:commandActionDraft,target:commandActionDraft==="navigate"?commandTargetDraft:undefined,scope:commandScopeDraft,profileId:commandScopeDraft==="profile"?activeProfileId:undefined,favorite:editingCommandId?commands.find(c=>c.id===editingCommandId)?.favorite??false:false};
+    setCommands(old=>editingCommandId?old.map(c=>c.id===editingCommandId?command:c):[...old,command]);
+    addActivity("template",editingCommandId?"Comando editado":"Comando creado",name);
+    setShowCommandForm(false);setEditingCommandId(null);setCommandNameDraft("");
+  }
+  function startEditCommand(command:QuickCommand) {
+    setEditingCommandId(command.id);setCommandNameDraft(command.name);setCommandActionDraft(command.action);setCommandTargetDraft(command.target??"Challenges");setCommandScopeDraft(command.scope);if(command.scope==="profile"&&command.profileId)setActiveProfileId(command.profileId);setShowCommandForm(true);
+  }
+  function duplicateCommand(command:QuickCommand) {
+    setCommands(old=>[...old,{...command,id:crypto.randomUUID(),name:command.name+" (copia)",favorite:false}]);
+    setNotice("Comando duplicado.");
+  }
+  function addCommandProfile() {
+    const name=newProfileName.trim();if(!name||profiles.some(p=>p.name.toLowerCase()===name.toLowerCase()))return;
+    const profile={id:crypto.randomUUID(),name};setProfiles(old=>[...old,profile]);setActiveProfileId(profile.id);setNewProfileName("");
+  }
+  function exportCommands() {
+    const data={format:"awc2027-commands",version:1,profiles,commands};
+    const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+    const link=document.createElement("a");link.href=url;link.download="awc2027-comandos.json";link.click();URL.revokeObjectURL(url);
+  }
+  async function importCommands(file:File) {
+    try {
+      const data=JSON.parse(await file.text());
+      if(data?.format!=="awc2027-commands"||data?.version!==1||!Array.isArray(data.profiles)||!Array.isArray(data.commands)||!data.profiles.every((p:any)=>isRecord(p)&&typeof p.id==="string"&&typeof p.name==="string")||!data.commands.every((c:any)=>isRecord(c)&&typeof c.id==="string"&&typeof c.name==="string"&&["navigate","sync","new-mission","new-category","backup"].includes(c.action)&&["global","profile"].includes(c.scope)&&typeof c.favorite==="boolean"))throw new Error("El archivo de comandos no es válido.");
+      if(!window.confirm("Importar estos perfiles y comandos reemplazará la configuración actual. Continuar?"))return;
+      setProfiles(data.profiles);setCommands(data.commands);setActiveProfileId(data.profiles[0]?.id??"general");setNotice("Perfiles y comandos importados.");
+    } catch(e) { setNotice(e instanceof Error?e.message:"No se pudo importar el archivo."); }
   }
   function openDateEditor(missionId:string,animeId:number) {
     const entry=[...entries,...externalEntries].find(item=>item.node?.id===animeId);
@@ -352,7 +413,7 @@ export default function App() {
     setRuleEditor({missionId:ruleEditor.missionId,mode:rule.mode==="manual"?"manual":rule.mode==="mixed"?"mixed":"automatic"});
   }
   function exportBackup() {
-    const backup={format:"awc2027-backup",version:1,exportedAt:new Date().toISOString(),username:"VonPeco",categories,missions,externalEntries,cachedEntries:entries,ruleTemplates,activityLog,dateOverrides};
+    const backup={format:"awc2027-backup",version:1,exportedAt:new Date().toISOString(),username:"VonPeco",categories,missions,externalEntries,cachedEntries:entries,ruleTemplates,activityLog,dateOverrides,profiles,activeProfileId,commands};
     const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
     const url=URL.createObjectURL(blob);
     const link=document.createElement("a");
@@ -369,8 +430,11 @@ export default function App() {
       if(parsed.ruleTemplates!==undefined&&(!Array.isArray(parsed.ruleTemplates)||!parsed.ruleTemplates.every(isRuleTemplate))) throw new Error("El respaldo contiene plantillas de reglas inválidas.");
       if(parsed.activityLog!==undefined&&(!Array.isArray(parsed.activityLog)||!parsed.activityLog.every((item:any)=>isRecord(item)&&typeof item.id==="string"&&typeof item.type==="string"&&typeof item.title==="string"&&typeof item.detail==="string"&&typeof item.at==="string"))) throw new Error("El historial de actividad del respaldo está incompleto o dañado.");
       if(parsed.dateOverrides!==undefined&&(!isRecord(parsed.dateOverrides)||Object.values(parsed.dateOverrides).some((item:any)=>!isRecord(item)))) throw new Error("Las fechas editadas del respaldo están incompletas o dañadas.");
+      if(parsed.profiles!==undefined&&(!Array.isArray(parsed.profiles)||!parsed.profiles.every((p:any)=>isRecord(p)&&typeof p.id==="string"&&typeof p.name==="string"))) throw new Error("Los perfiles de comandos del respaldo son inválidos.");
+      if(parsed.commands!==undefined&&(!Array.isArray(parsed.commands)||!parsed.commands.every((c:any)=>isRecord(c)&&typeof c.id==="string"&&typeof c.name==="string"&&["navigate","sync","new-mission","new-category","backup"].includes(c.action)&&["global","profile"].includes(c.scope)&&typeof c.favorite==="boolean"))) throw new Error("Los comandos del respaldo son inválidos.");
       if(!window.confirm("Importar este respaldo reemplazará las categorías y misiones guardadas en este navegador. Querés continuar?")) return;
       setCategories(parsed.categories.map((category:any,index:number)=>({...category,kind:category.kind==="official"?"official":"custom",order:typeof category.order==="number"?category.order:index})));setMissions(parsed.missions);setExternalEntries(parsed.externalEntries);setEntries(Array.isArray(parsed.cachedEntries)?parsed.cachedEntries:[]);setRuleTemplates(Array.isArray(parsed.ruleTemplates)?parsed.ruleTemplates:[]);setActivityLog(Array.isArray(parsed.activityLog)?parsed.activityLog:[]);setDateOverrides(isRecord(parsed.dateOverrides)?parsed.dateOverrides as Record<string,DateOverride>:{});
+      if(Array.isArray(parsed.profiles)&&parsed.profiles.length)setProfiles(parsed.profiles);if(typeof parsed.activeProfileId==="string")setActiveProfileId(parsed.activeProfileId);if(Array.isArray(parsed.commands))setCommands(parsed.commands);
       addActivity("backup","Respaldo restaurado",file.name);
       setNotice("Respaldo importado. Tus categorías, misiones y asignaciones fueron recuperadas.");
     } catch(e) { setNotice(e instanceof Error?e.message:"No se pudo leer el archivo de respaldo."); }
@@ -396,6 +460,8 @@ export default function App() {
     } catch(error) { setNotice(error instanceof Error?error.message:"No se pudo importar el paquete oficial."); }
   }
   const animeById = (id:number) => [...entries,...externalEntries].find(e=>e.node?.id===id)?.node;
+  const visibleCommands=commands.filter(command=>command.scope==="global"||command.profileId===activeProfileId);
+  const favoriteCommands=visibleCommands.filter(command=>command.favorite);
   return <div className="shell">
     <aside className="sidebar"><a className="brand" href="#home" onClick={e=>{e.preventDefault();setActive("Dashboard");}}><span className="brand-mark">P</span><span><b>AWC <i>2027</i></b><small>VONPECO EDITION</small></span></a><div className="side-label">ESPACIO DE TRABAJO</div><nav>{sections.map(s=><button key={s.name} className={active===s.name?"nav active":"nav"} onClick={()=>setActive(s.name)}><span>{s.icon}</span>{s.name}</button>)}</nav><div className="profile"><div className="avatar">V</div><div><b>VonPeco</b><small>MyAnimeList</small></div><span className="online"/></div><small className="version">AWC 2027 · PREVIEW 0.2</small></aside>
     <main><header className="topbar"><span>AWC 2027 <i>/</i> {active}</span><div className="sync"><span className={error?"dot warn":loading?"dot loading":"dot"}/>{error?"Conexión pendiente":loading?"Conectando con MAL":"MAL conectado"}<button onClick={()=>void loadAnime()} aria-label="Actualizar">↻</button></div></header>
