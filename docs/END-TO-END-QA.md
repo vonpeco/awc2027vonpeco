@@ -57,6 +57,7 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [ ] Create, edit, duplicate, favorite, delete, export and import quick commands in a real browser.
 - [ ] Test global commands and profile-specific commands across multiple profiles.
 - [ ] Test navigation, MAL sync, cloud sync, backups and copy-text commands.
+- [ ] Playwright: create a command profile, favorite a command, open mobile quick access at 320px and verify no horizontal overflow.
 - [ ] Test the floating favorites bar, quick menu and touch gestures on a real phone.
 - [ ] Check narrow layouts, keyboard navigation, focus visibility and screen-reader labels.
 
