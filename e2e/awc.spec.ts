@@ -63,6 +63,18 @@ test("local workspace survives reload and exports a valid backup", async ({ page
   expect(backup.format).toBe("awc2027-backup");
   expect(backup.missions.some(mission => mission.title === "Misión de prueba E2E")).toBe(true);
   expect(backup.categories.some(category => category.name === "QA personal")).toBe(true);
+
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.getByRole("button", { name: "Import" }).click();
+  page.once("dialog", dialog => dialog.accept());
+  await page.locator(".import-file input[type=file]").setInputFiles({
+    name: "awc2027-test-backup.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(backup))
+  });
+  await page.getByRole("button", { name: "Challenges" }).click();
+  await expect(page.getByText("Misión de prueba E2E")).toBeVisible();
 });
 
 test("corrupt local data is preserved and shown as an emergency recovery copy", async ({ page }) => {
@@ -79,4 +91,15 @@ test("corrupt local data is preserved and shown as an emergency recovery copy", 
   expect(raw).toBe("{not valid json");
   expect(await page.evaluate(key => localStorage.getItem(key), workspaceKey)).toBe("{not valid json");
   expect(await page.evaluate(key => localStorage.getItem(key + ".recovery"), workspaceKey)).toBe("{not valid json");
+});
+
+test("mobile layout fits a 390px viewport without horizontal page overflow", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("./");
+  await expect(page.getByRole("heading", { name: "Tu challenge, a tu manera." })).toBeVisible();
+  const dimensions = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    content: document.documentElement.scrollWidth
+  }));
+  expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport);
 });
