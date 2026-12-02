@@ -1,0 +1,38 @@
+# AWC 2027 — Release readiness
+
+This document tracks the release gate. The feature branch is not production.
+
+## Implemented in the development branch
+
+- React + TypeScript application foundation and responsive dark UI.
+- Read-only MyAnimeList list sync through the existing Cloudflare Worker.
+- Local persistence for missions, categories, templates, cached MAL entries, activity history, date overrides and command profiles.
+- Manual anime assignment, duplicate-assignment confirmation, MAL ID lookup and assignment history.
+- Automatic, manual and mixed validations; mixed validations require both the automatic check and manual confirmation.
+- Nested AND/OR rule groups and reusable rule templates.
+- Official challenge-pack import with protected official categories and restorable mission snapshots.
+- JSON backups with structural validation and backwards compatibility for older backups.
+- Editable start/finish dates while preserving the first imported MAL values.
+- Stats dashboard, persistent activity feed and filters.
+- Mission search by title, description, anime title or MAL ID; category/status filters and cards/list view.
+- Hybrid global/profile-specific quick commands, favorites, command import/export, duplication, editing and copy-text actions.
+- Floating quick-access menu with touch gesture support.
+- PWA manifest, app icon and offline shell caching.
+
+## Release blockers / work still required
+
+- Confirm the final official AWC 2027 categories and missions; import only a verified official pack.
+- Implement and test authenticated MAL OAuth if private-list access is required. Current list integration is read-only and uses the public username endpoint.
+- Implement cloud persistence and multi-device conflict resolution. Current user workspace is local to the browser; backups are the cross-device transfer mechanism.
+- Complete functional tests for backup/restore, rule evaluation, command import/export, date preservation and mission filtering.
+- Perform real browser QA on desktop and mobile, including install/offline behavior and touch interactions.
+- Verify the Cloudflare Worker configuration and production endpoints without exposing secrets.
+- Verify GitHub Pages base path, PWA scope and service-worker cache behavior in a real deployment preview.
+- Review accessibility, keyboard navigation, error handling and responsive layouts.
+- Run a clean production build and confirm all GitHub Actions checks pass for the final release commit.
+
+## Publishing safeguards
+
+- Work continues on `feature/react-foundation`.
+- Keep the pull request in draft until release blockers are resolved.
+- Do not merge to `main`, deploy GitHub Pages, or update the live Worker without the user's explicit approval.
