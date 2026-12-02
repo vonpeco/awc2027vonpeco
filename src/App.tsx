@@ -356,6 +356,7 @@ export default function App() {
     setDateEditor(null);
   }
   function assignAnime(missionId:string, animeId:number) {
+    if(missions.find(m=>m.id===missionId)?.assignedAnimeIds.includes(animeId))return;
     const usedMissions = missions.filter(m=>m.id!==missionId && m.assignedAnimeIds.includes(animeId));
     if (usedMissions.length && !window.confirm("Este anime ya está asignado a "+usedMissions.map(m=>"«"+m.title+"»").join(", ")+". Querés reutilizarlo también en esta misión?")) return;
     const at=new Date().toISOString();
