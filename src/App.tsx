@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Mission, ValidationRule, ValidationResult, RuleCondition, RuleGroup, RuleOperator } from "./types";
-import { createSyncCode, decryptWorkspace, encryptWorkspace, parseSyncCode, type CloudWorkspaceRecord } from "./cloudSync";
+import { createSyncCode, decryptWorkspace, encryptWorkspace, hashWorkspaceSnapshot, parseSyncCode, type CloudWorkspaceRecord } from "./cloudSync";
 
 type Entry = { node?: { id: number; title: string; main_picture?: { medium?: string } }; list_status?: { status?: string; score?: number; num_episodes_watched?: number; start_date?: string | null; finish_date?: string | null; updated_at?: string }; };
 type Section = "Dashboard" | "Config" | "Challenges" | "Stats" | "Import" | "Settings";
@@ -262,7 +262,7 @@ export default function App() {
   }
   async function uploadCloud(baseVersion:number,code=parseSyncCode(syncCode)) {
     if(!code)throw new Error("Ingresá un código de sincronización válido.");
-    const payload=workspacePayload();const snapshot=JSON.stringify(payload);const encrypted=await encryptWorkspace(payload,code.secret);
+    const payload=workspacePayload();const snapshot=await hashWorkspaceSnapshot(JSON.stringify(payload));const encrypted=await encryptWorkspace(payload,code.secret);
     const response=await fetch(workerUrl+"/api/workspace?id="+encodeURIComponent(code.id),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({baseVersion,...encrypted})});
     const body=await response.json();
     if(response.status===409){setCloudConflict({version:body.version,record:body.record});setCloudStatus("Hay cambios de otro dispositivo que requieren resolver un conflicto.");return false;}
@@ -278,9 +278,9 @@ export default function App() {
       const remote=await response.json();
       if(!response.ok)throw new Error(remote.error||"No se pudo consultar la sincronización.");
       if(remote.version===0){await uploadCloud(0,code);return;}
-      if(remote.version===cloudVersion){const snapshot=JSON.stringify(workspacePayload());if(snapshot===lastSyncedSnapshot){setCloudStatus("Ya está sincronizado · versión "+remote.version);return;}await uploadCloud(remote.version,code);return;}
+      if(remote.version===cloudVersion){const snapshot=await hashWorkspaceSnapshot(JSON.stringify(workspacePayload()));if(snapshot===lastSyncedSnapshot){setCloudStatus("Ya está sincronizado · versión "+remote.version);return;}await uploadCloud(remote.version,code);return;}
       const localEmpty=missions.length===0&&categories.length===0&&externalEntries.length===0&&ruleTemplates.length===0&&activityLog.length===0&&Object.keys(dateOverrides).length===0&&profiles.length===1&&profiles[0].id==="general"&&activeProfileId==="general"&&commands.length===4&&commands.every(command=>{const defaults=[{id:"cmd-dashboard",name:"Inicio",action:"navigate",target:"Dashboard",scope:"global",favorite:true},{id:"cmd-challenges",name:"Misiones",action:"navigate",target:"Challenges",scope:"global",favorite:true},{id:"cmd-sync",name:"Sincronizar MAL",action:"sync",scope:"global",favorite:true},{id:"cmd-backup",name:"Respaldos",action:"backup",scope:"global",favorite:false}];const original=defaults.find(item=>item.id===command.id);return !!original&&command.name===original.name&&command.action===original.action&&command.target===original.target&&command.scope===original.scope&&command.favorite===original.favorite;});
-      if(cloudVersion===0&&localEmpty&&remote.record){const restored=await decryptWorkspace(remote.record,code.secret);applyWorkspacePayload(restored);setCloudVersion(remote.version);setLastSyncedSnapshot(JSON.stringify(restored));setCloudStatus("Espacio restaurado desde la nube · versión "+remote.version);return;}
+      if(cloudVersion===0&&localEmpty&&remote.record){const restored=await decryptWorkspace(remote.record,code.secret);applyWorkspacePayload(restored);setCloudVersion(remote.version);setLastSyncedSnapshot(await hashWorkspaceSnapshot(JSON.stringify(restored)));setCloudStatus("Espacio restaurado desde la nube · versión "+remote.version);return;}
       if(remote.record){setCloudConflict({version:remote.version,record:remote.record});setCloudStatus("Conflicto detectado. Elegí qué versión conservar.");}
     } catch(error) {setCloudStatus(error instanceof Error?error.message:"No se pudo sincronizar el espacio.");}
     finally {setCloudBusy(false);}
