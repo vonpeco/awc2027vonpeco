@@ -83,6 +83,8 @@ export default function App() {
   const [ruleEditor,setRuleEditor] = useState<{missionId:string;mode:"automatic"|"manual"|"mixed"}|null>(null);
   const [editingRuleId,setEditingRuleId] = useState<string|null>(null);
   const [ruleNameDraft,setRuleNameDraft] = useState("");
+  const [templateChoiceId,setTemplateChoiceId] = useState("");
+  const [ruleTemplateLinkId,setRuleTemplateLinkId] = useState<string|null>(null);
   const [ruleLogicDraft,setRuleLogicDraft] = useState<RuleGroup>({id:crypto.randomUUID(),combinator:"AND",conditions:[{id:crypto.randomUUID(),field:"title",operator:"contains",value:""}]});
   const [commentEditor,setCommentEditor] = useState<{missionId:string;ruleId:string}|null>(null);
   const [commentDraft,setCommentDraft] = useState("");
@@ -356,7 +358,7 @@ export default function App() {
     return {ruleId:rule.id,status:"failed" as const,message:"Ningún anime asignado cumple la estructura de condiciones.",checkedAt};
   }
   function startEditRule(missionId:string, rule:ValidationRule) {
-    setEditingRuleId(rule.id);setRuleEditor({missionId,mode:rule.mode==="manual"?"manual":rule.mode==="mixed"?"mixed":"automatic"});setRuleNameDraft(rule.name);
+    setEditingRuleId(rule.id);setRuleEditor({missionId,mode:rule.mode==="manual"?"manual":rule.mode==="mixed"?"mixed":"automatic"});setRuleNameDraft(rule.name);setRuleTemplateLinkId(rule.templateId??null);setTemplateChoiceId(rule.templateId??"");
     const fallback:RuleGroup={id:crypto.randomUUID(),combinator:"AND",conditions:rule.condition?[rule.condition]:[]};
     setRuleLogicDraft(JSON.parse(JSON.stringify(rule.logic??fallback)));
     
@@ -369,7 +371,7 @@ export default function App() {
     let rule:ValidationRule;
     if (ruleEditor.mode==="manual") {
       if (!ruleNameDraft.trim()) return;
-      rule={id:previous?.id??crypto.randomUUID(),name:ruleNameDraft.trim(),mode:"manual",manualConfirmationRequired:true,allowComment:true};
+      rule={id:previous?.id??crypto.randomUUID(),name:ruleNameDraft.trim(),mode:"manual",manualConfirmationRequired:true,allowComment:true,templateId:ruleTemplateLinkId??previous?.templateId};
     } else {
       const validLeaves:RuleCondition[]=[];
       const collect=(group:RuleGroup)=>group.conditions.forEach(item=>{if("conditions" in item)collect(item);else if(item.operator==="is_present"||String(item.value??"").trim())validLeaves.push(item);});
@@ -379,13 +381,13 @@ export default function App() {
       const clean=(group:RuleGroup):RuleGroup=>({...group,conditions:group.conditions.filter(item=>"conditions" in item?hasRuleCondition(item):item.operator==="is_present"||String(item.value??"").trim().length>0).map(item=>"conditions" in item?clean(item):{...item,value:item.field==="malId"||item.field==="malScore"||item.field==="episodesWatched"?Number(item.value):String(item.value).trim()})});
       const logic=clean(ruleLogicDraft);
       const name=validLeaves.map(condition=>(condition.field==="title"?"Título":condition.field==="malId"?"MAL ID":condition.field==="malStatus"?"Estado MAL":condition.field==="malScore"?"Puntaje MAL":"Episodios vistos")+" "+({equals:"es",not_equals:"no es",contains:"contiene",greater_than:"es mayor que",less_than:"es menor que",is_present:"tiene un valor"} as Record<string,string>)[condition.operator]+" "+String(condition.value??"")).join(" · ");
-      rule={id:previous?.id??crypto.randomUUID(),name:ruleEditor.mode==="mixed"?(ruleNameDraft.trim()||name):name,mode:ruleEditor.mode==="mixed"?"mixed":"automatic",condition:validLeaves[0],logic,manualConfirmationRequired:ruleEditor.mode==="mixed",allowComment:true};
+      rule={id:previous?.id??crypto.randomUUID(),name:ruleEditor.mode==="mixed"?(ruleNameDraft.trim()||name):name,mode:ruleEditor.mode==="mixed"?"mixed":"automatic",condition:validLeaves[0],logic,manualConfirmationRequired:ruleEditor.mode==="mixed",allowComment:true,templateId:ruleTemplateLinkId??previous?.templateId};
     }
     const previousResult=previous?mission.validationResults?.find(v=>v.ruleId===rule.id):undefined;
     const result=rule.mode==="automatic"?evaluateAutomaticRule(rule,mission.assignedAnimeIds):rule.mode==="mixed"?evaluateMixedRule(rule,mission.assignedAnimeIds,previousResult?{...previousResult,manualConfirmed:false}:undefined):previous?{ruleId:rule.id,status:"pending" as const,manualConfirmed:false,message:"El requisito fue editado y necesita una nueva confirmación manual."}:{ruleId:rule.id,status:"pending" as const,message:"Requiere confirmación manual"};
     setMissions(old=>old.map(m=>m.id===mission.id?{...m,requirements:previous?m.requirements.map(r=>r.id===rule.id?rule:r):[...m.requirements,rule],validationResults:previous?(m.validationResults??[]).map(v=>v.ruleId===rule.id?result:v):[...(m.validationResults??[]),result],updatedAt:new Date().toISOString()}:m));
     addActivity("validation",previous?"Requisito editado":"Requisito creado",rule.name,{missionId:mission.id});
-    setRuleEditor(null);setEditingRuleId(null);setRuleNameDraft("");setRuleLogicDraft({id:crypto.randomUUID(),combinator:"AND",conditions:[{id:crypto.randomUUID(),field:"title",operator:"contains",value:""}]});setNotice(previous?"Requisito actualizado.":"Requisito agregado.");
+    setRuleEditor(null);setEditingRuleId(null);setRuleNameDraft("");setTemplateChoiceId("");setRuleTemplateLinkId(null);setRuleLogicDraft({id:crypto.randomUUID(),combinator:"AND",conditions:[{id:crypto.randomUUID(),field:"title",operator:"contains",value:""}]});setNotice(previous?"Requisito actualizado.":"Requisito agregado.");
   }
   function openCommentEditor(missionId:string,ruleId:string) {
     const current=missions.find(m=>m.id===missionId)?.validationResults?.find(v=>v.ruleId===ruleId)?.comment??"";
@@ -415,20 +417,44 @@ export default function App() {
     addActivity("assignment","Anime quitado",(animeByIdSafe(animeId)??"MAL #"+animeId)+" · "+(missions.find(m=>m.id===missionId)?.title??"Misión"),{missionId,animeId});
   }
   function saveRuleAsTemplate(rule:ValidationRule) {
+    if(rule.templateId) {
+      const template=ruleTemplates.find(item=>item.id===rule.templateId);
+      const name=window.prompt("Actualizar plantilla y todas las misiones vinculadas",template?.name??rule.name);
+      if(!name?.trim())return;
+      const templateRule:ValidationRule=JSON.parse(JSON.stringify(rule));delete templateRule.templateId;templateRule.id=crypto.randomUUID();
+      setRuleTemplates(old=>old.map(item=>item.id===rule.templateId?{...item,name:name.trim(),rule:templateRule}:item));
+      setMissions(old=>old.map(m=>{
+        const linked=m.requirements.filter(item=>item.templateId===rule.templateId);
+        if(!linked.length)return m;
+        const requirements=m.requirements.map(item=>item.templateId===rule.templateId?{...templateRule,id:item.id,templateId:rule.templateId}:item);
+        const validationResults=(m.validationResults??[]).map(result=>{
+          const linkedRule=linked.find(item=>item.id===result.ruleId);
+          if(!linkedRule)return result;
+          const nextRule=requirements.find(item=>item.id===result.ruleId)!;
+          if(nextRule.mode==="automatic")return evaluateAutomaticRule(nextRule,m.assignedAnimeIds);
+          if(nextRule.mode==="mixed")return evaluateMixedRule(nextRule,m.assignedAnimeIds,{...result,manualConfirmed:false});
+          return {ruleId:result.ruleId,status:"pending" as const,manualConfirmed:false,message:"La plantilla vinculada se actualizó y requiere una nueva confirmación manual."};
+        });
+        return {...m,requirements,validationResults,updatedAt:new Date().toISOString()};
+      }));
+      addActivity("template","Plantilla vinculada actualizada",name.trim());
+      setNotice("La plantilla y todas las misiones vinculadas fueron actualizadas.");
+      return;
+    }
     const name=window.prompt("Nombre para esta plantilla",rule.name);
     if(!name?.trim()) return;
-    const copy:ValidationRule=JSON.parse(JSON.stringify(rule));
+    const copy:ValidationRule=JSON.parse(JSON.stringify(rule));delete copy.templateId;
     setRuleTemplates(old=>[...old,{id:crypto.randomUUID(),name:name.trim(),rule:copy,createdAt:new Date().toISOString()}]);
     addActivity("template","Plantilla guardada",name.trim());
     setNotice("Plantilla guardada en tu biblioteca global.");
   }
-  function applyRuleTemplate(templateId:string) {
+  function applyRuleTemplate(templateId:string,linked=false) {
     const template=ruleTemplates.find(t=>t.id===templateId);
     if(!template||!ruleEditor) return;
     const rule=template.rule;
+    setTemplateChoiceId(templateId);setRuleTemplateLinkId(linked?templateId:null);
     setEditingRuleId(null);setRuleNameDraft(rule.name);
     setRuleLogicDraft(JSON.parse(JSON.stringify(rule.logic??{id:crypto.randomUUID(),combinator:"AND",conditions:rule.condition?[rule.condition]:[]})));
-    
     setRuleEditor({missionId:ruleEditor.missionId,mode:rule.mode==="manual"?"manual":rule.mode==="mixed"?"mixed":"automatic"});
   }
   function exportBackup() {
