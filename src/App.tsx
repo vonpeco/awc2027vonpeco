@@ -165,6 +165,7 @@ export default function App() {
     finally { setLoading(false); }
   }
   useEffect(() => { if (storageReady) void loadAnime(); }, [storageReady]);
+  useEffect(() => { if(storageReady&&syncCode) void syncCloud(); }, [storageReady,syncCode]);
   const stats = useMemo(() => {
     const states = entries.map(x => x.list_status?.status);
     return { total:entries.length, completed:states.filter(x=>x==="completed").length, watching:states.filter(x=>x==="watching").length, planned:states.filter(x=>x==="plan_to_watch").length };
