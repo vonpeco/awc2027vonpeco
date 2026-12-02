@@ -1,5 +1,5 @@
 const CACHE_NAME = "awc2027-shell-v1";
-const BASE = "/awc2027vonpeco/";
+const BASE = self.registration.scope;
 const SHELL = [BASE, BASE + "manifest.webmanifest", BASE + "icon.svg"];
 
 self.addEventListener("install", event => {
