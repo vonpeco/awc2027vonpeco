@@ -28,7 +28,7 @@ test("dashboard and navigation load without enabling MAL writes", async ({ page 
   await page.goto("./");
   await expect(page.getByRole("heading", { name: "Tu challenge, a tu manera." })).toBeVisible();
   await expect(page.getByText("MAL · SOLO LECTURA")).toBeVisible();
-  await page.getByRole("button", { name: "Challenges" }).click();
+  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
   await expect(page.getByRole("heading", { name: "Tus misiones" })).toBeVisible();
   await page.getByRole("button", { name: "Import" }).click();
   await expect(page.getByRole("heading", { name: "Respaldo de tu espacio AWC" })).toBeVisible();
@@ -37,7 +37,7 @@ test("dashboard and navigation load without enabling MAL writes", async ({ page 
 
 test("local workspace survives reload and exports a valid backup", async ({ page }) => {
   await page.goto("./");
-  await page.getByRole("button", { name: "Challenges" }).click();
+  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
 
   await page.getByRole("button", { name: /Categoría/ }).click();
   await page.getByPlaceholder("Nombre de la categoría").fill("QA personal");
@@ -51,7 +51,7 @@ test("local workspace survives reload and exports a valid backup", async ({ page
 
   await expect(page.getByText("Misión de prueba E2E")).toBeVisible();
   await page.reload();
-  await page.getByRole("button", { name: "Challenges" }).click();
+  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
   await expect(page.getByText("Misión de prueba E2E")).toBeVisible();
 
   await page.getByRole("button", { name: "Import" }).click();
@@ -73,7 +73,7 @@ test("local workspace survives reload and exports a valid backup", async ({ page
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(backup))
   });
-  await page.getByRole("button", { name: "Challenges" }).click();
+  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
   await expect(page.getByText("Misión de prueba E2E")).toBeVisible();
 });
 
