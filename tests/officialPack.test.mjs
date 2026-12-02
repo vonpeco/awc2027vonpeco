@@ -28,3 +28,12 @@ test("rejects field/operator mismatches and invalid numeric or date values",()=>
   const b=pack();b.missions[0].requirements[0].logic.conditions[0].field="malId";b.missions[0].requirements[0].logic.conditions[0].operator="greater_than";b.missions[0].requirements[0].logic.conditions[0].value="abc";assert.equal(validateOfficialPack(b,checks).ok,false);
   const c=pack();c.missions[0].requirements[0].logic.conditions[0].field="startDate";c.missions[0].requirements[0].logic.conditions[0].operator="after";c.missions[0].requirements[0].logic.conditions[0].value="not-a-date";assert.equal(validateOfficialPack(c,checks).ok,false);
 });
+
+test("accepts valid MAL ID and ISO date conditions",()=>{
+  const a=pack();
+  a.missions[0].requirements[0].logic.conditions[0]={id:"c",field:"malId",operator:"greater_than",value:5114};
+  assert.equal(validateOfficialPack(a,checks).ok,true);
+  const b=pack();
+  b.missions[0].requirements[0].logic.conditions[0]={id:"c",field:"startDate",operator:"after",value:"2025-01-31"};
+  assert.equal(validateOfficialPack(b,checks).ok,true);
+});

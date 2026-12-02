@@ -11,12 +11,12 @@ function validCondition(condition, checks) {
   if (!options.includes(condition.operator)) return false;
   if (condition.operator === "is_present") return true;
   if (condition.value === undefined || condition.value === null || String(condition.value).trim() === "") return false;
-  if (condition.field === "malId") return /^\\d+$/.test(String(condition.value)) && Number(condition.value) > 0;
+  if (condition.field === "malId") return /^[0-9]+$/.test(String(condition.value)) && Number(condition.value) > 0;
   if (condition.field === "malScore" || condition.field === "episodesWatched") {
     return Number.isFinite(Number(condition.value)) && Number(condition.value) >= 0;
   }
   if (condition.field === "startDate" || condition.field === "finishDate") {
-    return typeof condition.value === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(condition.value) && !Number.isNaN(Date.parse(condition.value));
+    return typeof condition.value === "string" && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(condition.value) && !Number.isNaN(Date.parse(condition.value));
   }
   return typeof condition.value === "string";
 }
