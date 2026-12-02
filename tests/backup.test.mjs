@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateBackup } from "../src/backup.js";
+import { validateBackup, validateStoredWorkspace } from "../src/backup.js";
 
 const checks = {
   isCategory: x => !!x && typeof x.id === "string" && typeof x.name === "string",
@@ -57,4 +57,24 @@ test("does not mutate the supplied backup while validating", () => {
   const data=valid(); const before=JSON.stringify(data);
   validateBackup(data,checks);
   assert.equal(JSON.stringify(data),before);
+});
+
+const stored = () => {
+  const data=valid(); const {format,version,exportedAt,username,...workspace}=data;
+  return workspace;
+};
+test("accepts a valid locally stored workspace", () => {
+  assert.equal(validateStoredWorkspace(stored(),checks).ok,true);
+});
+test("rejects corrupted local data without mutating it", () => {
+  const data=stored(); data.missions[0].categoryId="missing";
+  const before=JSON.stringify(data);
+  assert.equal(validateStoredWorkspace(data,checks).ok,false);
+  assert.equal(JSON.stringify(data),before);
+});
+test("rejects malformed stored collections and invalid sync metadata", () => {
+  const data=stored(); data.cachedEntries="not-an-array";
+  assert.equal(validateStoredWorkspace(data,checks).ok,false);
+  const other=stored(); other.cloudVersion=-1;
+  assert.equal(validateStoredWorkspace(other,checks).ok,false);
 });
