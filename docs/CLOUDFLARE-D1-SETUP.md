@@ -28,5 +28,5 @@ The existing `MAL_CLIENT_ID` secret remains required for the MAL read-only endpo
 - The encryption key is never sent to the Worker. Losing the code means the remote ciphertext cannot be decrypted.
 - Anyone with the complete sync code can decrypt and replace that workspace. Treat it like a password.
 - The Worker cannot merge or inspect workspace contents; conflict resolution is performed in the browser.
-- D1 conditional inserts and updates provide atomic version checks, so simultaneous writes cannot silently overwrite one another. Test concurrent writes and conflict handling in a staging database before production.
+- D1 conditional inserts and updates provide atomic version checks, so simultaneous writes cannot silently overwrite one another. D1 limits an individual row value to 2 MB; the Worker therefore caps the encrypted base64 payload below that limit. Test concurrent writes and conflict handling in a staging database before production.
 - Configure KV binding and deploy only after explicit release approval.
