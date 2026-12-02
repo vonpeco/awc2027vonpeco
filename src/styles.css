@@ -46,3 +46,5 @@
 .mission-edit-form textarea{min-height:64px;resize:vertical}
 
 .assignment-history{padding:8px 12px;margin-top:8px;border-top:1px solid var(--line,#e8e8e8);color:var(--muted,#777)}.assignment-history small{font-size:11px;line-height:1.5}
+
+.import-panel{display:grid;gap:13px}.import-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.import-file{display:inline-flex;align-items:center;justify-content:center;position:relative;margin:0;width:auto;cursor:pointer}.import-file input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.import-panel .storage-note{margin:0;max-width:760px}.import-panel h2{font:600 16px "Space Grotesk";margin:0}
