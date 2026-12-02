@@ -912,3 +912,52 @@ test("section select controls expose accessible names for assistive technology",
   await page.getByRole("button", { name: "Abrir acceso rápido" }).click();
   await expect(page.getByRole("combobox", { name: "Perfil activo del acceso rápido" })).toBeVisible();
 });
+
+
+test("quick commands execute copy-text, backup and navigation actions without MAL writes", async ({ page }) => {
+  const malMutations = [];
+  page.on("request", request => {
+    if (request.url().startsWith(malOrigin + "/api/") &&
+        ["POST", "PUT", "PATCH", "DELETE"].includes(request.method())) {
+      malMutations.push(request.method());
+    }
+  });
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("./");
+  await page.locator("button.nav").filter({ hasText: "Settings" }).click();
+  const panel = page.locator(".panel").filter({ hasText: "Comandos personalizados" });
+
+  await panel.getByRole("button", { name: "＋ Nuevo comando" }).click();
+  await panel.getByPlaceholder("Ej. Abrir misiones").fill("Copiar texto QA");
+  await panel.locator('select[aria-label="Acción del comando"]').selectOption("copy-text");
+  await panel.getByPlaceholder("Escribí el texto que querés copiar al ejecutar el comando").fill("AWC 2027 clipboard QA");
+  await panel.locator('select[aria-label="Disponibilidad del comando"]').selectOption("global");
+  await panel.getByRole("button", { name: "Guardar comando" }).click();
+
+  await panel.getByRole("button", { name: "＋ Nuevo comando" }).click();
+  await panel.getByPlaceholder("Ej. Abrir misiones").fill("Abrir respaldos QA");
+  await panel.locator('select[aria-label="Acción del comando"]').selectOption("backup");
+  await panel.locator('select[aria-label="Disponibilidad del comando"]').selectOption("global");
+  await panel.getByRole("button", { name: "Guardar comando" }).click();
+
+  await panel.getByRole("button", { name: "＋ Nuevo comando" }).click();
+  await panel.getByPlaceholder("Ej. Abrir misiones").fill("Abrir estadísticas QA");
+  await panel.locator('select[aria-label="Acción del comando"]').selectOption("navigate");
+  await panel.locator('select[aria-label="Destino del comando"]').selectOption("Stats");
+  await panel.locator('select[aria-label="Disponibilidad del comando"]').selectOption("global");
+  await panel.getByRole("button", { name: "Guardar comando" }).click();
+
+  await page.getByRole("button", { name: "Abrir acceso rápido" }).click();
+  await page.locator(".quick-menu").getByRole("button", { name: "Copiar texto QA" }).click();
+  await expect(page.locator(".notice")).toContainText("Texto copiado al portapapeles");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("AWC 2027 clipboard QA");
+
+  await page.getByRole("button", { name: "Abrir acceso rápido" }).click();
+  await page.locator(".quick-menu").getByRole("button", { name: "Abrir respaldos QA" }).click();
+  await expect(page.getByRole("heading", { name: "Respaldo de tu espacio AWC" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Abrir acceso rápido" }).click();
+  await page.locator(".quick-menu").getByRole("button", { name: "Abrir estadísticas QA" }).click();
+  await expect(page.getByRole("heading", { name: "Stats", exact: true })).toBeVisible();
+  expect(malMutations).toEqual([]);
+});
