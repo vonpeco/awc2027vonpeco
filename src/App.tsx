@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
+import type { Mission } from "./types";
 
-type Entry = { node?: { id: number; title: string }; list_status?: { status?: string } };
+type Entry = { node?: { id: number; title: string; main_picture?: { medium?: string } }; list_status?: { status?: string } };
 type Section = "Dashboard" | "Config" | "Challenges" | "Stats" | "Import" | "Settings";
+type Category = { id: string; name: string };
 const sections: {name:Section;icon:string}[] = [{name:"Dashboard",icon:"⌂"},{name:"Config",icon:"⚙"},{name:"Challenges",icon:"▦"},{name:"Stats",icon:"◷"},{name:"Import",icon:"⇧"},{name:"Settings",icon:"☷"}];
 const workerUrl = "https://mal-awc2027.madcapsoru.workers.dev";
+const storageKey = "awc2027-vonpeco-workspace-v1";
 
 export default function App() {
   const [active,setActive] = useState<Section>("Dashboard");
@@ -11,6 +14,33 @@ export default function App() {
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState("");
   const [lastSync,setLastSync] = useState("");
+  const [categories,setCategories] = useState<Category[]>([]);
+  const [missions,setMissions] = useState<Mission[]>([]);
+  const [categoryName,setCategoryName] = useState("");
+  const [missionTitle,setMissionTitle] = useState("");
+  const [missionDescription,setMissionDescription] = useState("");
+  const [missionCategory,setMissionCategory] = useState("");
+  const [animeSearch,setAnimeSearch] = useState("");
+  const [selectedAnime,setSelectedAnime] = useState<number[]>([]);
+  const [notice,setNotice] = useState("");
+  const [showCategoryForm,setShowCategoryForm] = useState(false);
+  const [showMissionForm,setShowMissionForm] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved) as { categories?: Category[]; missions?: Mission[] };
+        setCategories(parsed.categories ?? []);
+        setMissions(parsed.missions ?? []);
+      }
+    } catch { setNotice("No se pudieron recuperar los datos guardados en este navegador."); }
+  }, []);
+  useEffect(() => {
+    try { localStorage.setItem(storageKey, JSON.stringify({ categories, missions })); }
+    catch { setNotice("No se pudieron guardar los cambios en este navegador."); }
+  }, [categories,missions]);
+
   async function loadAnime() {
     setLoading(true); setError("");
     try {
@@ -36,8 +66,29 @@ export default function App() {
     return { total:entries.length, completed:states.filter(x=>x==="completed").length, watching:states.filter(x=>x==="watching").length, planned:states.filter(x=>x==="plan_to_watch").length };
   },[entries]);
   const titles:Record<Section,string> = {Dashboard:"Tu challenge, a tu manera.",Config:"Configuración",Challenges:"Tus misiones",Stats:"Estadísticas",Import:"Importar y sincronizar",Settings:"Preferencias"};
+  const filteredAnime = entries.filter(e => (e.node?.title ?? "").toLowerCase().includes(animeSearch.toLowerCase()) || String(e.node?.id ?? "").includes(animeSearch)).slice(0,30);
+  function addCategory() {
+    const name = categoryName.trim();
+    if (!name || categories.some(c=>c.name.toLowerCase()===name.toLowerCase())) return;
+    setCategories(old=>[...old,{id:crypto.randomUUID(),name}]); setCategoryName(""); setShowCategoryForm(false); setNotice("Categoría personalizada creada.");
+  }
+  function addMission() {
+    if (!missionTitle.trim() || !missionCategory) return;
+    const now = new Date().toISOString();
+    const mission: Mission = { id:crypto.randomUUID(), categoryId:missionCategory, title:missionTitle.trim(), description:missionDescription.trim(), requirements:[], assignedAnimeIds:selectedAnime, status:selectedAnime.length?"in_progress":"unassigned", order:missions.length, createdAt:now, updatedAt:now };
+    setMissions(old=>[...old,mission]); setMissionTitle(""); setMissionDescription(""); setSelectedAnime([]); setShowMissionForm(false); setNotice("Misión creada. La asignación de anime quedó bajo tu control.");
+  }
+  function assignAnime(missionId:string, animeId:number) {
+    const used = missions.find(m=>m.id!==missionId && m.assignedAnimeIds.includes(animeId));
+    if (used && !window.confirm("Este anime ya está asignado a «"+used.title+"». Querés reutilizarlo también en esta misión?")) return;
+    setMissions(old=>old.map(m=>m.id===missionId?{...m,assignedAnimeIds:m.assignedAnimeIds.includes(animeId)?m.assignedAnimeIds:[...m.assignedAnimeIds,animeId],status:"in_progress",updatedAt:new Date().toISOString()}:m));
+  }
+  function removeAnime(missionId:string, animeId:number) {
+    setMissions(old=>old.map(m=>m.id===missionId?{...m,assignedAnimeIds:m.assignedAnimeIds.filter(id=>id!==animeId),status:m.assignedAnimeIds.length===1?"unassigned":m.status,updatedAt:new Date().toISOString()}:m));
+  }
+  const animeById = (id:number) => entries.find(e=>e.node?.id===id)?.node;
   return <div className="shell">
-    <aside className="sidebar"><a className="brand" href="#home" onClick={e=>{e.preventDefault();setActive("Dashboard");}}><span className="brand-mark">P</span><span><b>AWC <i>2027</i></b><small>VONPECO EDITION</small></span></a><div className="side-label">ESPACIO DE TRABAJO</div><nav>{sections.map(s=><button key={s.name} className={active===s.name?"nav active":"nav"} onClick={()=>setActive(s.name)}><span>{s.icon}</span>{s.name}</button>)}</nav><div className="profile"><div className="avatar">V</div><div><b>VonPeco</b><small>MyAnimeList</small></div><span className="online"/></div><small className="version">AWC 2027 · PREVIEW 0.1</small></aside>
+    <aside className="sidebar"><a className="brand" href="#home" onClick={e=>{e.preventDefault();setActive("Dashboard");}}><span className="brand-mark">P</span><span><b>AWC <i>2027</i></b><small>VONPECO EDITION</small></span></a><div className="side-label">ESPACIO DE TRABAJO</div><nav>{sections.map(s=><button key={s.name} className={active===s.name?"nav active":"nav"} onClick={()=>setActive(s.name)}><span>{s.icon}</span>{s.name}</button>)}</nav><div className="profile"><div className="avatar">V</div><div><b>VonPeco</b><small>MyAnimeList</small></div><span className="online"/></div><small className="version">AWC 2027 · PREVIEW 0.2</small></aside>
     <main><header className="topbar"><span>AWC 2027 <i>/</i> {active}</span><div className="sync"><span className={error?"dot warn":loading?"dot loading":"dot"}/>{error?"Conexión pendiente":loading?"Conectando con MAL":"MAL conectado"}<button onClick={()=>void loadAnime()} aria-label="Actualizar">↻</button></div></header>
       <section className="heading"><div><small>ANIME WATCHING CHALLENGE · 2027</small><h1>{titles[active]}</h1><p>Un espacio personal para organizar y seguir tu recorrido anime.</p></div><span className="edition">● EDICIÓN 2027</span></section>
       {active==="Dashboard"?<>
@@ -45,8 +96,18 @@ export default function App() {
         <div className="section-title"><div><h2>Tu actividad en MAL</h2><p>Datos de tu lista personal</p></div><button onClick={()=>void loadAnime()}>Actualizar datos ↗</button></div>
         {error&&<div className="error"><b>No pudimos conectar con MyAnimeList.</b> {error} <button onClick={()=>void loadAnime()}>Reintentar</button></div>}
         <section className="stats">{[{label:"ANIME EN TU LISTA",value:stats.total,icon:"▤"},{label:"COMPLETADOS",value:stats.completed,icon:"✓"},{label:"EN PROGRESO",value:stats.watching,icon:"◷"},{label:"PLANIFICADOS",value:stats.planned,icon:"＋"}].map((x,i)=><article className="stat" key={x.label}><div><small>{x.label}</small><span className={"stat-icon c"+i}>{x.icon}</span></div><strong>{loading?"—":x.value}</strong><p>{["Entradas recibidas de MAL","Anime finalizados","Actualmente viendo","En tu PTW"][i]}</p></article>)}</section>
-        <section className="panels"><article className="panel"><div className="panel-head"><div><h2>Anime Challenge 2027</h2><p>Tu espacio de misiones</p></div><span className="tag">EN PREPARACIÓN</span></div><div className="empty"><span>✳</span><b>Las misiones todavía no están cargadas</b><p>Cuando estén disponibles las reglas oficiales, configuraremos las categorías y sus desafíos.</p><button className="primary" onClick={()=>setActive("Config")}>Ir a Configuración</button></div></article><article className="panel"><div className="panel-head"><div><h2>Conexión MAL</h2><p>Estado de la integración</p></div><span className={error?"tag offline":"tag online"}>{error?"PENDIENTE":loading?"CARGANDO":"ACTIVA"}</span></div><div className="detail"><span>Cuenta</span><b>VonPeco</b></div><div className="detail"><span>Fuente de datos</span><b>MyAnimeList API</b></div><div className="detail"><span>Última consulta</span><b>{lastSync||"—"}</b></div><button className="secondary" onClick={()=>void loadAnime()}>↻ Sincronizar ahora</button></article></section>
-      </>:<section className="panel module"><span className="module-icon">{sections.find(s=>s.name===active)?.icon}</span><small>MÓDULO AWC 2027</small><h2>{active}</h2><p>Esta sección ya tiene su lugar en la aplicación. La vamos a implementar por etapas, conservando tus decisiones y sin automatizar la asignación de anime.</p><span className="tag">EN CONSTRUCCIÓN</span></section>}
+        <section className="panels"><article className="panel"><div className="panel-head"><div><h2>Anime Challenge 2027</h2><p>Tu espacio de misiones</p></div><span className="tag">EN PREPARACIÓN</span></div><div className="empty"><span>✳</span><b>{missions.length?missions.length+" misiones creadas":"Las misiones empiezan cuando vos quieras"}</b><p>Las categorías oficiales se cargarán cuando estén disponibles. Mientras tanto podés crear categorías personales.</p><button className="primary" onClick={()=>setActive("Challenges")}>Abrir Challenges</button></div></article><article className="panel"><div className="panel-head"><div><h2>Conexión MAL</h2><p>Estado de la integración</p></div><span className={error?"tag offline":"tag online"}>{error?"PENDIENTE":loading?"CARGANDO":"ACTIVA"}</span></div><div className="detail"><span>Cuenta</span><b>VonPeco</b></div><div className="detail"><span>Fuente de datos</span><b>MyAnimeList API</b></div><div className="detail"><span>Última consulta</span><b>{lastSync||"—"}</b></div><button className="secondary" onClick={()=>void loadAnime()}>↻ Sincronizar ahora</button></article></section>
+      </>:active==="Challenges"?<section className="challenge-layout">
+        <div className="challenge-toolbar"><div><h2>Organizá tus misiones</h2><p>Las asignaciones son manuales y se guardan en este navegador.</p></div><div className="toolbar-actions"><button className="secondary" onClick={()=>setShowCategoryForm(v=>!v)}>＋ Categoría</button><button className="primary" onClick={()=>setShowMissionForm(v=>!v)} disabled={!categories.length}>＋ Nueva misión</button></div></div>
+        {notice&&<div className="notice">{notice}<button onClick={()=>setNotice("")}>×</button></div>}
+        {showCategoryForm&&<div className="form-panel"><h3>Nueva categoría personalizada</h3><div className="inline-form"><input value={categoryName} onChange={e=>setCategoryName(e.target.value)} placeholder="Nombre de la categoría" onKeyDown={e=>e.key==="Enter"&&addCategory()}/><button className="primary" onClick={addCategory}>Crear categoría</button></div><p>Las categorías oficiales no se modifican ni se inventan. Esta categoría será personal.</p></div>}
+        {showMissionForm&&<div className="form-panel"><h3>Crear misión</h3><label>Título</label><input value={missionTitle} onChange={e=>setMissionTitle(e.target.value)} placeholder="Ej. Ver un anime de..." /><label>Descripción</label><textarea value={missionDescription} onChange={e=>setMissionDescription(e.target.value)} placeholder="Requisitos o notas de la misión"/><label>Categoría</label><select value={missionCategory} onChange={e=>setMissionCategory(e.target.value)}><option value="">Elegí una categoría</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select><label>Asignar anime (opcional)</label><input value={animeSearch} onChange={e=>setAnimeSearch(e.target.value)} placeholder="Buscar en toda tu lista MAL por título o ID"/><div className="anime-picker">{loading?<p>Cargando tu lista MAL...</p>:filteredAnime.map(e=>e.node&&<button key={e.node.id} className={selectedAnime.includes(e.node.id)?"anime-option chosen":"anime-option"} onClick={()=>setSelectedAnime(old=>old.includes(e.node!.id)?old.filter(id=>id!==e.node!.id):[...old,e.node!.id])}><span>{e.node.title}</span><small>#{e.node.id} · {e.list_status?.status??"sin estado"}</small>{selectedAnime.includes(e.node.id)?" ✓":"＋"}</button>)}</div><div className="form-actions"><button className="secondary" onClick={()=>setShowMissionForm(false)}>Cancelar</button><button className="primary" onClick={addMission} disabled={!missionTitle.trim()||!missionCategory}>Guardar misión</button></div></div>}
+        {!categories.length&&!showCategoryForm&&<div className="empty-state"><span>▦</span><h3>Tu espacio de Challenges está listo</h3><p>Podés crear categorías personales y misiones propias. Las categorías oficiales y sus reglas se incorporarán cuando tengamos la información definitiva.</p><button className="primary" onClick={()=>setShowCategoryForm(true)}>Crear primera categoría</button></div>}
+        {categories.map(category=><div className="category-block" key={category.id}><div className="category-heading"><div><span className="category-dot"/><h3>{category.name}</h3><small>{missions.filter(m=>m.categoryId===category.id).length} misiones</small></div><button onClick={()=>{if(window.confirm("Eliminar esta categoría y sus misiones?")){setCategories(old=>old.filter(c=>c.id!==category.id));setMissions(old=>old.filter(m=>m.categoryId!==category.id));}}}>Eliminar categoría</button></div>
+          {missions.filter(m=>m.categoryId===category.id).map(mission=><article className="mission-card" key={mission.id}><div className="mission-top"><div><h4>{mission.title}</h4><p>{mission.description||"Sin descripción"}</p></div><span className="tag">{mission.assignedAnimeIds.length?"EN PROGRESO":"SIN ASIGNAR"}</span></div><div className="assigned-list">{mission.assignedAnimeIds.map(id=>{const anime=animeById(id);return <div className="assigned-anime" key={id}>{anime?.main_picture?.medium&&<img src={anime.main_picture.medium} alt=""/>}<span>{anime?.title??"Anime MAL #"+id}</span><button onClick={()=>removeAnime(mission.id,id)} aria-label="Quitar anime">×</button></div>})}</div><div className="mission-actions"><button onClick={()=>{const raw=window.prompt("Ingresá el MAL ID del anime que querés asignar");const id=Number(raw);if(Number.isInteger(id)&&id>0)assignAnime(mission.id,id);}}>＋ Asignar por MAL ID</button><button onClick={()=>{if(window.confirm("Eliminar esta misión?"))setMissions(old=>old.filter(m=>m.id!==mission.id));}}>Eliminar misión</button></div></article>)}
+        </div>)}
+        <div className="storage-note">Tus cambios se guardan localmente en este navegador. La sincronización en la nube y el respaldo entre dispositivos se implementarán en una etapa posterior.</div>
+      </section>:<section className="panel module"><span className="module-icon">{sections.find(s=>s.name===active)?.icon}</span><small>MÓDULO AWC 2027</small><h2>{active}</h2><p>Esta sección ya tiene su lugar en la aplicación. La vamos a implementar por etapas, conservando tus decisiones y sin automatizar la asignación de anime.</p><span className="tag">EN CONSTRUCCIÓN</span></section>}
       <footer className="page-footer"><span>AWC 2027 · Hecho para tu forma de ver anime.</span><span>{lastSync?"MAL · "+lastSync:"ESPERANDO DATOS"}</span></footer>
     </main>
   </div>;
