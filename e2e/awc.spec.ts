@@ -310,7 +310,7 @@ test("PWA keeps the cached workspace and MAL entries available offline", async (
   await context.setOffline(true);
   await page.goto("./");
   await expect(page.getByRole("heading", { name: "Tu challenge, a tu manera." })).toBeVisible();
-  await expect(page.getByText("MAL · SOLO LECTURA")).toBeVisible();
+  await expect(page.getByText("Conexión pendiente")).toBeVisible();
   await expect(page.getByText(/Sin conexión/)).toBeVisible();
   await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
   const offlineMission = page.locator(".mission-card").filter({ hasText: "Misión disponible offline" });
