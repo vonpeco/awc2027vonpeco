@@ -5,7 +5,7 @@ type Entry = { node?: { id: number; title: string; main_picture?: { medium?: str
 type Section = "Dashboard" | "Config" | "Challenges" | "Stats" | "Import" | "Settings";
 type Category = { id: string; name: string; kind: "official"|"custom"; order: number; description?: string };
 type RuleTemplate = { id:string; name:string; rule:ValidationRule; createdAt:string };
-type ActivityEntry = { id:string; type:"mission"|"category"|"assignment"|"validation"|"backup"|"official"|"template"; title:string; detail:string; at:string; missionId?:string; categoryId?:string; animeId?:number };
+type ActivityEntry = { id:string; type:"mission"|"category"|"assignment"|"validation"|"backup"|"official"|"template"; title:string; detail:string; at:string; kind?:string; missionId?:string; categoryId?:string; animeId?:number };
 const sections: {name:Section;icon:string}[] = [{name:"Dashboard",icon:"⌂"},{name:"Config",icon:"⚙"},{name:"Challenges",icon:"▦"},{name:"Stats",icon:"◷"},{name:"Import",icon:"⇧"},{name:"Settings",icon:"☷"}];
 const workerUrl = "https://mal-awc2027.madcapsoru.workers.dev";
 const storageKey = "awc2027-vonpeco-workspace-v1";
@@ -62,7 +62,7 @@ export default function App() {
   const [commentDraft,setCommentDraft] = useState("");
   const [storageReady,setStorageReady] = useState(false);
   const [activityLog,setActivityLog] = useState<ActivityEntry[]>([]);
-  function addActivity(type:ActivityEntry["type"],title:string,detail:string,extra:Partial<ActivityEntry>={}) { setActivityLog(old=>[{id:crypto.randomUUID(),type,title,detail,at:new Date().toISOString(),...extra},...old].slice(0,1000)); }
+  function addActivity(type:ActivityEntry["type"],title:string,detail:string,extra:Partial<ActivityEntry>={}) { setActivityLog(old=>[{id:crypto.randomUUID(),type,kind:type,title,detail,at:new Date().toISOString(),...extra},...old].slice(0,1000)); }
 
   useEffect(() => {
     try {
