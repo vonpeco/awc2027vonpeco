@@ -306,6 +306,7 @@ test("PWA keeps the cached workspace and MAL entries available offline", async (
   });
   expect(cachedShell).toBe(200);
 
+  await page.unroute(malOrigin + "/api/animelist**");
   await context.setOffline(true);
   await page.goto("./");
   await expect(page.getByRole("heading", { name: "Tu challenge, a tu manera." })).toBeVisible();
