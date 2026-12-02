@@ -30,7 +30,7 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [ ] Test manual validation, optional comments and mixed validation.
 - [x] Playwright: edit MAL start/finish dates, reload, confirm local overrides persist and no write request is sent to MAL.
 - [x] Playwright: edit one linked rule and confirm it detaches without changing the source rule.
-- [ ] Playwright: update a linked template and confirm the new rule propagates to every linked mission.
+- [x] Playwright: update a linked template and confirm the new rule propagates to every linked mission.
 - [ ] Copy a rule template, link a template, update a linked template and verify every linked mission receives the update.
 - [x] Unit-test linked-template drift detection when editing a linked rule, missing-template handling, copy isolation and key-order-independent comparisons.
 - [ ] Verify an individually edited linked rule is automatically detached and does not silently change other missions.
@@ -57,7 +57,7 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [ ] Create, edit, duplicate, favorite, delete, export and import quick commands in a real browser.
 - [ ] Test global commands and profile-specific commands across multiple profiles.
 - [ ] Test navigation, MAL sync, cloud sync, backups and copy-text commands.
-- [ ] Playwright: create a command profile, favorite a command, open mobile quick access at 320px and verify no horizontal overflow.
+- [x] Playwright: create a command profile, favorite a command, open mobile quick access at 320px and verify no horizontal overflow.
 - [ ] Test the floating favorites bar, quick menu and touch gestures on a real phone.
 - [ ] Check narrow layouts, keyboard navigation, focus visibility and screen-reader labels.
 
