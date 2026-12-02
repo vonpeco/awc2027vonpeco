@@ -258,3 +258,17 @@ test("editing one linked rule detaches it without changing the source rule", asy
   await expect(linked).toContainText("Título contiene Changed locally");
   await expect(linked.getByRole("button", { name: "Guardar plantilla" })).toBeVisible();
 });
+
+
+test("installed service worker serves the app shell after the network goes offline", async ({ page, context }) => {
+  await page.goto("./");
+  await expect(page.getByRole("heading", { name: "Tu challenge, a tu manera." })).toBeVisible();
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Tu challenge, a tu manera." })).toBeVisible();
+  await expect(page.getByText("MAL · SOLO LECTURA")).toBeVisible();
+  await context.setOffline(false);
+});
