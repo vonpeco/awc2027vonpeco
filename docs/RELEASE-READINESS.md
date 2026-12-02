@@ -5,7 +5,7 @@ This document tracks the release gate. The feature branch is not production.
 ## Implemented in the development branch
 
 - React + TypeScript application foundation and responsive dark UI.
-- Read-only MyAnimeList list sync through the existing Cloudflare Worker.
+- Read-only MyAnimeList list sync through the existing Cloudflare Worker. The proxy explicitly forwards GET only; POST, PUT, PATCH and DELETE are rejected before any request reaches MAL. Local date overrides never write back to MAL. See [the MAL read-only security policy](MAL-READ-ONLY-POLICY.md).
 - Local persistence for missions, categories, templates, cached MAL entries, activity history, date overrides and command profiles.
 - Manual anime assignment, duplicate-assignment confirmation, MAL ID lookup and assignment history.
 - Automatic, manual and mixed validations; mixed validations require both the automatic check and manual confirmation.
