@@ -4,6 +4,7 @@ import { createSyncCode, decryptWorkspace, deriveWorkspaceAuthKey, encryptWorksp
 import { decideCloudSync } from "./syncPolicy.js";
 import { evaluateAutomaticRule as evaluateAutomaticRuleCore, evaluateMixedRule as evaluateMixedRuleCore } from "./rules.js";
 import { createBackupPayload, restoreBackupPayload, validateBackup, validateStoredWorkspace } from "./backup.js";
+import { preserveRecoveryCopy, validateRecoveryPayload } from "./recovery.js";
 
 type Entry = { node?: { id: number; title: string; main_picture?: { medium?: string } }; list_status?: { status?: string; score?: number; num_episodes_watched?: number; start_date?: string | null; finish_date?: string | null; updated_at?: string }; };
 type Section = "Dashboard" | "Config" | "Challenges" | "Stats" | "Import" | "Settings";
@@ -113,6 +114,7 @@ export default function App() {
   const [commentDraft,setCommentDraft] = useState("");
   const [storageReady,setStorageReady] = useState(false);
   const [storageWritable,setStorageWritable] = useState(false);
+  const [recoveryRaw,setRecoveryRaw] = useState<string|null>(null);
   const [activityLog,setActivityLog] = useState<ActivityEntry[]>([]);
   const [dateOverrides,setDateOverrides] = useState<Record<string,DateOverride>>({});
   const [dateEditor,setDateEditor] = useState<{missionId:string;animeId:number}|null>(null);
@@ -125,7 +127,10 @@ export default function App() {
 
   useEffect(() => {
     let savedRaw:string|null=null;
+    let existingRecovery:string|null=null;
     try {
+      existingRecovery=localStorage.getItem(storageKey+".recovery");
+      if(existingRecovery!==null)setRecoveryRaw(existingRecovery);
       savedRaw=localStorage.getItem(storageKey);
       if(savedRaw){
         const parsed=JSON.parse(savedRaw) as { categories?: Category[]; missions?: Mission[]; externalEntries?: Entry[]; cachedEntries?: Entry[]; ruleTemplates?: RuleTemplate[]; activityLog?: ActivityEntry[]; dateOverrides?: Record<string,DateOverride>; profiles?:CommandProfile[]; activeProfileId?:string; commands?:QuickCommand[]; syncCode?:string; cloudVersion?:number; lastSyncedSnapshot?:string };
@@ -150,12 +155,9 @@ export default function App() {
       }
       setStorageWritable(true);
     } catch(e) {
-      if(savedRaw!==null){
-        try {
-          const recoveryKey=storageKey+".recovery";
-          if(!localStorage.getItem(recoveryKey))localStorage.setItem(recoveryKey,savedRaw);
-        } catch { /* The original storage key is left untouched. */ }
-      }
+      if(savedRaw!==null)preserveRecoveryCopy(localStorage,storageKey,savedRaw);
+      if(existingRecovery!==null)setRecoveryRaw(existingRecovery);
+      else if(savedRaw!==null)setRecoveryRaw(savedRaw);
       setStorageWritable(false);
       setNotice(savedRaw!==null
         ?"Los datos locales no superaron la validación. No se sobrescribieron; se conservó una copia de recuperación cuando fue posible."
@@ -542,6 +544,30 @@ export default function App() {
     document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
     addActivity("backup","Respaldo descargado","Se generó una copia JSON del espacio AWC."); setNotice("Respaldo descargado correctamente.");
   }
+  function exportRecoveryCopy() {
+    if(recoveryRaw===null){setNotice("No hay una copia de recuperación disponible para exportar.");return;}
+    const blob=new Blob([recoveryRaw],{type:"application/json"});
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement("a");
+    link.href=url;link.download="awc2027-vonpeco-recovery-"+new Date().toISOString().slice(0,10)+".json";
+    document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+    setNotice("Se descargó la copia de recuperación original. No se modificó el espacio guardado.");
+  }
+  function restoreRecoveryCopy() {
+    if(recoveryRaw===null){setNotice("No hay una copia de recuperación disponible.");return;}
+    const result=validateRecoveryPayload(recoveryRaw,{
+      isCategory,isMission,isEntry,isRuleTemplate,isActivityEntry,isDateOverride,
+      isCommandProfile,isQuickCommand,sections
+    });
+    if(!result.ok){setNotice("La copia de recuperación no se puede restaurar automáticamente: "+result.error+" Descargala para conservarla y revisarla.");return;}
+    if(!window.confirm("La copia de recuperación superó las validaciones. Esto reemplazará el espacio AWC actual de este navegador. La copia original .recovery se conservará sin cambios. Querés continuar?"))return;
+    const restored=restoreBackupPayload(createBackupPayload(result.workspace,{username:"VonPeco"}) as any);
+    setCategories(restored.categories as Category[]);setMissions(restored.missions as Mission[]);setExternalEntries(restored.externalEntries as Entry[]);setEntries(restored.cachedEntries as Entry[]);setRuleTemplates(restored.ruleTemplates as RuleTemplate[]);setActivityLog(restored.activityLog as ActivityEntry[]);setDateOverrides(restored.dateOverrides as Record<string,DateOverride>);
+    if(restored.profiles)setProfiles(restored.profiles as CommandProfile[]);if(restored.activeProfileId)setActiveProfileId(restored.activeProfileId);if(restored.commands)setCommands(restored.commands as QuickCommand[]);
+    setStorageWritable(true);
+    setNotice("Se restauró la copia validada. La copia de emergencia original sigue conservada.");
+    addActivity("backup","Copia de emergencia restaurada","Se recuperó el espacio desde la copia local.");
+  }
   async function importBackup(file:File) {
     try {
       const parsed=JSON.parse(await file.text());
@@ -596,6 +622,7 @@ export default function App() {
         <section className="panels"><article className="panel"><div className="panel-head"><div><h2>Anime Challenge 2027</h2><p>Tu espacio de misiones</p></div><span className="tag">EN PREPARACIÓN</span></div><div className="empty"><span>✳</span><b>{missions.length?missions.length+" misiones creadas":"Las misiones empiezan cuando vos quieras"}</b><p>Las categorías oficiales se cargarán cuando estén disponibles. Mientras tanto podés crear categorías personales.</p><button className="primary" onClick={()=>setActive("Challenges")}>Abrir Challenges</button></div></article><article className="panel"><div className="panel-head"><div><h2>Conexión MAL</h2><p>Estado de la integración</p></div><span className={error?"tag offline":"tag online"}>{error?"PENDIENTE":loading?"CARGANDO":"ACTIVA"}</span></div><div className="detail"><span>Cuenta</span><b>VonPeco</b></div><div className="detail"><span>Fuente de datos</span><b>MyAnimeList API</b></div><div className="detail"><span>Última consulta</span><b>{lastSync||"—"}</b></div><button className="secondary" onClick={()=>void loadAnime()}>↻ Sincronizar ahora</button></article></section>
       </>:active==="Import"?<section className="challenge-layout">
         <div className="panel import-panel"><div className="panel-head"><div><h2>Respaldo de tu espacio AWC</h2><p>Guardá una copia de tus categorías, misiones, requisitos y asignaciones.</p></div><span className="tag online">DISPONIBLE</span></div><div className="import-actions"><button className="primary" onClick={exportBackup} disabled={!storageWritable}>↓ Descargar respaldo</button><label className="secondary import-file">↑ Importar respaldo<input type="file" accept="application/json,.json" onChange={e=>{const file=e.target.files?.[0];if(file)void importBackup(file);e.currentTarget.value="";}}/></label></div><p className="storage-note">El respaldo es un archivo JSON que podés conservar y volver a importar en otro navegador o dispositivo. No modifica tu lista de MyAnimeList.</p></div>
+        {!storageWritable&&<div className="panel import-panel"><div className="panel-head"><div><h2>Recuperación de emergencia</h2><p>La copia original se conserva aparte. Primero podés descargarla sin alterar nada.</p></div><span className="tag offline">{recoveryRaw===null?"SIN COPIA":"COPIA DISPONIBLE"}</span></div>{recoveryRaw!==null?<><div className="detail"><span>Tamaño de la copia</span><b>{new Blob([recoveryRaw]).size.toLocaleString("es-AR")} bytes</b></div><div className="import-actions"><button className="secondary" onClick={exportRecoveryCopy}>↓ Descargar copia original</button><button className="primary" onClick={restoreRecoveryCopy}>Validar y restaurar copia</button></div><p className="storage-note">La restauración solo se habilita si todos los datos superan las validaciones. Se pide confirmación antes de reemplazar el espacio actual. La copia .recovery no se elimina ni se modifica.</p></>:<p className="storage-note">No se encontró una copia local de emergencia. Si tenés un respaldo JSON anterior, podés importarlo desde el panel de arriba.</p>}</div>}
         <div className="panel import-panel"><div className="panel-head"><div><h2>Sincronización con MyAnimeList</h2><p>Los datos de tu lista se consultan desde tu cuenta.</p></div><span className={error?"tag offline":"tag online"}>{error?"PENDIENTE":"CONECTADA"}</span></div><div className="detail"><span>Usuario</span><b>VonPeco</b></div><div className="detail"><span>Anime cargados</span><b>{stats.total}</b></div><div className="detail"><span>Última sincronización</span><b>{lastSync||"Todavía no sincronizado"}</b></div><button className="secondary" onClick={()=>void loadAnime()} disabled={loading}>{loading?"Sincronizando...":"↻ Sincronizar lista MAL"}</button></div>
       </section>:active==="Stats"?<section className="challenge-layout">
         <div className="stats">{[{label:"ANIME EN TU LISTA",value:stats.total,icon:"▤"},{label:"ANIME ASIGNADOS",value:challengeStats.assignedUnique,icon:"✓"},{label:"MISIONES COMPLETAS",value:challengeStats.missionComplete,icon:"◷"},{label:"MISIONES EN CURSO",value:challengeStats.missionInProgress,icon:"＋"}].map((x,i)=><article className="stat" key={x.label}><div><small>{x.label}</small><span className={"stat-icon c"+i}>{x.icon}</span></div><strong>{x.value}</strong><p>{["Entradas recibidas de MAL","Sin contar reutilizaciones","Todos los requisitos cumplidos","Con anime asignado"][i]}</p></article>)}</div>

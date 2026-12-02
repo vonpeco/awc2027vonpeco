@@ -25,7 +25,11 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [ ] Export a backup, clear the workspace, restore the backup and compare categories, missions, assignments, history, dates, templates, profiles and commands.
 - [ ] Attempt to import malformed and incomplete backups, including duplicate IDs, missing category/template/profile references and invalid date keys; confirm existing data is not replaced.
 - [ ] Confirm a rejected backup leaves the current workspace unchanged and a valid backup restores all supported fields.
-- [ ] Simulate malformed local storage; confirm the original value is preserved, a recovery copy is retained when possible and autosave stays paused until a valid backup is restored.
+- [x] Simulate malformed local storage; the original value is preserved, a first-write-only `.recovery` copy is retained when possible and autosave stays paused.
+- [x] Export the raw recovery copy without parsing or normalizing it; verify export does not write to either storage key.
+- [x] Validate recovery data before restore; malformed JSON and invalid workspaces are rejected.
+- [x] Restore only after explicit confirmation; retain the original `.recovery` copy unchanged.
+- [ ] Verify the recovery flow in a real browser with quota/security exceptions.
 - [ ] Import an official challenge pack and verify custom content is preserved.
 - [ ] Filter mission activity by date, type and mission.
 - [ ] Verify dashboard and statistics totals against the actual workspace.
