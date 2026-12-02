@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Mission, ValidationRule, ValidationResult, RuleCondition, RuleGroup, RuleOperator } from "./types";
 import { createSyncCode, decryptWorkspace, deriveWorkspaceAuthKey, encryptWorkspace, hashWorkspaceSnapshot, parseSyncCode, signWorkspaceUpdate, type CloudWorkspaceRecord } from "./cloudSync.js";
 import { evaluateAutomaticRule as evaluateAutomaticRuleCore, evaluateMixedRule as evaluateMixedRuleCore } from "./rules.js";
+import { validateBackup } from "./backup.js";
 
 type Entry = { node?: { id: number; title: string; main_picture?: { medium?: string } }; list_status?: { status?: string; score?: number; num_episodes_watched?: number; start_date?: string | null; finish_date?: string | null; updated_at?: string }; };
 type Section = "Dashboard" | "Config" | "Challenges" | "Stats" | "Import" | "Settings";
@@ -514,23 +515,11 @@ export default function App() {
   async function importBackup(file:File) {
     try {
       const parsed=JSON.parse(await file.text());
-      if(parsed?.format!=="awc2027-backup"||parsed?.version!==1||!Array.isArray(parsed.categories)||!Array.isArray(parsed.missions)||!Array.isArray(parsed.externalEntries)) throw new Error("El archivo no tiene el formato de respaldo AWC 2027.");
-      if(!parsed.categories.every(isCategory)||!parsed.missions.every(isMission)||!parsed.externalEntries.every(isEntry)) throw new Error("El respaldo contiene categorías, misiones o anime con datos incompletos.");
-      if(parsed.cachedEntries!==undefined&&(!Array.isArray(parsed.cachedEntries)||!parsed.cachedEntries.every(isEntry))) throw new Error("La copia de la lista MAL está incompleta o dañada.");
-      if(parsed.ruleTemplates!==undefined&&(!Array.isArray(parsed.ruleTemplates)||!parsed.ruleTemplates.every(isRuleTemplate))) throw new Error("El respaldo contiene plantillas de reglas inválidas.");
-      if(parsed.activityLog!==undefined&&(!Array.isArray(parsed.activityLog)||!parsed.activityLog.every(isActivityEntry))) throw new Error("El historial de actividad del respaldo está incompleto o dañado.");
-      if(parsed.dateOverrides!==undefined&&(!isRecord(parsed.dateOverrides)||Object.values(parsed.dateOverrides).some((item:any)=>!isDateOverride(item)))) throw new Error("Las fechas editadas del respaldo están incompletas o dañadas.");
-      if(parsed.profiles!==undefined&&(!Array.isArray(parsed.profiles)||!parsed.profiles.every(isCommandProfile))) throw new Error("Los perfiles de comandos del respaldo son inválidos.");
-      if(parsed.commands!==undefined&&(!Array.isArray(parsed.commands)||!parsed.commands.every(isQuickCommand))) throw new Error("Los comandos del respaldo son inválidos.");
-      if(parsed.commands!==undefined&&parsed.commands.some((c:any)=>c.scope==="profile"&&(!Array.isArray(parsed.profiles)||!parsed.profiles.some((p:any)=>p.id===c.profileId))||c.action==="navigate"&&!sections.some(section=>section.name===c.target))) throw new Error("El respaldo contiene comandos con perfiles o destinos inexistentes.");
-      const categoryIds=new Set(parsed.categories.map((item:any)=>item.id));
-      const missionIds=new Set(parsed.missions.map((item:any)=>item.id));
-      if(categoryIds.size!==parsed.categories.length||missionIds.size!==parsed.missions.length||parsed.missions.some((mission:any)=>!categoryIds.has(mission.categoryId)||new Set(mission.requirements.map((rule:any)=>rule.id)).size!==mission.requirements.length))throw new Error("El respaldo contiene IDs duplicados o misiones sin una categoría válida.");
-      if(parsed.ruleTemplates!==undefined&&new Set(parsed.ruleTemplates.map((item:any)=>item.id)).size!==parsed.ruleTemplates.length)throw new Error("El respaldo contiene plantillas duplicadas.");
-      const templateIds=new Set((parsed.ruleTemplates??[]).map((item:any)=>item.id));if(parsed.missions.some((mission:any)=>mission.requirements.some((rule:any)=>rule.templateId&&!templateIds.has(rule.templateId))))throw new Error("El respaldo contiene reglas vinculadas a plantillas inexistentes.");
-      if(parsed.profiles!==undefined&&new Set(parsed.profiles.map((item:any)=>item.id)).size!==parsed.profiles.length)throw new Error("El respaldo contiene perfiles duplicados.");
-      if(parsed.commands!==undefined&&new Set(parsed.commands.map((item:any)=>item.id)).size!==parsed.commands.length)throw new Error("El respaldo contiene comandos duplicados.");
-
+      const validation=validateBackup(parsed,{
+        isCategory,isMission,isEntry,isRuleTemplate,isActivityEntry,isDateOverride,
+        isCommandProfile,isQuickCommand,sections
+      });
+      if(!validation.ok) throw new Error(validation.error);
       if(!window.confirm("Importar este respaldo reemplazará las categorías y misiones guardadas en este navegador. Querés continuar?")) return;
       setCategories(parsed.categories.map((category:any,index:number)=>({...category,kind:category.kind==="official"?"official":"custom",order:typeof category.order==="number"?category.order:index})));setMissions(parsed.missions);setExternalEntries(parsed.externalEntries);setEntries(Array.isArray(parsed.cachedEntries)?parsed.cachedEntries:[]);setRuleTemplates(Array.isArray(parsed.ruleTemplates)?parsed.ruleTemplates:[]);setActivityLog(Array.isArray(parsed.activityLog)?parsed.activityLog:[]);setDateOverrides(isRecord(parsed.dateOverrides)?parsed.dateOverrides as Record<string,DateOverride>:{});
       if(Array.isArray(parsed.profiles)&&parsed.profiles.length)setProfiles(parsed.profiles);if(typeof parsed.activeProfileId==="string")setActiveProfileId(parsed.activeProfileId);if(Array.isArray(parsed.commands))setCommands(parsed.commands.map((command:any)=>command.id==="cmd-sync"&&command.name==="Sincronizar MAL"?{...command,name:"Actualizar MAL (solo lectura)"}:command));
