@@ -304,7 +304,7 @@ export default function App() {
     const code=parseSyncCode(syncCode);if(!code||cloudSyncInFlight.current)return;
     cloudSyncInFlight.current=true;setCloudBusy(true);
     try {
-      if(choice==="remote"){const restored=await decryptWorkspace(cloudConflict.record,code.secret);applyWorkspacePayload(restored);setCloudVersion(cloudConflict.version);setLastSyncedSnapshot(JSON.stringify(restored));setCloudConflict(null);setCloudStatus("Se restauró la versión de la nube.");}
+      if(choice==="remote"){const restored=await decryptWorkspace(cloudConflict.record,code.secret);applyWorkspacePayload(restored);setCloudVersion(cloudConflict.version);setLastSyncedSnapshot(await hashWorkspaceSnapshot(JSON.stringify(restored)));setCloudConflict(null);setCloudStatus("Se restauró la versión de la nube.");}
       else {await uploadCloud(cloudConflict.version,code);}
     } catch(error) {setCloudStatus(error instanceof Error?error.message:"No se pudo resolver el conflicto.");}
     finally {cloudSyncInFlight.current=false;setCloudBusy(false);}
