@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Mission, ValidationRule, ValidationResult, RuleCondition, RuleGroup, RuleOperator } from "./types";
 import { createSyncCode, decryptWorkspace, deriveWorkspaceAuthKey, encryptWorkspace, hashWorkspaceSnapshot, parseSyncCode, signWorkspaceUpdate, type CloudWorkspaceRecord } from "./cloudSync.js";
 import { evaluateAutomaticRule as evaluateAutomaticRuleCore, evaluateMixedRule as evaluateMixedRuleCore } from "./rules.js";
-import { validateBackup } from "./backup.js";
+import { validateBackup, validateStoredWorkspace } from "./backup.js";
 
 type Entry = { node?: { id: number; title: string; main_picture?: { medium?: string } }; list_status?: { status?: string; score?: number; num_episodes_watched?: number; start_date?: string | null; finish_date?: string | null; updated_at?: string }; };
 type Section = "Dashboard" | "Config" | "Challenges" | "Stats" | "Import" | "Settings";
@@ -111,6 +111,7 @@ export default function App() {
   const [commentEditor,setCommentEditor] = useState<{missionId:string;ruleId:string}|null>(null);
   const [commentDraft,setCommentDraft] = useState("");
   const [storageReady,setStorageReady] = useState(false);
+  const [storageWritable,setStorageWritable] = useState(false);
   const [activityLog,setActivityLog] = useState<ActivityEntry[]>([]);
   const [dateOverrides,setDateOverrides] = useState<Record<string,DateOverride>>({});
   const [dateEditor,setDateEditor] = useState<{missionId:string;animeId:number}|null>(null);
@@ -122,30 +123,54 @@ export default function App() {
   function addActivity(type:ActivityEntry["type"],title:string,detail:string,extra:Partial<ActivityEntry>={}) { setActivityLog(old=>[{id:crypto.randomUUID(),type,kind:type,title,detail,at:new Date().toISOString(),...extra},...old].slice(0,1000)); }
 
   useEffect(() => {
+    let savedRaw:string|null=null;
     try {
-      const saved = localStorage.getItem(storageKey);
-      if (saved) {
-        const parsed = JSON.parse(saved) as { categories?: Category[]; missions?: Mission[]; externalEntries?: Entry[]; cachedEntries?: Entry[]; ruleTemplates?: RuleTemplate[]; activityLog?: ActivityEntry[]; dateOverrides?: Record<string,DateOverride>; profiles?:CommandProfile[]; activeProfileId?:string; commands?:QuickCommand[]; syncCode?:string; cloudVersion?:number; lastSyncedSnapshot?:string };
+      savedRaw=localStorage.getItem(storageKey);
+      if(savedRaw){
+        const parsed=JSON.parse(savedRaw) as { categories?: Category[]; missions?: Mission[]; externalEntries?: Entry[]; cachedEntries?: Entry[]; ruleTemplates?: RuleTemplate[]; activityLog?: ActivityEntry[]; dateOverrides?: Record<string,DateOverride>; profiles?:CommandProfile[]; activeProfileId?:string; commands?:QuickCommand[]; syncCode?:string; cloudVersion?:number; lastSyncedSnapshot?:string };
+        const validation=validateStoredWorkspace(parsed,{
+          isCategory,isMission,isEntry,isRuleTemplate,isActivityEntry,isDateOverride,
+          isCommandProfile,isQuickCommand,sections
+        });
+        if(!validation.ok)throw new Error(validation.error);
         setCategories((parsed.categories ?? []).map((category:any,index:number)=>({...category,kind:category.kind==="official"?"official":"custom",order:typeof category.order==="number"?category.order:index})));
         setMissions(parsed.missions ?? []);
         setExternalEntries(parsed.externalEntries ?? []);
         setEntries(parsed.cachedEntries ?? []);
         setRuleTemplates(parsed.ruleTemplates ?? []);
-        setActivityLog(Array.isArray(parsed.activityLog)?parsed.activityLog:[]);setDateOverrides(isRecord(parsed.dateOverrides)?parsed.dateOverrides as Record<string,DateOverride>:{});
+        setActivityLog(Array.isArray(parsed.activityLog)?parsed.activityLog:[]);
+        setDateOverrides(isRecord(parsed.dateOverrides)?parsed.dateOverrides as Record<string,DateOverride>:{});
         if(Array.isArray(parsed.profiles)&&parsed.profiles.length)setProfiles(parsed.profiles);
         if(typeof parsed.activeProfileId==="string")setActiveProfileId(parsed.activeProfileId);
         if(Array.isArray(parsed.commands))setCommands(parsed.commands.map((command:any)=>command.id==="cmd-sync"&&command.name==="Sincronizar MAL"?{...command,name:"Actualizar MAL (solo lectura)"}:command));
         if(typeof parsed.syncCode==="string"){setSyncCode(parsed.syncCode);setSyncCodeDraft(parsed.syncCode);}
-        if(typeof parsed.cloudVersion==="number")setCloudVersion(parsed.cloudVersion);if(typeof parsed.lastSyncedSnapshot==="string")setLastSyncedSnapshot(parsed.lastSyncedSnapshot);
+        if(typeof parsed.cloudVersion==="number")setCloudVersion(parsed.cloudVersion);
+        if(typeof parsed.lastSyncedSnapshot==="string")setLastSyncedSnapshot(parsed.lastSyncedSnapshot);
       }
-    } catch { setNotice("No se pudieron recuperar los datos guardados en este navegador."); }
-    finally { setStorageReady(true); }
+      setStorageWritable(true);
+    } catch(e) {
+      if(savedRaw!==null){
+        try {
+          const recoveryKey=storageKey+".recovery";
+          if(!localStorage.getItem(recoveryKey))localStorage.setItem(recoveryKey,savedRaw);
+        } catch { /* The original storage key is left untouched. */ }
+      }
+      setStorageWritable(false);
+      setNotice(savedRaw!==null
+        ?"Los datos locales no superaron la validación. No se sobrescribieron; se conservó una copia de recuperación cuando fue posible."
+        :"No se pudo acceder al almacenamiento local. Para proteger tus datos, el guardado automático quedó pausado.");
+    } finally {
+      setStorageReady(true);
+    }
   }, []);
   useEffect(() => {
-    if (!storageReady) return;
-    try { localStorage.setItem(storageKey, JSON.stringify({ categories, missions, externalEntries, cachedEntries: entries, ruleTemplates, activityLog, dateOverrides, profiles, activeProfileId, commands, syncCode, cloudVersion, lastSyncedSnapshot })); }
-    catch { setNotice("No se pudieron guardar los cambios en este navegador."); }
-  }, [categories,missions,externalEntries,entries,ruleTemplates,activityLog,dateOverrides,profiles,activeProfileId,commands,syncCode,cloudVersion,lastSyncedSnapshot,storageReady]);
+    if(!storageReady||!storageWritable)return;
+    try {
+      localStorage.setItem(storageKey,JSON.stringify({categories,missions,externalEntries,cachedEntries:entries,ruleTemplates,activityLog,dateOverrides,profiles,activeProfileId,commands,syncCode,cloudVersion,lastSyncedSnapshot}));
+    } catch {
+      setNotice("No se pudieron guardar los cambios en este navegador.");
+    }
+  },[categories,missions,externalEntries,entries,ruleTemplates,activityLog,dateOverrides,profiles,activeProfileId,commands,syncCode,cloudVersion,lastSyncedSnapshot,storageReady,storageWritable]);
 
   async function loadAnime() {
     setLoading(true); setError("");
