@@ -66,6 +66,7 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [x] Unit-test service-worker network-first refresh, offline cache fallback, app-path scoping, API exclusion and app-owned cache cleanup.
 - [ ] Install the PWA and open it offline after a successful first visit.
 - [x] Playwright: verify the production-built service worker serves the cached app shell after network loss.
+- [ ] Playwright: verify local missions and cached MAL entries remain usable offline.
 - [ ] Confirm local missions and cached MAL entries remain accessible offline.
 - [ ] Configure D1 binding AWC_DB and apply the SQL migration.
 - [ ] Create a sync code on device A and sync the workspace.
