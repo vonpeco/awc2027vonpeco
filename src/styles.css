@@ -31,3 +31,10 @@
 .comment-editor>div{display:flex;justify-content:flex-end;gap:7px}
 .comment-editor .secondary{width:auto;margin:0}
 @media(max-width:600px){.comment-editor{margin-left:0}}
+
+
+.mal-id-editor{display:grid;gap:8px;margin:10px 0;padding:12px;background:#100f16;border:1px solid #403458;border-radius:9px}
+.mal-id-editor label{font-size:11px;color:#d6c8f4}
+.mal-id-editor>div{display:flex;gap:7px;flex-wrap:wrap}
+.mal-id-editor input{flex:1;min-width:110px;background:#171520;border:1px solid #393345;border-radius:7px;padding:9px 10px;color:#f3f0fa;font:11px "DM Sans"}
+.mal-id-editor small{font-size:10px;color:var(--muted)}
