@@ -109,8 +109,12 @@ export default function App() {
   }
   function addMission() {
     if (!missionTitle.trim() || !missionCategory) return;
+    const usedByAnime=selectedAnime.map(animeId=>({animeId,missions:missions.filter(m=>m.assignedAnimeIds.includes(animeId))})).filter(x=>x.missions.length>0);
+    if(usedByAnime.length&&!window.confirm("Algunos anime ya están asignados a otras misiones. Querés reutilizarlos también acá?\n"+usedByAnime.map(x=>"MAL #"+x.animeId+": "+x.missions.map(m=>m.title).join(", ")).join("\n"))) return;
     const now = new Date().toISOString();
-    const mission: Mission = { id:crypto.randomUUID(), categoryId:missionCategory, title:missionTitle.trim(), description:missionDescription.trim(), requirements:[], assignedAnimeIds:selectedAnime, status:selectedAnime.length?"in_progress":"unassigned", order:missions.length, createdAt:now, updatedAt:now };
+    const missionId=crypto.randomUUID();
+    const history=selectedAnime.map(animeId=>({animeId,action:"assigned" as const,at:now,relatedMissionIds:missions.filter(m=>m.assignedAnimeIds.includes(animeId)).map(m=>m.id)}));
+    const mission: Mission = { id:missionId, categoryId:missionCategory, title:missionTitle.trim(), description:missionDescription.trim(), requirements:[], assignedAnimeIds:selectedAnime, assignmentHistory:history, status:selectedAnime.length?"in_progress":"unassigned", order:missions.length, createdAt:now, updatedAt:now };
     setMissions(old=>[...old,mission]); setMissionTitle(""); setMissionDescription(""); setSelectedAnime([]); setShowMissionForm(false); setNotice("Misión creada. La asignación de anime quedó bajo tu control.");
   }
   function assignAnime(missionId:string, animeId:number) {
