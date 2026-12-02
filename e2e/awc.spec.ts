@@ -29,7 +29,7 @@ test("dashboard and navigation load without enabling MAL writes", async ({ page 
   await expect(page.getByRole("heading", { name: "Tu challenge, a tu manera." })).toBeVisible();
   await expect(page.getByText("MAL · SOLO LECTURA")).toBeVisible();
   await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
-  await expect(page.getByRole("heading", { name: "Tus misiones" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tus misiones", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Import" }).click();
   await expect(page.getByRole("heading", { name: "Respaldo de tu espacio AWC" })).toBeVisible();
   expect(malMutations).toEqual([]);
@@ -47,7 +47,7 @@ test("local workspace survives reload and exports a valid backup", async ({ page
   await page.getByPlaceholder("Ej. Ver un anime de...").fill("Misión de prueba E2E");
   await page.getByPlaceholder("Requisitos o notas de la misión").fill("Persistencia local");
   await page.locator(".form-panel select").selectOption({ label: "QA personal" });
-  await page.getByRole("button", { name: "Crear misión", exact: true }).click();
+  await page.getByRole("button", { name: "Guardar misión", exact: true }).click();
 
   await expect(page.getByText("Misión de prueba E2E")).toBeVisible();
   await page.reload();
