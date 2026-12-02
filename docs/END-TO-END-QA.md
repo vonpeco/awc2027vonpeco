@@ -20,7 +20,7 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [ ] Test missing MAL data remains pending rather than incorrectly failing.
 - [ ] Test manual validation, optional comments and mixed validation.
 - [ ] Edit MAL start/finish dates and confirm date-based rules are recalculated.
-- [ ] Copy a rule template, link a template, update a linked template, unlink it and delete the template.
+- [ ] Copy a rule template, link a template, update a linked template and verify every linked mission receives the update.\n- [x] Unit-test linked-template drift detection when editing a linked rule, missing-template handling and copy isolation.\n- [ ] Verify an individually edited linked rule is automatically detached and does not silently change other missions.
 
 ## Data portability and statistics
 - [ ] Export a backup, clear the workspace, restore the backup and compare categories, missions, assignments, history, dates, templates, profiles and commands.
@@ -48,7 +48,7 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [ ] Check narrow layouts, keyboard navigation, focus visibility and screen-reader labels.
 
 ## Offline and encrypted multi-device sync
-- [ ] Install the PWA and open it offline after a successful first visit.
+- [x] Unit-test service-worker network-first refresh, offline cache fallback, app-path scoping, API exclusion and app-owned cache cleanup.\n- [ ] Install the PWA and open it offline after a successful first visit.
 - [ ] Confirm local missions and cached MAL entries remain accessible offline.
 - [ ] Configure D1 binding AWC_DB and apply the SQL migration.
 - [ ] Create a sync code on device A and sync the workspace.
