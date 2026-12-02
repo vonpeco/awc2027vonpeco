@@ -28,7 +28,7 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [ ] Test manual validation, optional comments and mixed validation.
 - [ ] Edit MAL start/finish dates and confirm date-based rules are recalculated.
 - [ ] Copy a rule template, link a template, update a linked template and verify every linked mission receives the update.
-- [x] Unit-test linked-template drift detection when editing a linked rule, missing-template handling and copy isolation.
+- [x] Unit-test linked-template drift detection when editing a linked rule, missing-template handling, copy isolation and key-order-independent comparisons.
 - [ ] Verify an individually edited linked rule is automatically detached and does not silently change other missions.
 
 ## Data portability and statistics
