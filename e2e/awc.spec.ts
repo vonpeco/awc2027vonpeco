@@ -245,7 +245,7 @@ test("editing one linked rule detaches it without changing the source rule", asy
 
   const linked = page.locator(".mission-card").filter({ hasText: "Misión plantilla vinculada" });
   await linked.getByRole("button", { name: "＋ Regla automática" }).click();
-  await linked.locator(".rule-editor select").selectOption({ label: "Plantilla de prueba · automática" });
+  await linked.locator(".rule-editor select").first().selectOption({ label: "Plantilla de prueba · automática" });
   await linked.getByRole("button", { name: "Vincular plantilla seleccionada" }).click();
   await linked.getByRole("button", { name: "Guardar requisito" }).click();
   await expect(linked.getByRole("button", { name: "Actualizar plantilla vinculada" })).toBeVisible();
@@ -265,9 +265,14 @@ test("installed service worker serves the app shell after the network goes offli
   await expect(page.getByRole("heading", { name: "Tu challenge, a tu manera." })).toBeVisible();
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  const cachedShell = await page.evaluate(async () => {
+    const response = await caches.match(new URL("/awc2027vonpeco/", location.origin).href);
+    return response ? response.status : null;
+  });
+  expect(cachedShell).toBe(200);
 
   await context.setOffline(true);
-  await page.reload();
+  await page.goto("./");
   await expect(page.getByRole("heading", { name: "Tu challenge, a tu manera." })).toBeVisible();
   await expect(page.getByText("MAL · SOLO LECTURA")).toBeVisible();
   await context.setOffline(false);
