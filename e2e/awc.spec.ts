@@ -260,13 +260,44 @@ test("editing one linked rule detaches it without changing the source rule", asy
 });
 
 
-test("installed service worker serves the app shell after the network goes offline", async ({ page, context }) => {
+test("PWA keeps the cached workspace and MAL entries available offline", async ({ page, context }) => {
+  const malMutations = [];
+  page.on("request", request => {
+    if (request.url().startsWith(malOrigin + "/api/") &&
+        ["POST", "PUT", "PATCH", "DELETE"].includes(request.method())) {
+      malMutations.push(request.method());
+    }
+  });
+  await page.unroute(malOrigin + "/api/animelist**");
+  await page.route(malOrigin + "/api/animelist**", route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({
+      data: [{
+        node: { id: 5114, title: "Fullmetal Alchemist: Brotherhood", main_picture: { medium: "" } },
+        list_status: { status: "completed", start_date: "2009-04-05", finish_date: "2010-07-04" }
+      }],
+      paging: {}
+    })
+  }));
+
   await page.goto("./");
   await expect(page.getByRole("heading", { name: "Tu challenge, a tu manera." })).toBeVisible();
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
-  // The first navigation happens before the worker controls the page. Reload once
-  // online so the worker can cache the built JS/CSS assets before testing offline.
+
+  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await page.getByRole("button", { name: /Categoría/ }).click();
+  await page.getByPlaceholder("Nombre de la categoría").fill("Offline QA");
+  await page.getByRole("button", { name: "Crear categoría" }).click();
+  await page.getByRole("button", { name: "Nueva misión" }).click();
+  await page.getByPlaceholder("Ej. Ver un anime de...").fill("Misión disponible offline");
+  await page.getByPlaceholder("Requisitos o notas de la misión").fill("Workspace local y caché MAL");
+  await page.locator(".form-panel select").selectOption({ label: "Offline QA" });
+  await page.locator(".anime-option").filter({ hasText: "Fullmetal Alchemist: Brotherhood" }).click();
+  await page.getByRole("button", { name: "Guardar misión", exact: true }).click();
+
+  // Warm the production assets under service-worker control before going offline.
   await page.reload();
   await expect(page.getByRole("heading", { name: "Tu challenge, a tu manera." })).toBeVisible();
   const cachedShell = await page.evaluate(async () => {
@@ -279,6 +310,11 @@ test("installed service worker serves the app shell after the network goes offli
   await page.goto("./");
   await expect(page.getByRole("heading", { name: "Tu challenge, a tu manera." })).toBeVisible();
   await expect(page.getByText("MAL · SOLO LECTURA")).toBeVisible();
+  await expect(page.getByText(/Sin conexión/)).toBeVisible();
+  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  const offlineMission = page.locator(".mission-card").filter({ hasText: "Misión disponible offline" });
+  await expect(offlineMission).toContainText("Fullmetal Alchemist: Brotherhood");
+  expect(malMutations).toEqual([]);
   await context.setOffline(false);
 });
 
