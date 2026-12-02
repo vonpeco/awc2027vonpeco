@@ -11,10 +11,25 @@ test("PWA manifest points to the GitHub Pages app scope and icon",async()=>{
   await readFile(new URL("../public/icon.svg",import.meta.url),"utf8");
 });
 
-test("offline service worker caches the application shell",async()=>{
+test("service worker scopes caching to the app and excludes API requests",async()=>{
   const worker=await readFile(new URL("../public/sw.js",import.meta.url),"utf8");
-  assert.match(worker,/awc2027-shell-v1/);
-  assert.match(worker,/caches\.open\(CACHE_NAME\)/);
-  assert.match(worker,/request\.mode === "navigate"/);
-  assert.match(worker,/url\.pathname\.includes\("\/api\/"\)/);
+  assert.match(worker,/const BASE = "\/awc2027vonpeco\//);
+  assert.match(worker,/url\.pathname\.startsWith\(BASE\)/);
+  assert.match(worker,/url\.pathname\.startsWith\(BASE \+ "\/api\/"\)/);
+  assert.match(worker,/if \(request\.method !== "GET"\) return/);
+});
+
+test("service worker refreshes cached assets from network before offline fallback",async()=>{
+  const worker=await readFile(new URL("../public/sw.js",import.meta.url),"utf8");
+  assert.match(worker,/const CACHE_NAME = "awc2027-shell-v2"/);
+  assert.match(worker,/const response = await fetch\(request\)/);
+  assert.match(worker,/await cache\.put\(cacheKey, response\.clone\(\)\)/);
+  assert.match(worker,/return \(await caches\.match\(request\)\)/);
+  assert.match(worker,/event\.respondWith\(networkFirst\(request\)\)/);
+});
+
+test("service worker only deletes older caches owned by this app",async()=>{
+  const worker=await readFile(new URL("../public/sw.js",import.meta.url),"utf8");
+  assert.match(worker,/key\.startsWith\(CACHE_PREFIX\) && key !== CACHE_NAME/);
+  assert.doesNotMatch(worker,/keys\.filter\(key => key !== CACHE_NAME\)/);
 });
