@@ -25,7 +25,7 @@ test("dashboard and navigation load without enabling MAL writes", async ({ page 
     }
   });
 
-  await page.goto("/");
+  await page.goto("./");
   await expect(page.getByRole("heading", { name: "Tu challenge, a tu manera." })).toBeVisible();
   await expect(page.getByText("MAL · SOLO LECTURA")).toBeVisible();
   await page.getByRole("button", { name: "Challenges" }).click();
@@ -36,7 +36,7 @@ test("dashboard and navigation load without enabling MAL writes", async ({ page 
 });
 
 test("local workspace survives reload and exports a valid backup", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await page.getByRole("button", { name: "Challenges" }).click();
 
   await page.getByRole("button", { name: /Categoría/ }).click();
@@ -46,7 +46,7 @@ test("local workspace survives reload and exports a valid backup", async ({ page
   await page.getByRole("button", { name: "Nueva misión" }).click();
   await page.getByPlaceholder("Ej. Ver un anime de...").fill("Misión de prueba E2E");
   await page.getByPlaceholder("Requisitos o notas de la misión").fill("Persistencia local");
-  await page.getByLabel("Categoría", { exact: true }).selectOption({ label: "QA personal" });
+  await page.locator(".form-panel select").selectOption({ label: "QA personal" });
   await page.getByRole("button", { name: "Crear misión", exact: true }).click();
 
   await expect(page.getByText("Misión de prueba E2E")).toBeVisible();
@@ -67,7 +67,7 @@ test("local workspace survives reload and exports a valid backup", async ({ page
 
 test("corrupt local data is preserved and shown as an emergency recovery copy", async ({ page }) => {
   await page.addInitScript(({ key }) => localStorage.setItem(key, "{not valid json"), { key: workspaceKey });
-  await page.goto("/");
+  await page.goto("./");
   await page.getByRole("button", { name: "Import" }).click();
 
   await expect(page.getByRole("heading", { name: "Recuperación de emergencia" })).toBeVisible();
