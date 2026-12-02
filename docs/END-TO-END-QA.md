@@ -23,7 +23,8 @@ Run this checklist against a staging/preview deployment before merging or publis
 
 ## Data portability and statistics
 - [ ] Export a backup, clear the workspace, restore the backup and compare categories, missions, assignments, history, dates, templates, profiles and commands.
-- [ ] Attempt to import malformed and incomplete backups; confirm existing data is not replaced.
+- [ ] Attempt to import malformed and incomplete backups, including duplicate IDs, missing category/template/profile references and invalid date keys; confirm existing data is not replaced.
+- [ ] Confirm a rejected backup leaves the current workspace unchanged and a valid backup restores all supported fields.
 - [ ] Import an official challenge pack and verify custom content is preserved.
 - [ ] Filter mission activity by date, type and mission.
 - [ ] Verify dashboard and statistics totals against the actual workspace.
