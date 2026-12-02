@@ -28,6 +28,8 @@ export interface ChallengeCategory {
 export interface Mission {
   id: string;
   categoryId: string;
+  isOfficial?: boolean;
+  officialSnapshot?: { categoryId: string; title: string; description: string; requirements: ValidationRule[] };
   title: string;
   description: string;
   requirements: ValidationRule[];
