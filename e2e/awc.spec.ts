@@ -133,6 +133,7 @@ test("custom command bundles export and import without altering MAL", async ({ p
       mimeType: "application/json",
       buffer: Buffer.from(JSON.stringify(bundle))
     });
+  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
   await expect(page.getByText("Perfiles y comandos importados.")).toBeVisible();
   expect(malMutations).toEqual([]);
 });
