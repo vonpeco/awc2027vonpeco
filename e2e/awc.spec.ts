@@ -6,7 +6,7 @@ import { encryptWorkspace } from "../src/cloudSync.js";
 globalThis.crypto ??= webcrypto;
 
 const workspaceKey = "awc2027-vonpeco-workspace-v1";
-const malOrigin = "https://mal-awc2027.madcapsoru.workers.dev";
+const malOrigin = "https://mal-awc2027-staging.madcapsoru.workers.dev";
 const cloudOrigin = "https://awc2027-sync-staging.madcapsoru.workers.dev";
 
 async function mockMal(page) {
@@ -302,11 +302,11 @@ test("PWA keeps the cached workspace and MAL entries available offline", async (
   await page.locator(".anime-option").filter({ hasText: "Fullmetal Alchemist: Brotherhood" }).click();
   await page.getByRole("button", { name: "Guardar misión", exact: true }).click();
 
-  // Warm the production assets under service-worker control before going offline.
+  // Warm the app assets under service-worker control before going offline.
   await page.reload();
   await expect(page.getByRole("heading", { name: "Tu challenge, a tu manera." })).toBeVisible();
   const cachedShell = await page.evaluate(async () => {
-    const response = await caches.match(new URL("/awc2027vonpeco/", location.origin).href);
+    const response = await caches.match(new URL("./", location.href).href);
     return response ? response.status : null;
   });
   expect(cachedShell).toBe(200);
