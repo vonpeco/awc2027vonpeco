@@ -30,6 +30,10 @@ npm run build
 
 Las pruebas cubren el Worker de sincronización, el cifrado, el motor de reglas y la configuración PWA.
 
+## Vista de demostración
+
+La configuración de la preview aislada está documentada en [Preview environment](docs/PREVIEW-ENVIRONMENT.md). Usa datos ficticios y almacenamiento separado; no modifica MAL ni el Worker productivo.
+
 ## Integraciones
 
 - El frontend consulta el Worker existente en `https://mal-awc2027.madcapsoru.workers.dev`.
