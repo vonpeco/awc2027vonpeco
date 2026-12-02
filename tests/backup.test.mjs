@@ -113,3 +113,16 @@ test("backup builder does not share mutable references with live workspace", asy
   backup.categories[0].name="Changed in backup";
   assert.equal(JSON.stringify(workspace),before);
 });
+
+test("restores older valid backups with omitted optional collections", async () => {
+  const {restoreBackupPayload}=await import("../src/backup.js");
+  const legacy={format:"awc2027-backup",version:1,categories:[{id:"c1",name:"Category"}],missions:[{id:"m1",categoryId:"c1",requirements:[{id:"r1"}]}],externalEntries:[]};
+  assert.equal(validateBackup(legacy,checks).ok,true);
+  const restored=restoreBackupPayload(legacy);
+  assert.deepEqual(restored.cachedEntries,[]);
+  assert.deepEqual(restored.ruleTemplates,[]);
+  assert.deepEqual(restored.activityLog,[]);
+  assert.deepEqual(restored.dateOverrides,{});
+  assert.equal(restored.profiles,undefined);
+  assert.equal(restored.commands,undefined);
+});
