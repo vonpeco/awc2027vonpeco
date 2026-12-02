@@ -8,6 +8,7 @@ import { preserveRecoveryCopy, validateRecoveryPayload, getRecoverySyncMetadata 
 import { calculateChallengeStats } from "./stats.js";
 import { validateCommandBundle } from "./commands.js";
 import { validateOfficialPack } from "./officialPack.js";
+import { createRuleTemplateSnapshot, hasLinkedTemplateDrift } from "./templates.js";
 
 type Entry = { node?: { id: number; title: string; main_picture?: { medium?: string } }; list_status?: { status?: string; score?: number; num_episodes_watched?: number; start_date?: string | null; finish_date?: string | null; updated_at?: string }; };
 type Section = "Dashboard" | "Config" | "Challenges" | "Stats" | "Import" | "Settings";
@@ -449,11 +450,16 @@ export default function App() {
       const name=validLeaves.map(condition=>(condition.field==="title"?"Título":condition.field==="malId"?"MAL ID":condition.field==="malStatus"?"Estado MAL":condition.field==="malScore"?"Puntaje MAL":condition.field==="episodesWatched"?"Episodios vistos":condition.field==="startDate"?"Fecha de inicio":"Fecha de finalización")+" "+({equals:"es",not_equals:"no es",contains:"contiene",greater_than:"es mayor que",less_than:"es menor que",after:"es posterior a",before:"es anterior a",is_present:"tiene un valor"} as Record<string,string>)[condition.operator]+" "+String(condition.value??"")).join(" · ");
       rule={id:previous?.id??crypto.randomUUID(),name:ruleEditor.mode==="mixed"?(ruleNameDraft.trim()||name):name,mode:ruleEditor.mode==="mixed"?"mixed":"automatic",condition:validLeaves[0],logic,manualConfirmationRequired:ruleEditor.mode==="mixed",allowComment:true,templateId:templateLinkTouched?ruleTemplateLinkId??undefined:previous?.templateId};
     }
+    let detachedLinkedTemplate=false;
+    if(previous?.templateId&&!templateLinkTouched){
+      const linkedTemplate=ruleTemplates.find(item=>item.id===previous.templateId);
+      if(hasLinkedTemplateDrift(rule,linkedTemplate)){rule={...rule,templateId:undefined};detachedLinkedTemplate=true;}
+    }
     const previousResult=previous?mission.validationResults?.find(v=>v.ruleId===rule.id):undefined;
     const result=rule.mode==="automatic"?evaluateAutomaticRule(rule,mission.assignedAnimeIds):rule.mode==="mixed"?evaluateMixedRule(rule,mission.assignedAnimeIds,previousResult?{...previousResult,manualConfirmed:false}:undefined):previous?{ruleId:rule.id,status:"pending" as const,manualConfirmed:false,message:"El requisito fue editado y necesita una nueva confirmación manual."}:{ruleId:rule.id,status:"pending" as const,message:"Requiere confirmación manual"};
     setMissions(old=>old.map(m=>m.id===mission.id?{...m,requirements:previous?m.requirements.map(r=>r.id===rule.id?rule:r):[...m.requirements,rule],validationResults:[...(m.validationResults??[]).filter(v=>v.ruleId!==rule.id),result],updatedAt:new Date().toISOString()}:m));
     addActivity("validation",previous?"Requisito editado":"Requisito creado",rule.name,{missionId:mission.id});
-    setRuleEditor(null);setEditingRuleId(null);setRuleNameDraft("");setTemplateChoiceId("");setRuleTemplateLinkId(null);setTemplateLinkTouched(false);setRuleLogicDraft({id:crypto.randomUUID(),combinator:"AND",conditions:[{id:crypto.randomUUID(),field:"title",operator:"contains",value:""}]});setNotice(previous?"Requisito actualizado.":"Requisito agregado.");
+    setRuleEditor(null);setEditingRuleId(null);setRuleNameDraft("");setTemplateChoiceId("");setRuleTemplateLinkId(null);setTemplateLinkTouched(false);setRuleLogicDraft({id:crypto.randomUUID(),combinator:"AND",conditions:[{id:crypto.randomUUID(),field:"title",operator:"contains",value:""}]});setNotice(detachedLinkedTemplate?"Requisito actualizado y desvinculado de su plantilla para no alterar otras misiones.":previous?"Requisito actualizado.":"Requisito agregado.");
   }
   function openCommentEditor(missionId:string,ruleId:string) {
     const current=missions.find(m=>m.id===missionId)?.validationResults?.find(v=>v.ruleId===ruleId)?.comment??"";
@@ -487,7 +493,7 @@ export default function App() {
       const template=ruleTemplates.find(item=>item.id===rule.templateId);
       const name=window.prompt("Actualizar plantilla y todas las misiones vinculadas",template?.name??rule.name);
       if(!name?.trim())return;
-      const templateRule:ValidationRule=JSON.parse(JSON.stringify(rule));delete templateRule.templateId;templateRule.id=crypto.randomUUID();
+      const templateRule:ValidationRule=createRuleTemplateSnapshot(rule);templateRule.id=crypto.randomUUID();
       setRuleTemplates(old=>old.map(item=>item.id===rule.templateId?{...item,name:name.trim(),rule:templateRule}:item));
       setMissions(old=>old.map(m=>{
         const linked=m.requirements.filter(item=>item.templateId===rule.templateId);
@@ -509,7 +515,7 @@ export default function App() {
     }
     const name=window.prompt("Nombre para esta plantilla",rule.name);
     if(!name?.trim()) return;
-    const copy:ValidationRule=JSON.parse(JSON.stringify(rule));delete copy.templateId;
+    const copy:ValidationRule=createRuleTemplateSnapshot(rule);
     setRuleTemplates(old=>[...old,{id:crypto.randomUUID(),name:name.trim(),rule:copy,createdAt:new Date().toISOString()}]);
     addActivity("template","Plantilla guardada",name.trim());
     setNotice("Plantilla guardada en tu biblioteca global.");
