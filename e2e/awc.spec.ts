@@ -326,3 +326,28 @@ test("updating a linked template propagates the new rule to every linked mission
   await expect(second).toContainText("Título contiene Actualizada");
   await expect(source).toContainText("Título contiene Original");
 });
+
+
+test("command profiles, favorites and mobile quick access work at narrow width", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("./");
+  await page.locator("button.nav").filter({ hasText: "Settings" }).click();
+
+  const profiles = page.locator(".panel").filter({ hasText: "Perfiles de comandos" });
+  await profiles.getByPlaceholder("Nombre de un nuevo perfil").fill("Perfil QA móvil");
+  await profiles.getByRole("button", { name: /Crear perfil/ }).click();
+  await profiles.locator("select").first().selectOption({ label: "Perfil QA móvil" });
+
+  const commandPanel = page.locator(".panel").filter({ hasText: "Comandos personalizados" });
+  await commandPanel.getByRole("button", { name: "＋ Nuevo comando" }).click();
+  await commandPanel.getByPlaceholder("Ej. Abrir misiones").fill("Acceso QA móvil");
+  await commandPanel.getByRole("button", { name: "Guardar comando" }).click();
+
+  const command = commandPanel.locator(".command-row").filter({ hasText: "Acceso QA móvil" });
+  await command.getByRole("button", { name: "☆" }).click();
+  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await page.getByRole("button", { name: "Abrir acceso rápido" }).click();
+  await expect(page.locator(".quick-menu")).toContainText("Acceso QA móvil");
+  const widths = await page.evaluate(() => ({ viewport: innerWidth, document: document.documentElement.scrollWidth }));
+  expect(widths.document).toBeLessThanOrEqual(widths.viewport);
+});
