@@ -34,10 +34,8 @@ function validateWorkspaceRelations(data, checks) {
 
   for (const key of ["externalEntries", "cachedEntries"]) {
     const entries = data[key] ?? [];
-    if (!unique(entries, "node.id")) {
-      const ids = entries.map(entry => entry.node.id);
-      if (new Set(ids).size !== ids.length) return "La colección " + key + " contiene anime duplicados.";
-    }
+    const ids = entries.map(entry => entry.node.id);
+    if (new Set(ids).size !== ids.length) return "La colección " + key + " contiene anime duplicados.";
   }
   if (!unique(templates) || missions.some(mission =>
       mission.requirements.some(rule => rule.templateId && !templates.some(template => template.id === rule.templateId)))) {

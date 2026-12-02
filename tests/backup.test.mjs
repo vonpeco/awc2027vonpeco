@@ -153,3 +153,8 @@ test("rejects an active command profile that is not present",()=>{
   const data=stored();data.activeProfileId="missing";
   assert.equal(validateStoredWorkspace(data,checks).ok,false);
 });
+
+test("accepts distinct MAL entries in the same cache collection",()=>{
+  const data=stored();data.cachedEntries=[{node:{id:5114,title:"A"}},{node:{id:1,title:"B"}}];
+  assert.equal(validateStoredWorkspace(data,checks).ok,true);
+});
