@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Mission, ValidationRule, ValidationResult, RuleCondition, RuleGroup, RuleOperator } from "./types";
-import { createSyncCode, decryptWorkspace, deriveWorkspaceAuthKey, encryptWorkspace, hashWorkspaceSnapshot, parseSyncCode, signWorkspaceUpdate, type CloudWorkspaceRecord } from "./cloudSync";
+import { createSyncCode, decryptWorkspace, deriveWorkspaceAuthKey, encryptWorkspace, hashWorkspaceSnapshot, parseSyncCode, signWorkspaceUpdate, type CloudWorkspaceRecord } from "./cloudSync.js";
 
 type Entry = { node?: { id: number; title: string; main_picture?: { medium?: string } }; list_status?: { status?: string; score?: number; num_episodes_watched?: number; start_date?: string | null; finish_date?: string | null; updated_at?: string }; };
 type Section = "Dashboard" | "Config" | "Challenges" | "Stats" | "Import" | "Settings";
