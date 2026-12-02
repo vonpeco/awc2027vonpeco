@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Mission, ValidationRule, ValidationResult, RuleCondition, RuleGroup, RuleOperator } from "./types";
 import { createSyncCode, decryptWorkspace, deriveWorkspaceAuthKey, encryptWorkspace, hashWorkspaceSnapshot, parseSyncCode, signWorkspaceUpdate, type CloudWorkspaceRecord } from "./cloudSync";
 
@@ -67,6 +67,7 @@ export default function App() {
   const [lastSyncedSnapshot,setLastSyncedSnapshot] = useState("");
   const [cloudStatus,setCloudStatus] = useState("Todavía no configurada.");
   const [cloudBusy,setCloudBusy] = useState(false);
+  const cloudSyncInFlight=useRef(false);
   const [cloudConflict,setCloudConflict] = useState<CloudConflict|null>(null);
   const [touchStartX,setTouchStartX] = useState<number|null>(null);
   const [entries,setEntries] = useState<Entry[]>([]);
@@ -285,7 +286,7 @@ export default function App() {
   async function syncCloud() {
     const code=parseSyncCode(syncCode);
     if(!code){setCloudStatus("Ingresá o generá un código de sincronización.");return;}
-    setCloudBusy(true);setCloudStatus("Conectando con el espacio cifrado...");
+    if(cloudSyncInFlight.current)return;cloudSyncInFlight.current=true;setCloudBusy(true);setCloudStatus("Conectando con el espacio cifrado...");
     try {
       const response=await fetch(workerUrl+"/api/workspace?id="+encodeURIComponent(code.id));
       const remote=await response.json();
@@ -296,17 +297,17 @@ export default function App() {
       if(cloudVersion===0&&localEmpty&&remote.record){const restored=await decryptWorkspace(remote.record,code.secret);applyWorkspacePayload(restored);setCloudVersion(remote.version);setLastSyncedSnapshot(await hashWorkspaceSnapshot(JSON.stringify(restored)));setCloudStatus("Espacio restaurado desde la nube · versión "+remote.version);return;}
       if(remote.record){setCloudConflict({version:remote.version,record:remote.record});setCloudStatus("Conflicto detectado. Elegí qué versión conservar.");}
     } catch(error) {setCloudStatus(error instanceof Error?error.message:"No se pudo sincronizar el espacio.");}
-    finally {setCloudBusy(false);}
+    finally {cloudSyncInFlight.current=false;setCloudBusy(false);}
   }
   async function resolveCloudConflict(choice:"remote"|"local") {
     if(!cloudConflict)return;
-    const code=parseSyncCode(syncCode);if(!code)return;
-    setCloudBusy(true);
+    const code=parseSyncCode(syncCode);if(!code||cloudSyncInFlight.current)return;
+    cloudSyncInFlight.current=true;setCloudBusy(true);
     try {
       if(choice==="remote"){const restored=await decryptWorkspace(cloudConflict.record,code.secret);applyWorkspacePayload(restored);setCloudVersion(cloudConflict.version);setLastSyncedSnapshot(JSON.stringify(restored));setCloudConflict(null);setCloudStatus("Se restauró la versión de la nube.");}
       else {await uploadCloud(cloudConflict.version,code);}
     } catch(error) {setCloudStatus(error instanceof Error?error.message:"No se pudo resolver el conflicto.");}
-    finally {setCloudBusy(false);}
+    finally {cloudSyncInFlight.current=false;setCloudBusy(false);}
   }
   function executeCommand(command:QuickCommand) {
     setQuickMenuOpen(false);
