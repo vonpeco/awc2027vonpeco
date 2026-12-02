@@ -265,6 +265,10 @@ test("installed service worker serves the app shell after the network goes offli
   await expect(page.getByRole("heading", { name: "Tu challenge, a tu manera." })).toBeVisible();
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  // The first navigation happens before the worker controls the page. Reload once
+  // online so the worker can cache the built JS/CSS assets before testing offline.
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Tu challenge, a tu manera." })).toBeVisible();
   const cachedShell = await page.evaluate(async () => {
     const response = await caches.match(new URL("/awc2027vonpeco/", location.origin).href);
     return response ? response.status : null;
