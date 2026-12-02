@@ -250,7 +250,7 @@ test("editing one linked rule detaches it without changing the source rule", asy
   await linked.getByRole("button", { name: "Guardar requisito" }).click();
   await expect(linked.getByRole("button", { name: "Actualizar plantilla vinculada" })).toBeVisible();
 
-  await linked.getByRole("button", { name: "Editar" }).click();
+  await linked.getByRole("button", { name: "Editar", exact: true }).click();
   await linked.locator(".rule-condition-row input").fill("Changed locally");
   await linked.getByRole("button", { name: "Guardar requisito" }).click();
   await expect(page.getByText(/desvinculado de su plantilla/)).toBeVisible();
