@@ -25,4 +25,4 @@ jobs:
       - name: Validate D1 migration SQL
         run: python -c "import sqlite3, pathlib; sqlite3.connect(':memory:').executescript(pathlib.Path('migrations/0001_create_awc_workspaces.sql').read_text())"
       - name: Test encrypted workspace Worker API
-        run: node --test tests/*.test.mjs
+        run: npm test
