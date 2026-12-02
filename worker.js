@@ -1,11 +1,12 @@
 const ALLOWED_ORIGIN = "https://vonpeco.github.io";
 const MAL_API = "https://api.myanimelist.net/v2";
+const WORKSPACE_PREFIX = "awc2027:workspace:";
 
 function cors(origin) {
   const allowed = origin === ALLOWED_ORIGIN ? origin : ALLOWED_ORIGIN;
   return {
     "Access-Control-Allow-Origin": allowed,
-    "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, PUT, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin"
@@ -17,14 +18,60 @@ function json(data, status, origin) {
     headers: { "Content-Type": "application/json; charset=utf-8", ...cors(origin) }
   });
 }
+
+async function workspaceRoute(request, env, incoming, origin) {
+  if (!env.AWC_WORKSPACES) return json({ error: "Falta configurar el binding AWC_WORKSPACES en Cloudflare Worker." }, 503, origin);
+  const id = incoming.searchParams.get("id") || "";
+  if (!/^[a-f0-9]{32}$/.test(id)) return json({ error: "Identificador de sincronización inválido." }, 400, origin);
+  const key = WORKSPACE_PREFIX + id;
+  const stored = await env.AWC_WORKSPACES.get(key);
+  const current = stored ? JSON.parse(stored) : null;
+
+  if (request.method === "GET") {
+    return json({ version: current?.version ?? 0, record: current }, 200, origin);
+  }
+  if (request.method !== "PUT") return json({ error: "Method not allowed" }, 405, origin);
+
+  let body;
+  try { body = await request.json(); }
+  catch { return json({ error: "El cuerpo de sincronización no es JSON válido." }, 400, origin); }
+
+  if (!Number.isInteger(body?.baseVersion) || body.baseVersion < 0 ||
+      typeof body?.iv !== "string" || body.iv.length > 128 ||
+      typeof body?.ciphertext !== "string" || body.ciphertext.length > 7000000 ||
+      typeof body?.updatedAt !== "string") {
+    return json({ error: "El paquete de sincronización está incompleto o supera el tamaño permitido." }, 400, origin);
+  }
+
+  const currentVersion = current?.version ?? 0;
+  if (body.baseVersion !== currentVersion) {
+    return json({ conflict: true, version: currentVersion, record: current }, 409, origin);
+  }
+
+  const record = {
+    version: currentVersion + 1,
+    updatedAt: body.updatedAt,
+    iv: body.iv,
+    ciphertext: body.ciphertext
+  };
+  await env.AWC_WORKSPACES.put(key, JSON.stringify(record), { expirationTtl: 31536000 });
+  return json({ version: record.version, updatedAt: record.updatedAt }, 200, origin);
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
+    const incoming = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
+
+    if (incoming.pathname === "/api/workspace") {
+      try { return await workspaceRoute(request, env, incoming, origin); }
+      catch { return json({ error: "No se pudo acceder al espacio cifrado." }, 500, origin); }
+    }
+
     if (request.method !== "GET") return json({ error: "Method not allowed" }, 405, origin);
     if (!env.MAL_CLIENT_ID) return json({ error: "Falta configurar MAL_CLIENT_ID en Cloudflare Worker Secrets." }, 500, origin);
 
-    const incoming = new URL(request.url);
     let endpoint;
     if (incoming.pathname === "/api/animelist") {
       const user = incoming.searchParams.get("user");
@@ -58,7 +105,7 @@ export default {
         status: upstream.status,
         headers: { "Content-Type": upstream.headers.get("Content-Type") || "application/json", ...cors(origin) }
       });
-    } catch (error) {
+    } catch {
       return json({ error: "No se pudo conectar con MyAnimeList." }, 502, origin);
     }
   }
