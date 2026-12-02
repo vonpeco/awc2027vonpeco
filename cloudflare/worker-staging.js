@@ -1,8 +1,11 @@
-const ALLOWED_ORIGIN = "https://vonpeco.github.io";
+const ALLOWED_ORIGINS = new Set([
+  "https://vonpeco.github.io",
+  "https://awc2027vonpeco-preview-madcapsoru-5271.vercel.app"
+]);
 
 function cors(origin) {
   return {
-    ...(origin === ALLOWED_ORIGIN ? { "Access-Control-Allow-Origin": ALLOWED_ORIGIN } : {}),
+    ...(ALLOWED_ORIGINS.has(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
     "Access-Control-Allow-Methods": "GET, PUT, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Max-Age": "86400",
