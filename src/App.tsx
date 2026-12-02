@@ -525,7 +525,7 @@ export default function App() {
     if(!template||!ruleEditor) return;
     const rule=template.rule;
     setTemplateChoiceId(templateId);setRuleTemplateLinkId(linked?templateId:null);setTemplateLinkTouched(true);
-    setEditingRuleId(null);setRuleNameDraft(rule.name);
+    setRuleNameDraft(rule.name);
     setRuleLogicDraft(JSON.parse(JSON.stringify(rule.logic??{id:crypto.randomUUID(),combinator:"AND",conditions:rule.condition?[rule.condition]:[]})));
     setRuleEditor({missionId:ruleEditor.missionId,mode:rule.mode==="manual"?"manual":rule.mode==="mixed"?"mixed":"automatic"});
   }
