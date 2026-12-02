@@ -35,3 +35,5 @@ export function restoreBackupPayload(data: {
   dateOverrides: Record<string, unknown>; profiles?: unknown[];
   activeProfileId?: string; commands?: unknown[];
 };
+
+export function isValidDateOnly(value:unknown):boolean;

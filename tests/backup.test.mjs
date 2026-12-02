@@ -158,3 +158,11 @@ test("accepts distinct MAL entries in the same cache collection",()=>{
   const data=stored();data.cachedEntries=[{node:{id:5114,title:"A"}},{node:{id:1,title:"B"}}];
   assert.equal(validateStoredWorkspace(data,checks).ok,true);
 });
+
+test("validates real ISO calendar dates, including leap days",async()=>{
+  const {isValidDateOnly}=await import("../src/backup.js");
+  for(const value of ["2024-02-29","2025-12-31"])assert.equal(isValidDateOnly(value),true);
+  for(const value of ["2025-02-29","2025-02-30","2025-13-01","01-02-2025","not-a-date"])assert.equal(isValidDateOnly(value),false);
+  assert.equal(isValidDateOnly(null),true);
+  assert.equal(isValidDateOnly(undefined),true);
+});
