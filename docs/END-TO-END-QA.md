@@ -32,6 +32,8 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [x] Restore only after explicit confirmation; retain the original `.recovery` copy unchanged.
 - [ ] Verify the recovery flow in a real browser with quota/security exceptions.
 - [x] Unit-test official pack schema, category/mission references, rule fields, duplicate IDs and collisions with personal content.
+- [x] Unit-test workspace integrity: duplicate/invalid anime assignments, dangling validation results, missing categories, duplicate MAL cache entries, invalid calendar dates and active-profile references.
+- [x] Unit-test strict ISO calendar date validation, including leap days and impossible dates.
 - [ ] Import an official challenge pack and verify custom content is preserved.
 - [ ] Filter mission activity by date, type and mission.
 - [x] Unit-test unique vs total assignments, completed/in-progress/unassigned missions, requirement status totals, needs-review handling and activity filters.
