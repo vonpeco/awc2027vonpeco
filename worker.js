@@ -65,13 +65,16 @@ async function workspaceRoute(request, env, incoming, origin) {
   if (!Number.isInteger(body?.baseVersion) || body.baseVersion < 0 ||
       typeof body?.iv !== "string" || body.iv.length > 128 ||
       typeof body?.ciphertext !== "string" || body.ciphertext.length > 1800000 ||
-      typeof body?.updatedAt !== "string" || (body.baseVersion === 0 ? !/^[a-f0-9]{64}$/.test(body.authKey || "") : !/^[a-f0-9]{64}$/.test(body.auth || ""))) {
+      typeof body?.updatedAt !== "string" ||
+      (body.authKey !== undefined && !/^[a-f0-9]{64}$/.test(body.authKey)) ||
+      (body.auth !== undefined && !/^[a-f0-9]{64}$/.test(body.auth))) {
     return json({ error: "El paquete de sincronización está incompleto o supera el tamaño permitido." }, 400, origin);
   }
 
   const current = await selectCurrent();
   if (!current) {
     if (body.baseVersion !== 0) return json({ conflict: true, version: 0, record: null }, 409, origin);
+    if (!body.authKey) return json({ error: "Falta la prueba inicial de la clave de sincronización." }, 403, origin);
     const inserted = await env.AWC_DB.prepare(
       "INSERT INTO awc_workspaces (id, version, updated_at, iv, ciphertext, auth_key) VALUES (?, 1, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING RETURNING version"
     ).bind(id, body.updatedAt, body.iv, body.ciphertext, body.authKey).first();
@@ -82,6 +85,8 @@ async function workspaceRoute(request, env, incoming, origin) {
     return json({ version: inserted.version, updatedAt: body.updatedAt }, 200, origin);
   }
 
+  if (body.baseVersion !== current.version) return json({ conflict: true, version: current.version, record: toRecord(current) }, 409, origin);
+  if (!body.auth) return json({ error: "Falta la firma de autorización." }, 403, origin);
   const expectedAuth = await signUpdate(current.auth_key, body.baseVersion, body.updatedAt, body.iv, body.ciphertext);
   if (!safeEqual(body.auth, expectedAuth)) return json({ error: "La clave de sincronización no es válida." }, 403, origin);
 
