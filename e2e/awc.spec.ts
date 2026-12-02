@@ -7,6 +7,7 @@ globalThis.crypto ??= webcrypto;
 
 const workspaceKey = "awc2027-vonpeco-workspace-v1";
 const malOrigin = "https://mal-awc2027.madcapsoru.workers.dev";
+const cloudOrigin = "https://awc2027-sync-staging.madcapsoru.workers.dev";
 
 async function mockMal(page) {
   await page.route(malOrigin + "/api/animelist**", route => route.fulfill({
@@ -972,12 +973,11 @@ test("cloud sync UI uploads only encrypted workspace data", async ({ page }) => 
   let uploadBody = null;
   page.on("request", request => {
     if (request.url().startsWith(malOrigin + "/api/") &&
-        !request.url().includes("/api/workspace") &&
         ["POST", "PUT", "PATCH", "DELETE"].includes(request.method())) {
       malMutations.push(request.method());
     }
   });
-  await page.route(malOrigin + "/api/workspace**", route => {
+  await page.route(cloudOrigin + "/api/workspace**", route => {
     if (route.request().method() === "GET") {
       return route.fulfill({
         status: 200,
@@ -1024,7 +1024,7 @@ test("cloud sync UI uploads only encrypted workspace data", async ({ page }) => 
 
 test("cloud sync surfaces local/remote conflicts and requires a choice before upload", async ({ page }) => {
   let uploadBody = null;
-  await page.route(malOrigin + "/api/workspace**", route => {
+  await page.route(cloudOrigin + "/api/workspace**", route => {
     if (route.request().method() === "GET") {
       return route.fulfill({
         status: 200,
@@ -1104,7 +1104,7 @@ test("cloud sync restores and decrypts a newer remote workspace on a clean devic
   };
   const encrypted = await encryptWorkspace(payload, secret);
   const methods = [];
-  await page.route(malOrigin + "/api/workspace**", route => {
+  await page.route(cloudOrigin + "/api/workspace**", route => {
     methods.push(route.request().method());
     return route.fulfill({
       status: 200,
