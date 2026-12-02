@@ -42,7 +42,7 @@ export interface Mission {
   updatedAt: string;
 }
 
-export type RuleOperator = "equals" | "not_equals" | "contains" | "greater_than" | "less_than" | "is_present";
+export type RuleOperator = "equals" | "not_equals" | "contains" | "greater_than" | "less_than" | "after" | "before" | "is_present";
 
 export interface RuleCondition {
   id: string;
