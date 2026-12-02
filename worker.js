@@ -140,6 +140,7 @@ export default {
 
     try {
       const upstream = await fetch(endpoint.toString(), {
+        method: "GET",
         headers: { "X-MAL-CLIENT-ID": env.MAL_CLIENT_ID, "Accept": "application/json" }
       });
       const body = await upstream.text();
