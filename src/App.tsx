@@ -275,7 +275,12 @@ export default function App() {
     return {categories,missions,externalEntries,cachedEntries:entries,ruleTemplates,activityLog,dateOverrides,profiles,activeProfileId,commands};
   }
   function applyWorkspacePayload(value:unknown) {
-    if(!isRecord(value)||!Array.isArray(value.categories)||!value.categories.every(isCategory)||!Array.isArray(value.missions)||!value.missions.every(isMission)||!Array.isArray(value.externalEntries)||!value.externalEntries.every(isEntry)||!Array.isArray(value.cachedEntries)||!value.cachedEntries.every(isEntry)||(value.ruleTemplates!==undefined&&(!Array.isArray(value.ruleTemplates)||!value.ruleTemplates.every(isRuleTemplate)))||(value.activityLog!==undefined&&(!Array.isArray(value.activityLog)||!value.activityLog.every(isActivityEntry)))||(value.dateOverrides!==undefined&&(!isRecord(value.dateOverrides)||Object.values(value.dateOverrides).some((item:any)=>!isDateOverride(item))))||(value.profiles!==undefined&&(!Array.isArray(value.profiles)||!value.profiles.every(isCommandProfile)))||(value.commands!==undefined&&(!Array.isArray(value.commands)||!value.commands.every(isQuickCommand))))throw new Error("El espacio remoto no contiene una estructura AWC válida.");
+    if(!isRecord(value)||!Array.isArray(value.categories)||!Array.isArray(value.missions)||!Array.isArray(value.externalEntries)||!Array.isArray(value.cachedEntries))throw new Error("El espacio remoto no contiene una estructura AWC válida.");
+    const validation=validateStoredWorkspace(value,{
+      isCategory,isMission,isEntry,isRuleTemplate,isActivityEntry,isDateOverride,
+      isCommandProfile,isQuickCommand,sections
+    });
+    if(!validation.ok)throw new Error("El espacio remoto no superó las validaciones: "+validation.error);
     setCategories(value.categories.map((category:any,index:number)=>({...category,kind:category.kind==="official"?"official":"custom",order:typeof category.order==="number"?category.order:index})));
     setMissions(value.missions);setExternalEntries(value.externalEntries);setEntries(error?value.cachedEntries:entries);
     setRuleTemplates(Array.isArray(value.ruleTemplates)?value.ruleTemplates:[]);
