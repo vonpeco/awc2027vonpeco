@@ -1,6 +1,6 @@
 # Cloudflare D1 setup for encrypted AWC workspace sync
 
-The application encrypts the complete workspace in the browser with AES-GCM. The Worker receives only an opaque record containing a random IV and ciphertext. The private key is part of the user's sync code and is never sent to Cloudflare.
+The application encrypts the complete workspace in the browser with AES-GCM. The Worker receives only an opaque record containing a random IV and ciphertext. The AES encryption key is part of the user's sync code and is never sent to Cloudflare. The Worker stores a separate derived HMAC verifier to authorize writes without exposing the decryption key.
 
 ## One-time Cloudflare configuration
 
@@ -25,7 +25,7 @@ The existing `MAL_CLIENT_ID` secret remains required for the MAL read-only endpo
 ## Security and operational notes
 
 - The sync code contains a random 128-bit workspace identifier and a random 256-bit AES key.
-- The encryption key is never sent to the Worker. Losing the code means the remote ciphertext cannot be decrypted.
+- The AES encryption key is never sent to the Worker. A separate derived HMAC verifier authorizes updates; it cannot decrypt the stored workspace. Losing the code means the remote ciphertext cannot be decrypted.
 - Anyone with the complete sync code can decrypt and replace that workspace. Treat it like a password.
 - The Worker cannot merge or inspect workspace contents; conflict resolution is performed in the browser.
 - D1 conditional inserts and updates provide atomic version checks, so simultaneous writes cannot silently overwrite one another. D1 limits an individual row value to 2 MB; the Worker therefore caps the encrypted base64 payload below that limit. Test concurrent writes and conflict handling in a staging database before production.
