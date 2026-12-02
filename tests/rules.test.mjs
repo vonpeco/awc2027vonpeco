@@ -56,3 +56,67 @@ test("numeric rule inputs reject malformed IDs, negatives and nonnumeric thresho
   assert.equal(isValidRuleNumericValue("malScore","-0.1"),false);
   assert.equal(isValidRuleNumericValue("episodesWatched","many"),false);
 });
+
+
+test("automatic rules cover every supported field with its native value type",()=>{
+  const cases=[
+    ["title","contains","alpha"],
+    ["malId","equals","1"],
+    ["malStatus","equals","completed"],
+    ["malScore","greater_than","7"],
+    ["episodesWatched","greater_than","10"],
+    ["startDate","after","2019-12-31"],
+    ["finishDate","before","2020-03-01"]
+  ];
+  for(const [field,operator,value] of cases){
+    const logic=group("root","AND",condition("c",field,operator,value));
+    assert.equal(evaluateAutomaticRule(rule(logic),[1],[anime],{}).status,"passed",field+" "+operator);
+  }
+});
+
+test("automatic rules cover equality, inequality, text search and numeric comparisons",()=>{
+  const cases=[
+    ["title","equals","Alpha: The Animation",true],
+    ["title","not_equals","Beta",true],
+    ["title","contains","animation",true],
+    ["malStatus","not_equals","watching",true],
+    ["malId","greater_than","0",true],
+    ["malId","less_than","2",true],
+    ["malScore","less_than","9",true],
+    ["episodesWatched","equals","12",true]
+  ];
+  for(const [field,operator,value,expected] of cases){
+    const logic=group("root","AND",condition("c",field,operator,value));
+    assert.equal(evaluateAutomaticRule(rule(logic),[1],[anime],{}).status,expected?"passed":"failed",field+" "+operator);
+  }
+});
+
+test("presence checks work for MAL metadata and edited date overrides",()=>{
+  const cases=[
+    ["title",anime,{}],
+    ["malScore",anime,{}],
+    ["episodesWatched",anime,{}],
+    ["startDate",anime,{}],
+    ["finishDate",anime,{}],
+    ["startDate",{node:{id:2,title:"No dates"},list_status:{}},{2:{startDateEdited:"2025-01-01"}}]
+  ];
+  for(const [field,entry,dateData] of cases){
+    const logic=group("root","AND",condition("c",field,"is_present",""));
+    assert.equal(evaluateAutomaticRule(rule(logic),[entry.node.id],[entry],dateData).status,"passed",field);
+  }
+  const absent=group("root","AND",condition("c","malScore","is_present",""));
+  assert.equal(evaluateAutomaticRule(rule(absent),[2],[{node:{id:2,title:"Unrated"},list_status:{score:0}}],{}).status,"failed");
+});
+
+test("unknown data stays pending when no assigned anime can be evaluated",()=>{
+  const logic=group("root","AND",condition("c","title","contains","alpha"));
+  assert.equal(evaluateAutomaticRule(rule(logic),[999],[],{}).status,"pending");
+  assert.equal(evaluateAutomaticRule(rule(logic),[999,1],[1].map(()=>anime),{}).status,"passed");
+});
+
+test("date operators compare ISO dates chronologically",()=>{
+  const after=group("root","AND",condition("c","finishDate","after","2020-01-31"));
+  const before=group("root","AND",condition("c","startDate","before","2020-01-02"));
+  assert.equal(evaluateAutomaticRule(rule(after),[1],[anime],{}).status,"passed");
+  assert.equal(evaluateAutomaticRule(rule(before),[1],[anime],{}).status,"passed");
+});
