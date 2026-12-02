@@ -344,7 +344,18 @@ test("command profiles, favorites and mobile quick access work at narrow width",
   await commandPanel.getByPlaceholder("Ej. Abrir misiones").fill("Acceso QA móvil");
   await commandPanel.getByRole("button", { name: "Guardar comando" }).click();
 
-  const command = commandPanel.locator(".command-row").filter({ hasText: "Acceso QA móvil" });
+  let command = commandPanel.locator(".command-row").filter({ hasText: "Acceso QA móvil" });
+  await command.getByRole("button", { name: "Editar", exact: true }).click();
+  await commandPanel.getByPlaceholder("Ej. Abrir misiones").fill("Acceso QA móvil editado");
+  await commandPanel.getByRole("button", { name: "Guardar comando" }).click();
+  command = commandPanel.locator(".command-row").filter({ hasText: "Acceso QA móvil editado" });
+  await command.getByRole("button", { name: "Duplicar", exact: true }).click();
+  const duplicate = commandPanel.locator(".command-row").filter({ hasText: "Acceso QA móvil editado (copia)" });
+  await expect(duplicate).toBeVisible();
+  page.once("dialog", dialog => dialog.accept());
+  await duplicate.getByRole("button", { name: "Eliminar", exact: true }).click();
+  await expect(commandPanel.locator(".command-row").filter({ hasText: "Acceso QA móvil editado" })).toHaveCount(1);
+  command = commandPanel.locator(".command-row").filter({ hasText: "Acceso QA móvil editado" });
   await command.getByRole("button", { name: "☆" }).click();
   await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
   await page.getByRole("button", { name: "Abrir acceso rápido" }).click();
