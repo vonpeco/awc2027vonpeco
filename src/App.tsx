@@ -458,7 +458,7 @@ export default function App() {
     }
     const previousResult=previous?mission.validationResults?.find(v=>v.ruleId===rule.id):undefined;
     const result=rule.mode==="automatic"?evaluateAutomaticRule(rule,mission.assignedAnimeIds):rule.mode==="mixed"?evaluateMixedRule(rule,mission.assignedAnimeIds,previousResult?{...previousResult,manualConfirmed:false}:undefined):previous?{ruleId:rule.id,status:"pending" as const,manualConfirmed:false,message:"El requisito fue editado y necesita una nueva confirmación manual."}:{ruleId:rule.id,status:"pending" as const,message:"Requiere confirmación manual"};
-    setMissions(old=>old.map(m=>m.id===mission.id?{...m,requirements:previous?m.requirements.map(r=>r.id===rule.id?rule:r):[...m.requirements,rule],validationResults:previous?(m.validationResults??[]).map(v=>v.ruleId===rule.id?result:v):[...(m.validationResults??[]),result],updatedAt:new Date().toISOString()}:m));
+    setMissions(old=>old.map(m=>m.id===mission.id?{...m,requirements:previous?m.requirements.map(r=>r.id===rule.id?rule:r):[...m.requirements,rule],validationResults:[...(m.validationResults??[]).filter(v=>v.ruleId!==rule.id),result],updatedAt:new Date().toISOString()}:m));
     addActivity("validation",previous?"Requisito editado":"Requisito creado",rule.name,{missionId:mission.id});
     setRuleEditor(null);setEditingRuleId(null);setRuleNameDraft("");setTemplateChoiceId("");setRuleTemplateLinkId(null);setTemplateLinkTouched(false);setRuleLogicDraft({id:crypto.randomUUID(),combinator:"AND",conditions:[{id:crypto.randomUUID(),field:"title",operator:"contains",value:""}]});setNotice(previous?"Requisito actualizado.":"Requisito agregado.");
   }
