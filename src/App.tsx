@@ -24,7 +24,7 @@ function hasRuleCondition(group:RuleGroup):boolean{return group.conditions.some(
 export default function App() {
   const [active,setActive] = useState<Section>("Dashboard");
   const [entries,setEntries] = useState<Entry[]>([]);
-  const [externalEntries,setExternalEntries] = useState<Entry[]>([]);\n  const [cachedEntries,setCachedEntries] = useState<Entry[]>([]);
+  const [externalEntries,setExternalEntries] = useState<Entry[]>([]);
   const [malIdEditor,setMalIdEditor] = useState<string|null>(null);
   const [malIdDraft,setMalIdDraft] = useState("");
   const [malIdLoading,setMalIdLoading] = useState(false);
