@@ -487,3 +487,47 @@ test("invalid backup import is rejected without replacing the current workspace"
   await expect(page.getByText("Misión que debe conservarse")).toBeVisible();
   await expect(page.locator(".category-block").filter({ hasText: "Backup seguro QA" })).toBeVisible();
 });
+
+
+test("reusing an anime across missions requires confirmation and records assignment history", async ({ page }) => {
+  await page.unroute(malOrigin + "/api/animelist**");
+  await page.route(malOrigin + "/api/animelist**", route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({
+      data: [{
+        node: { id: 5114, title: "Fullmetal Alchemist: Brotherhood", main_picture: { medium: "" } },
+        list_status: { status: "completed" }
+      }],
+      paging: {}
+    })
+  }));
+
+  await page.goto("./");
+  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await page.getByRole("button", { name: /Categoría/ }).click();
+  await page.getByPlaceholder("Nombre de la categoría").fill("Asignación QA");
+  await page.getByRole("button", { name: "Crear categoría" }).click();
+
+  for (const title of ["Primera misión QA", "Segunda misión QA"]) {
+    await page.getByRole("button", { name: "Nueva misión" }).click();
+    await page.getByPlaceholder("Ej. Ver un anime de...").fill(title);
+    await page.getByPlaceholder("Requisitos o notas de la misión").fill("Reutilización con confirmación");
+    await page.locator(".form-panel select").selectOption({ label: "Asignación QA" });
+    await page.locator(".anime-option").filter({ hasText: "Fullmetal Alchemist: Brotherhood" }).click();
+    if (title === "Segunda misión QA") {
+      page.once("dialog", dialog => {
+        expect(dialog.message()).toContain("ya están asignados");
+        dialog.accept();
+      });
+    }
+    await page.getByRole("button", { name: "Guardar misión", exact: true }).click();
+  }
+
+  const second = page.locator(".mission-card").filter({ hasText: "Segunda misión QA" });
+  await expect(second).toContainText("Fullmetal Alchemist: Brotherhood");
+  await expect(second).toContainText("Historial de asignaciones: 1 movimientos");
+  await second.getByRole("button", { name: "Quitar anime" }).click();
+  await expect(second).toContainText("Historial de asignaciones: 2 movimientos");
+  expect(await page.evaluate(() => JSON.stringify(Object.keys(localStorage)))).toContain(workspaceKey);
+});
