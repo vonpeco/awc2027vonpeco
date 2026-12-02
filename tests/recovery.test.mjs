@@ -47,3 +47,14 @@ test("recovery export returns the exact original raw content", () => {
   assert.equal(getRecoveryExport(raw),raw);
   assert.equal(getRecoveryExport(null),null);
 });
+
+import { getRecoverySyncMetadata } from "../src/recovery.js";
+test("recovery metadata preserves valid cloud-sync state",()=>{
+  const metadata={syncCode:"a".repeat(32)+"."+"b".repeat(64),cloudVersion:7,lastSyncedSnapshot:"snapshot-hash"};
+  assert.deepEqual(getRecoverySyncMetadata(metadata),metadata);
+});
+test("recovery metadata safely defaults absent or invalid optional values",()=>{
+  assert.deepEqual(getRecoverySyncMetadata({syncCode:7,cloudVersion:-1,lastSyncedSnapshot:null}),{
+    syncCode:"",cloudVersion:0,lastSyncedSnapshot:""
+  });
+});

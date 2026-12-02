@@ -29,3 +29,11 @@ export function validateRecoveryPayload(raw, checks) {
 export function getRecoveryExport(raw) {
   return typeof raw === "string" ? raw : null;
 }
+
+export function getRecoverySyncMetadata(workspace) {
+  return {
+    syncCode: typeof workspace?.syncCode === "string" ? workspace.syncCode : "",
+    cloudVersion: Number.isInteger(workspace?.cloudVersion) && workspace.cloudVersion >= 0 ? workspace.cloudVersion : 0,
+    lastSyncedSnapshot: typeof workspace?.lastSyncedSnapshot === "string" ? workspace.lastSyncedSnapshot : ""
+  };
+}

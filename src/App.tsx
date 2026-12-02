@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Mission, ValidationRule, ValidationResult, RuleCondition, RuleGroup, RuleOperator } from "./types";
 import { createSyncCode, decryptWorkspace, deriveWorkspaceAuthKey, encryptWorkspace, hashWorkspaceSnapshot, parseSyncCode, signWorkspaceUpdate, type CloudWorkspaceRecord } from "./cloudSync.js";
 import { decideCloudSync } from "./syncPolicy.js";
-import { evaluateAutomaticRule as evaluateAutomaticRuleCore, evaluateMixedRule as evaluateMixedRuleCore } from "./rules.js";
+import { evaluateAutomaticRule as evaluateAutomaticRuleCore, evaluateMixedRule as evaluateMixedRuleCore, isValidRuleNumericValue } from "./rules.js";
 import { createBackupPayload, restoreBackupPayload, validateBackup, validateStoredWorkspace } from "./backup.js";
-import { preserveRecoveryCopy, validateRecoveryPayload } from "./recovery.js";
+import { preserveRecoveryCopy, validateRecoveryPayload, getRecoverySyncMetadata } from "./recovery.js";
 import { calculateChallengeStats } from "./stats.js";
 import { validateCommandBundle } from "./commands.js";
 
@@ -437,7 +437,7 @@ export default function App() {
       const collect=(group:RuleGroup)=>group.conditions.forEach(item=>{if("conditions" in item)collect(item);else if(item.operator==="is_present"||String(item.value??"").trim())validLeaves.push(item);});
       collect(ruleLogicDraft);
       if(!validLeaves.length)return;
-      if(validLeaves.some(condition=>condition.operator!=="is_present"&&(condition.field==="malId"&&(!/^\\d+$/.test(String(condition.value))||Number(condition.value)<=0)||["malScore","episodesWatched"].includes(condition.field)&&(!Number.isFinite(Number(condition.value))||Number(condition.value)<0)))){setNotice("Ingresá un MAL ID numérico válido.");return;}
+      if(validLeaves.some(condition=>condition.operator!=="is_present"&&!isValidRuleNumericValue(condition.field,condition.value))){setNotice("Ingresá un MAL ID numérico válido.");return;}
       const clean=(group:RuleGroup):RuleGroup=>({...group,conditions:group.conditions.filter(item=>"conditions" in item?hasRuleCondition(item):item.operator==="is_present"||String(item.value??"").trim().length>0).map(item=>"conditions" in item?clean(item):{...item,value:item.field==="malId"||item.field==="malScore"||item.field==="episodesWatched"?Number(item.value):String(item.value).trim()})});
       const logic=clean(ruleLogicDraft);
       const name=validLeaves.map(condition=>(condition.field==="title"?"Título":condition.field==="malId"?"MAL ID":condition.field==="malStatus"?"Estado MAL":condition.field==="malScore"?"Puntaje MAL":condition.field==="episodesWatched"?"Episodios vistos":condition.field==="startDate"?"Fecha de inicio":"Fecha de finalización")+" "+({equals:"es",not_equals:"no es",contains:"contiene",greater_than:"es mayor que",less_than:"es menor que",after:"es posterior a",before:"es anterior a",is_present:"tiene un valor"} as Record<string,string>)[condition.operator]+" "+String(condition.value??"")).join(" · ");
@@ -546,7 +546,12 @@ export default function App() {
     if(!window.confirm("La copia de recuperación superó las validaciones. Esto reemplazará el espacio AWC actual de este navegador. La copia original .recovery se conservará sin cambios. Querés continuar?"))return;
     const restored=restoreBackupPayload(createBackupPayload(result.workspace,{username:"VonPeco"}) as any);
     setCategories(restored.categories as Category[]);setMissions(restored.missions as Mission[]);setExternalEntries(restored.externalEntries as Entry[]);setEntries(restored.cachedEntries as Entry[]);setRuleTemplates(restored.ruleTemplates as RuleTemplate[]);setActivityLog(restored.activityLog as ActivityEntry[]);setDateOverrides(restored.dateOverrides as Record<string,DateOverride>);
-    if(restored.profiles)setProfiles(restored.profiles as CommandProfile[]);if(restored.activeProfileId)setActiveProfileId(restored.activeProfileId);if(restored.commands)setCommands(restored.commands as QuickCommand[]);
+    if(restored.profiles)setProfiles(restored.profiles as CommandProfile[]);else setProfiles([{id:"general",name:"General"}]);
+    if(restored.activeProfileId)setActiveProfileId(restored.activeProfileId);else setActiveProfileId("general");
+    if(restored.commands)setCommands(restored.commands as QuickCommand[]);
+    const syncMetadata=getRecoverySyncMetadata(result.workspace);
+    setSyncCode(syncMetadata.syncCode);setSyncCodeDraft(syncMetadata.syncCode);
+    setCloudVersion(syncMetadata.cloudVersion);setLastSyncedSnapshot(syncMetadata.lastSyncedSnapshot);
     setStorageWritable(true);
     setNotice("Se restauró la copia validada. La copia de emergencia original sigue conservada.");
     addActivity("backup","Copia de emergencia restaurada","Se recuperó el espacio desde la copia local.");

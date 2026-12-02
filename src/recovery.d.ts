@@ -14,3 +14,9 @@ export function validateRecoveryPayload(
   | { ok: false; error: string };
 
 export function getRecoveryExport(raw: string | null): string | null;
+
+export function getRecoverySyncMetadata(workspace: Record<string, any>): {
+  syncCode: string;
+  cloudVersion: number;
+  lastSyncedSnapshot: string;
+};

@@ -67,3 +67,12 @@ export function evaluateMixedRule(rule, animeIds, previous, availableEntries = [
   if (!previous?.manualConfirmed) return { ...automatic, status: "pending", manualConfirmed: false, message: "La parte automática está cumplida. Falta la confirmación manual." };
   return { ...automatic, status: "passed", manualConfirmed: true, message: "Validación automática y confirmación manual completas." };
 }
+
+export function isValidRuleNumericValue(field, value) {
+  const raw = String(value ?? "").trim();
+  if (field === "malId") return /^\d+$/.test(raw) && Number(raw) > 0;
+  if (field === "malScore" || field === "episodesWatched") {
+    return raw.length > 0 && Number.isFinite(Number(raw)) && Number(raw) >= 0;
+  }
+  return true;
+}

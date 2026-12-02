@@ -44,3 +44,15 @@ test("mixed validation cannot pass while its automatic part fails",()=>{
   const mixed={...rule(logic),mode:"mixed"};
   assert.equal(evaluateMixedRule(mixed,[1],{ruleId:"r1",status:"passed",manualConfirmed:true},[anime],{}).status,"failed");
 });
+
+import { isValidRuleNumericValue } from "../src/rules.js";
+test("numeric rule inputs accept valid IDs and nonnegative numeric thresholds",()=>{
+  assert.equal(isValidRuleNumericValue("malId","5114"),true);
+  assert.equal(isValidRuleNumericValue("malScore","8"),true);
+  assert.equal(isValidRuleNumericValue("episodesWatched","0"),true);
+});
+test("numeric rule inputs reject malformed IDs, negatives and nonnumeric thresholds",()=>{
+  for(const value of ["","abc","-1","5.5","\\d"])assert.equal(isValidRuleNumericValue("malId",value),false);
+  assert.equal(isValidRuleNumericValue("malScore","-0.1"),false);
+  assert.equal(isValidRuleNumericValue("episodesWatched","many"),false);
+});
