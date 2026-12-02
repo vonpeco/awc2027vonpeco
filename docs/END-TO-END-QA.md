@@ -12,7 +12,8 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [x] Chromium E2E: no non-GET request is sent to a MAL API route.
 
 ## MAL integration
-- [ ] Open the app online and confirm all MAL list pages load.
+- [x] Playwright: paginate the MAL list response and verify entries from every page appear in the anime picker.
+- [ ] Open the app against the real MAL Worker and confirm all live list pages load.
 - [x] Playwright: cached MAL entries remain visible when the Worker/network is unavailable.
 - [ ] Confirm list refresh updates MAL fields without overwriting locally edited dates.
 - [ ] Search by anime title and MAL ID.
@@ -22,7 +23,7 @@ Run this checklist against a staging/preview deployment before merging or publis
 
 ## Mission and rule behavior
 - [x] Playwright: create, edit and delete custom categories and missions.
-- [ ] Confirm official categories cannot be renamed or deleted and official missions cannot be deleted.
+- [x] Playwright: verify imported official categories cannot be renamed or deleted and official missions cannot be deleted.
 - [x] Playwright: official missions can be edited and restored from their original snapshots.
 - [x] Playwright: build a nested AND/OR rule using title and MAL ID fields; verify the nested OR evaluates independently.
 - [ ] Test every remaining supported field/operator combination.
