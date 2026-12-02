@@ -108,7 +108,7 @@ export default function App() {
   }
   async function lookupAndAssignAnime(missionId:string) {
     const raw=malIdDraft.trim();
-    if (!/^\\d+$/.test(raw) || Number(raw)<=0) { setNotice("Ingresá un MAL ID numérico válido."); return; }
+    if (!/^\d+$/.test(raw) || Number(raw)<=0) { setNotice("Ingresá un MAL ID numérico válido."); return; }
     const id=Number(raw);
     setMalIdLoading(true);
     try {
@@ -159,7 +159,7 @@ export default function App() {
       rule={id:crypto.randomUUID(),name:ruleNameDraft.trim(),mode:"manual",manualConfirmationRequired:true,allowComment:true};
     } else {
       if (!ruleValueDraft.trim()) return;
-      if (ruleFieldDraft==="malId" && (!/^\\d+$/.test(ruleValueDraft.trim()) || Number(ruleValueDraft)<=0)) {
+      if (ruleFieldDraft==="malId" && (!/^\d+$/.test(ruleValueDraft.trim()) || Number(ruleValueDraft)<=0)) {
         setNotice("Ingresá un MAL ID numérico válido."); return;
       }
       const label=ruleFieldDraft==="title"?"El título contiene ":ruleFieldDraft==="malId"?"El MAL ID es ":"El estado MAL es ";
