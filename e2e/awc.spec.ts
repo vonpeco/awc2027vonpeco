@@ -590,6 +590,7 @@ test("global and profile-specific commands stay in their intended profiles", asy
   await page.getByRole("button", { name: "Abrir acceso rápido" }).click();
   await expect(page.locator(".quick-menu")).toContainText("Solo Perfil QA");
   await expect(page.locator(".quick-menu")).toContainText("Comando global QA");
+  await page.getByRole("button", { name: "Abrir acceso rápido" }).click();
 
   await page.locator("button.nav").filter({ hasText: "Settings" }).click();
   await profiles.locator("select").first().selectOption({ label: "General" });
