@@ -23,4 +23,4 @@ jobs:
       - name: Check Worker and service worker syntax
         run: node --check worker.js && node --check public/sw.js
       - name: Test encrypted workspace Worker API
-        run: node --test tests/worker.test.mjs
+        run: node --test tests/*.test.mjs
