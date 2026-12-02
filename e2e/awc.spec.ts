@@ -750,3 +750,105 @@ test("nested AND/OR rule groups evaluate their own combinators in the browser", 
   const rule = mission.locator(".validation-item").filter({ hasText: "Título contiene Alpha" });
   await expect(rule).toContainText("CUMPLIDA");
 });
+
+
+test("malformed backup import is rejected without replacing the current workspace", async ({ page }) => {
+  await page.goto("./");
+  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await page.getByRole("button", { name: /Categoría/ }).click();
+  await page.getByPlaceholder("Nombre de la categoría").fill("Backup intacto QA");
+  await page.getByRole("button", { name: "Crear categoría" }).click();
+  await page.getByRole("button", { name: "Nueva misión" }).click();
+  await page.getByPlaceholder("Ej. Ver un anime de...").fill("No reemplazar esta misión");
+  await page.getByPlaceholder("Requisitos o notas de la misión").fill("Debe sobrevivir a un import inválido");
+  await page.locator(".form-panel select").selectOption({ label: "Backup intacto QA" });
+  await page.getByRole("button", { name: "Guardar misión", exact: true }).click();
+
+  await page.locator("button.nav").filter({ hasText: "Import" }).click();
+  await page.locator(".import-file input[type=file]").first().setInputFiles({
+    name: "backup-invalido.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({
+      format: "awc2027-backup",
+      version: 1,
+      categories: [{ id: "bad-category", name: "Inválida" }],
+      missions: [{ id: "bad-mission", categoryId: "missing-category", requirements: [] }]
+    }))
+  });
+  await expect(page.locator(".notice")).toContainText("categoría");
+  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await expect(page.getByText("No reemplazar esta misión")).toBeVisible();
+  await expect(page.getByText("Inválida")).toHaveCount(0);
+});
+
+test("unknown MAL data keeps an automatic requirement pending after refresh", async ({ page }) => {
+  let response = {
+    data: [{
+      node: { id: 5114, title: "Alpha Test Anime" },
+      list_status: { status: "completed" }
+    }],
+    paging: {}
+  };
+  await page.unroute(malOrigin + "/api/animelist**");
+  await page.route(malOrigin + "/api/animelist**", route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify(response)
+  }));
+
+  await page.goto("./");
+  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await page.getByRole("button", { name: /Categoría/ }).click();
+  await page.getByPlaceholder("Nombre de la categoría").fill("Datos pendientes QA");
+  await page.getByRole("button", { name: "Crear categoría" }).click();
+  await page.getByRole("button", { name: "Nueva misión" }).click();
+  await page.getByPlaceholder("Ej. Ver un anime de...").fill("Misión sin datos QA");
+  await page.getByPlaceholder("Requisitos o notas de la misión").fill("No convertir ausencia de datos en fallo");
+  await page.locator(".form-panel select").selectOption({ label: "Datos pendientes QA" });
+  await page.locator(".anime-option").filter({ hasText: "Alpha Test Anime" }).click();
+  await page.getByRole("button", { name: "Guardar misión", exact: true }).click();
+
+  const mission = page.locator(".mission-card").filter({ hasText: "Misión sin datos QA" });
+  await mission.getByRole("button", { name: "＋ Regla automática" }).click();
+  await mission.locator(".rule-condition-row input").fill("Alpha");
+  await mission.getByRole("button", { name: "Guardar requisito" }).click();
+  const validation = mission.locator(".validation-item").filter({ hasText: "Título contiene Alpha" });
+  await expect(validation).toContainText("CUMPLIDA");
+
+  response = { data: [], paging: {} };
+  await page.getByRole("button", { name: "Actualizar datos desde MAL en modo de solo lectura" }).click();
+  await expect(validation).toContainText("PENDIENTE");
+  await expect(validation).toContainText("Faltan datos de MAL");
+});
+
+test("keyboard navigation and responsive layouts remain usable at 320px, 768px and desktop", async ({ page }) => {
+  for (const width of [320, 768, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("./");
+    await expect(page.getByRole("heading", { name: "Tu challenge, a tu manera." })).toBeVisible();
+    const dimensions = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      content: document.documentElement.scrollWidth
+    }));
+    expect(dimensions.content, "horizontal overflow at " + width + "px").toBeLessThanOrEqual(dimensions.viewport);
+  }
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("./");
+  await page.keyboard.press("Tab");
+  const firstFocus = await page.evaluate(() => ({
+    tag: document.activeElement?.tagName,
+    text: document.activeElement?.textContent?.trim(),
+    visible: !!document.activeElement && document.activeElement.getClientRects().length > 0
+  }));
+  expect(firstFocus.visible).toBe(true);
+  await page.keyboard.press("Tab");
+  const secondFocus = await page.evaluate(() => ({
+    tag: document.activeElement?.tagName,
+    label: document.activeElement?.getAttribute("aria-label"),
+    text: document.activeElement?.textContent?.trim()
+  }));
+  expect(secondFocus.tag).toBe("BUTTON");
+  expect(secondFocus.label || secondFocus.text).toBeTruthy();
+  await expect(page.getByRole("navigation").getByRole("button", { name: "Challenges" })).toBeVisible();
+});
