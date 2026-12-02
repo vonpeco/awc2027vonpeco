@@ -138,6 +138,14 @@ export default function App() {
         if(Array.isArray(parsed.commands))setCommands(parsed.commands);
         if(typeof parsed.syncCode==="string"){setSyncCode(parsed.syncCode);setSyncCodeDraft(parsed.syncCode);}
         if(typeof parsed.cloudVersion==="number")setCloudVersion(parsed.cloudVersion);if(typeof parsed.lastSyncedSnapshot==="string")setLastSyncedSnapshot(parsed.lastSyncedSnapshot);
+      } else if (demoMode) {
+        const now = new Date().toISOString();
+        setCategories([{id:"demo-category",name:"Misiones de ejemplo",kind:"custom",order:0,description:"Contenido ficticio para explorar el funcionamiento del AWC 2027."}]);
+        setMissions([
+          {id:"demo-mission-assignment",categoryId:"demo-category",title:"Explorá tu lista de anime",description:"Probá la asignación manual de anime desde tu lista MAL de demostración.",requirements:[],assignedAnimeIds:[5114,9253],status:"in_progress",order:0,createdAt:now,updatedAt:now},
+          {id:"demo-mission-validation",categoryId:"demo-category",title:"Probá una validación manual",description:"Marcá el requisito como cumplido y agregá un comentario opcional.",requirements:[{id:"demo-rule-manual",name:"Confirmar que completaste el anime",mode:"manual",manualConfirmationRequired:true,allowComment:true}],validationResults:[{ruleId:"demo-rule-manual",status:"pending",manualConfirmed:false}],assignedAnimeIds:[30],status:"pending_validation",order:1,createdAt:now,updatedAt:now},
+          {id:"demo-mission-automatic",categoryId:"demo-category",title:"Probá una regla automática",description:"Esta regla de ejemplo comprueba si el título del anime contiene Cowboy.",requirements:[{id:"demo-rule-title",name:"El título contiene Cowboy",mode:"automatic",logic:{id:"demo-logic-title",combinator:"AND",conditions:[{id:"demo-condition-title",field:"title",operator:"contains",value:"Cowboy"}]}}],validationResults:[{ruleId:"demo-rule-title",status:"passed",message:"Cowboy Bebop coincide con el título configurado."}],assignedAnimeIds:[1],status:"completed",order:2,createdAt:now,updatedAt:now}
+        ]);
       }
     } catch { setNotice("No se pudieron recuperar los datos guardados en este navegador."); }
     finally { setStorageReady(true); }
