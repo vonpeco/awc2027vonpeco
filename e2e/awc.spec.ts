@@ -1,5 +1,9 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
+import { webcrypto } from "node:crypto";
+import { encryptWorkspace } from "../src/cloudSync.js";
+
+globalThis.crypto ??= webcrypto;
 
 const workspaceKey = "awc2027-vonpeco-workspace-v1";
 const malOrigin = "https://mal-awc2027.madcapsoru.workers.dev";
@@ -1070,4 +1074,54 @@ test("cloud sync surfaces local/remote conflicts and requires a choice before up
   expect(uploadBody.baseVersion).toBe(1);
   expect(uploadBody.auth).toMatch(/^[a-f0-9]{64}$/);
   expect(uploadBody.authKey).toBeUndefined();
+});
+
+
+test("cloud sync restores and decrypts a newer remote workspace on a clean device", async ({ page }) => {
+  const secret = "c".repeat(64);
+  const id = "d".repeat(32);
+  const payload = {
+    categories: [{ id: "remote-category", name: "Categoría recuperada", kind: "custom", order: 0 }],
+    missions: [{
+      id: "remote-mission",
+      categoryId: "remote-category",
+      title: "Misión recuperada desde la nube",
+      description: "Restauración cifrada",
+      requirements: [],
+      assignedAnimeIds: [],
+      status: "unassigned",
+      validationResults: [],
+      assignmentHistory: []
+    }],
+    externalEntries: [],
+    cachedEntries: [],
+    ruleTemplates: [],
+    activityLog: [],
+    dateOverrides: {},
+    profiles: [{ id: "general", name: "General" }],
+    activeProfileId: "general",
+    commands: []
+  };
+  const encrypted = await encryptWorkspace(payload, secret);
+  const methods = [];
+  await page.route(malOrigin + "/api/workspace**", route => {
+    methods.push(route.request().method());
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        version: 2,
+        record: { version: 2, ...encrypted }
+      })
+    });
+  });
+
+  await page.goto("./");
+  await page.locator("button.nav").filter({ hasText: "Settings" }).click();
+  await page.getByPlaceholder("ID.secreto · pegá tu código en otro dispositivo").fill(id + "." + secret);
+  await page.getByRole("button", { name: "Guardar código" }).click();
+  await expect(page.locator(".cloud-status")).toContainText("Espacio restaurado desde la nube · versión 2");
+  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await expect(page.getByText("Misión recuperada desde la nube")).toBeVisible();
+  expect(methods).toEqual(["GET"]);
 });
