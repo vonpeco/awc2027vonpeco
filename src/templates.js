@@ -1,13 +1,14 @@
-function withoutIdentity(rule) {
-  const copy = JSON.parse(JSON.stringify(rule));
-  delete copy.id;
-  delete copy.templateId;
-  return copy;
+function normalizeRule(value) {
+  if (Array.isArray(value)) return value.map(normalizeRule);
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(Object.entries(value)
+    .filter(([key]) => key !== "id" && key !== "templateId")
+    .map(([key, item]) => [key, normalizeRule(item)]));
 }
 
 export function hasLinkedTemplateDrift(rule, template) {
   if (!template?.rule) return true;
-  return JSON.stringify(withoutIdentity(rule)) !== JSON.stringify(withoutIdentity(template.rule));
+  return JSON.stringify(normalizeRule(rule)) !== JSON.stringify(normalizeRule(template.rule));
 }
 
 export function createRuleTemplateSnapshot(rule) {
