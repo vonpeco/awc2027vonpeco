@@ -133,7 +133,7 @@ export default function App() {
         setActivityLog(Array.isArray(parsed.activityLog)?parsed.activityLog:[]);setDateOverrides(isRecord(parsed.dateOverrides)?parsed.dateOverrides as Record<string,DateOverride>:{});
         if(Array.isArray(parsed.profiles)&&parsed.profiles.length)setProfiles(parsed.profiles);
         if(typeof parsed.activeProfileId==="string")setActiveProfileId(parsed.activeProfileId);
-        if(Array.isArray(parsed.commands))setCommands(parsed.commands);
+        if(Array.isArray(parsed.commands))setCommands(parsed.commands.map((command:any)=>command.id==="cmd-sync"&&command.name==="Sincronizar MAL"?{...command,name:"Actualizar MAL (solo lectura)"}:command));
         if(typeof parsed.syncCode==="string"){setSyncCode(parsed.syncCode);setSyncCodeDraft(parsed.syncCode);}
         if(typeof parsed.cloudVersion==="number")setCloudVersion(parsed.cloudVersion);if(typeof parsed.lastSyncedSnapshot==="string")setLastSyncedSnapshot(parsed.lastSyncedSnapshot);
       }
@@ -270,7 +270,7 @@ export default function App() {
     setDateOverrides(isRecord(value.dateOverrides)?value.dateOverrides as Record<string,DateOverride>:{});
     if(Array.isArray(value.profiles)&&value.profiles.length)setProfiles(value.profiles);
     if(typeof value.activeProfileId==="string")setActiveProfileId(value.activeProfileId);
-    if(Array.isArray(value.commands))setCommands(value.commands);
+    if(Array.isArray(value.commands))setCommands(value.commands.map((command:any)=>command.id==="cmd-sync"&&command.name==="Sincronizar MAL"?{...command,name:"Actualizar MAL (solo lectura)"}:command));
   }
   async function uploadCloud(baseVersion:number,code=parseSyncCode(syncCode)) {
     if(!code)throw new Error("Ingresá un código de sincronización válido.");
@@ -294,7 +294,7 @@ export default function App() {
       if(!response.ok)throw new Error(remote.error||"No se pudo consultar la sincronización.");
       if(remote.version===0){await uploadCloud(0,code);return;}
       if(remote.version===cloudVersion){const snapshot=await hashWorkspaceSnapshot(JSON.stringify(workspacePayload()));if(snapshot===lastSyncedSnapshot){setCloudStatus("Ya está sincronizado · versión "+remote.version);return;}await uploadCloud(remote.version,code);return;}
-      const localEmpty=missions.length===0&&categories.length===0&&externalEntries.length===0&&ruleTemplates.length===0&&activityLog.length===0&&Object.keys(dateOverrides).length===0&&profiles.length===1&&profiles[0].id==="general"&&activeProfileId==="general"&&commands.length===4&&commands.every(command=>{const defaults=[{id:"cmd-dashboard",name:"Inicio",action:"navigate",target:"Dashboard",scope:"global",favorite:true},{id:"cmd-challenges",name:"Misiones",action:"navigate",target:"Challenges",scope:"global",favorite:true},{id:"cmd-sync",name:"Actualizar MAL (solo lectura)",action:"sync",scope:"global",favorite:true},{id:"cmd-backup",name:"Respaldos",action:"backup",scope:"global",favorite:false}];const original=defaults.find(item=>item.id===command.id);return !!original&&command.name===original.name&&command.action===original.action&&command.target===original.target&&command.scope===original.scope&&command.favorite===original.favorite;});
+      const localEmpty=missions.length===0&&categories.length===0&&externalEntries.length===0&&ruleTemplates.length===0&&activityLog.length===0&&Object.keys(dateOverrides).length===0&&profiles.length===1&&profiles[0].id==="general"&&activeProfileId==="general"&&commands.length===4&&commands.every(command=>{const defaults=[{id:"cmd-dashboard",name:"Inicio",action:"navigate",target:"Dashboard",scope:"global",favorite:true},{id:"cmd-challenges",name:"Misiones",action:"navigate",target:"Challenges",scope:"global",favorite:true},{id:"cmd-sync",name:"Actualizar MAL (solo lectura)",action:"sync",scope:"global",favorite:true},{id:"cmd-backup",name:"Respaldos",action:"backup",scope:"global",favorite:false}];const original=defaults.find(item=>item.id===command.id);return !!original&&(command.name===original.name||(command.id==="cmd-sync"&&command.name==="Sincronizar MAL"))&&command.action===original.action&&command.target===original.target&&command.scope===original.scope&&command.favorite===original.favorite;});
       if(cloudVersion===0&&localEmpty&&remote.record){const restored=await decryptWorkspace(remote.record,code.secret);applyWorkspacePayload(restored);setCloudVersion(remote.version);setLastSyncedSnapshot(await hashWorkspaceSnapshot(JSON.stringify(restored)));setCloudStatus("Espacio restaurado desde la nube · versión "+remote.version);return;}
       if(remote.record){setCloudConflict({version:remote.version,record:remote.record});setCloudStatus("Conflicto detectado. Elegí qué versión conservar.");}
     } catch(error) {setCloudStatus(error instanceof Error?error.message:"No se pudo sincronizar el espacio.");}
@@ -533,7 +533,7 @@ export default function App() {
 
       if(!window.confirm("Importar este respaldo reemplazará las categorías y misiones guardadas en este navegador. Querés continuar?")) return;
       setCategories(parsed.categories.map((category:any,index:number)=>({...category,kind:category.kind==="official"?"official":"custom",order:typeof category.order==="number"?category.order:index})));setMissions(parsed.missions);setExternalEntries(parsed.externalEntries);setEntries(Array.isArray(parsed.cachedEntries)?parsed.cachedEntries:[]);setRuleTemplates(Array.isArray(parsed.ruleTemplates)?parsed.ruleTemplates:[]);setActivityLog(Array.isArray(parsed.activityLog)?parsed.activityLog:[]);setDateOverrides(isRecord(parsed.dateOverrides)?parsed.dateOverrides as Record<string,DateOverride>:{});
-      if(Array.isArray(parsed.profiles)&&parsed.profiles.length)setProfiles(parsed.profiles);if(typeof parsed.activeProfileId==="string")setActiveProfileId(parsed.activeProfileId);if(Array.isArray(parsed.commands))setCommands(parsed.commands);
+      if(Array.isArray(parsed.profiles)&&parsed.profiles.length)setProfiles(parsed.profiles);if(typeof parsed.activeProfileId==="string")setActiveProfileId(parsed.activeProfileId);if(Array.isArray(parsed.commands))setCommands(parsed.commands.map((command:any)=>command.id==="cmd-sync"&&command.name==="Sincronizar MAL"?{...command,name:"Actualizar MAL (solo lectura)"}:command));
       addActivity("backup","Respaldo restaurado",file.name);
       setNotice("Respaldo importado. Tus categorías, misiones y asignaciones fueron recuperadas.");
     } catch(e) { setNotice(e instanceof Error?e.message:"No se pudo leer el archivo de respaldo."); }
