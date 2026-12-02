@@ -15,7 +15,7 @@ test("service worker scopes caching to the app and excludes API requests",async(
   const worker=await readFile(new URL("../public/sw.js",import.meta.url),"utf8");
   assert.match(worker,/const BASE = "\/awc2027vonpeco\//);
   assert.match(worker,/url\.pathname\.startsWith\(BASE\)/);
-  assert.match(worker,/url\.pathname\.startsWith\(BASE \+ "\/api\/"\)/);
+  assert.match(worker,/url\.pathname\.startsWith\(BASE \+ "api\/"\)/);
   assert.match(worker,/if \(request\.method !== "GET"\) return/);
 });
 
