@@ -14,10 +14,18 @@ export default function App() {
   async function loadAnime() {
     setLoading(true); setError("");
     try {
-      const response = await fetch(workerUrl + "/api/animelist?user=VonPeco&offset=0");
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || ("Error HTTP " + response.status));
-      setEntries(Array.isArray(data.data) ? data.data : []);
+      const all: Entry[] = [];
+      let offset = 0;
+      while (true) {
+        const response = await fetch(workerUrl + "/api/animelist?user=VonPeco&offset=" + offset);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || ("Error HTTP " + response.status));
+        const batch: Entry[] = Array.isArray(data.data) ? data.data : [];
+        all.push(...batch);
+        if (!data.paging?.next || batch.length === 0) break;
+        offset += batch.length;
+      }
+      setEntries(all);
       setLastSync(new Date().toLocaleString("es-AR"));
     } catch (e) { setError(e instanceof Error ? e.message : "No se pudo conectar con MAL."); }
     finally { setLoading(false); }
