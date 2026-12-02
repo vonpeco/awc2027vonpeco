@@ -4,14 +4,16 @@ The application encrypts the complete workspace in the browser with AES-GCM. The
 
 ## One-time Cloudflare configuration
 
-1. In Cloudflare, open D1 and create a database, for example `awc2027-workspaces`.
-2. Apply `migrations/0001_create_awc_workspaces.sql` to that database.
+1. In Cloudflare D1, use the dedicated staging database `awc2027-workspaces-staging`.
+2. Apply `migrations/0001_create_awc_workspaces.sql` to that database. The initial staging setup and synthetic API round-trip have been completed.
 3. Open the dedicated `awc2027-sync-staging` Worker → Settings → Bindings. Do not add this binding or deploy this code to the production `mal-awc2027` Worker.
 4. Add a D1 database binding:
    - Variable name: `AWC_DB`
    - D1 database: `awc2027-workspaces-staging`.
 5. Save the Worker settings.
 6. Deploy `cloudflare/worker-staging.js` to the staging Worker only. Its public endpoint is `https://awc2027-sync-staging.madcapsoru.workers.dev`.
+
+CORS is restricted to the canonical application origin `https://vonpeco.github.io`. Requests from other origins do not receive an `Access-Control-Allow-Origin` header. Deploy the latest `cloudflare/worker-staging.js` after any CORS policy change.
 
 The MAL read-only service remains separate at `https://mal-awc2027.madcapsoru.workers.dev` and continues to use `MAL_CLIENT_ID`. The AWC app must use the separate `cloudWorkerUrl` constant for `/api/workspace`; never send cloud requests to the MAL Worker.
 
