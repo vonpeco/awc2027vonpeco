@@ -52,7 +52,7 @@ function validateWorkspaceRelations(data, checks) {
       Object.entries(data.dateOverrides).some(([id, value]) =>
         !/^[0-9]+$/.test(id) || Number(id) <= 0 ||
         !["startDateOriginal", "finishDateOriginal", "startDateEdited", "finishDateEdited"].every(key =>
-          value[key] === undefined || validDate(value[key])))) {
+          value[key] === undefined || isValidDateOnly(value[key])))) {
     return "Las fechas editadas contienen IDs o fechas inválidas.";
   }
   return "";
