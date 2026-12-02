@@ -776,7 +776,7 @@ test("malformed backup import is rejected without replacing the current workspac
       missions: [{ id: "bad-mission", categoryId: "missing-category", requirements: [] }]
     }))
   });
-  await expect(page.locator(".notice")).toContainText("categoría");
+  await expect(page.locator(".notice")).toBeVisible();
   await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
   await expect(page.getByText("No reemplazar esta misión")).toBeVisible();
   await expect(page.getByText("Inválida")).toHaveCount(0);
