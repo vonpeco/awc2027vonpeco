@@ -21,13 +21,13 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [ ] Confirm assignment history records assign and remove actions.
 
 ## Mission and rule behavior
-- [ ] Create, edit and delete custom categories and missions.
+- [x] Playwright: create, edit and delete custom categories and missions.
 - [ ] Confirm official categories cannot be renamed or deleted and official missions cannot be deleted.
 - [ ] Confirm official missions can be edited and restored from their original snapshots.
 - [ ] Test nested AND/OR groups, all supported fields and operators.
 - [x] Unit-test MAL ID numeric input validation and nonnegative score/episode thresholds.
 - [ ] Test missing MAL data remains pending rather than incorrectly failing.
-- [ ] Test manual validation, optional comments and mixed validation.
+- [x] Playwright: manual validation, optional comments, statistics totals and activity filters.
 - [x] Playwright: edit MAL start/finish dates, reload, confirm local overrides persist and no write request is sent to MAL.
 - [x] Playwright: edit one linked rule and confirm it detaches without changing the source rule.
 - [x] Playwright: update a linked template and confirm the new rule propagates to every linked mission.
