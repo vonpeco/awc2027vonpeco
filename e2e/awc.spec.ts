@@ -958,6 +958,6 @@ test("quick commands execute copy-text, backup and navigation actions without MA
 
   await page.getByRole("button", { name: "Abrir acceso rápido" }).click();
   await page.locator(".quick-menu").getByRole("button", { name: "Abrir estadísticas QA" }).click();
-  await expect(page.getByRole("heading", { name: "Stats", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Estadísticas", exact: true })).toBeVisible();
   expect(malMutations).toEqual([]);
 });
