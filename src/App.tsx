@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import type { Mission, ValidationRule, ValidationResult, RuleCondition, RuleGroup } from "./types";
+import type { Mission, ValidationRule, ValidationResult, RuleCondition, RuleGroup, RuleOperator } from "./types";
 
 type Entry = { node?: { id: number; title: string; main_picture?: { medium?: string } }; list_status?: { status?: string; score?: number; num_episodes_watched?: number; start_date?: string | null; finish_date?: string | null; updated_at?: string }; };
 type Section = "Dashboard" | "Config" | "Challenges" | "Stats" | "Import" | "Settings";
@@ -27,11 +27,11 @@ function RuleTreeEditor({group,onChange,depth=0}:RuleTreeProps){
   function addGroup(){onChange({...group,conditions:[...group.conditions,{id:crypto.randomUUID(),combinator:"AND",conditions:[{id:crypto.randomUUID(),field:"title",operator:"contains",value:""}]}]});}
   return <div className="rule-tree-group" style={{marginLeft:depth?14:0}}>
     <div className="rule-tree-heading"><b>{depth?"Subgrupo":"Grupo principal"}</b><select value={group.combinator} onChange={e=>onChange({...group,combinator:e.target.value as "AND"|"OR"})}><option value="AND">AND · todas</option><option value="OR">OR · cualquiera</option></select></div>
-    {group.conditions.map((item,index)=>"conditions" in item?<div className="rule-tree-nested" key={item.id}><RuleTreeEditor group={item} depth={depth+1} onChange={next=>update(index,next)}/><button type="button" className="comment-button" onClick={()=>onChange({...group,conditions:group.conditions.filter((_,i)=>i!==index)})}>Quitar subgrupo</button></div>:<div className="rule-condition-row" key={item.id}><div><label>Condición</label><select value={item.field} onChange={e=>update(index,{...item,field:e.target.value,operator:e.target.value==="title"?"contains":"equals"})}><option value="title">Título del anime</option><option value="malId">ID de MyAnimeList</option><option value="malStatus">Estado en mi lista MAL</option></select><input value={String(item.value??"")} onChange={e=>update(index,{...item,value:item.field==="malId"&&/^\\d*$/.test(e.target.value)?e.target.value:e.target.value})} placeholder={item.field==="title"?"Texto que debe contener el título":item.field==="malId"?"Ej. 5114":"completed, watching, on_hold, dropped o plan_to_watch"}/></div><button type="button" className="comment-button" onClick={()=>onChange({...group,conditions:group.conditions.filter((_,i)=>i!==index)})}>Quitar</button></div>)}
+    {group.conditions.map((item,index)=>"conditions" in item?<div className="rule-tree-nested" key={item.id}><RuleTreeEditor group={item} depth={depth+1} onChange={next=>update(index,next)}/><button type="button" className="comment-button" onClick={()=>onChange({...group,conditions:group.conditions.filter((_,i)=>i!==index)})}>Quitar subgrupo</button></div>:<div className="rule-condition-row" key={item.id}><div><label>Condición</label><select value={item.field} onChange={e=>update(index,{...item,field:e.target.value,operator:e.target.value==="title"?"contains":e.target.value==="malScore"||e.target.value==="episodesWatched"?"greater_than":"equals"})}><option value="title">Título del anime</option><option value="malId">ID de MyAnimeList</option><option value="malStatus">Estado en mi lista MAL</option><option value="malScore">Puntaje MAL</option><option value="episodesWatched">Episodios vistos</option></select><select value={item.operator} onChange={e=>update(index,{...item,operator:e.target.value as RuleOperator})}><option value="equals">Es igual a</option><option value="not_equals">No es igual a</option><option value="contains">Contiene</option><option value="greater_than">Mayor que</option><option value="less_than">Menor que</option><option value="is_present">Tiene un valor</option></select><input value={String(item.value??"")} onChange={e=>update(index,{...item,value:e.target.value})} placeholder={item.operator==="is_present"?"No requiere un valor":item.field==="title"?"Texto del título":item.field==="malId"?"Ej. 5114":item.field==="malStatus"?"completed, watching, on_hold, dropped o plan_to_watch":item.field==="malScore"?"Puntaje entre 1 y 10":"Cantidad de episodios"}/></div><button type="button" className="comment-button" onClick={()=>onChange({...group,conditions:group.conditions.filter((_,i)=>i!==index)})}>Quitar</button></div>)}
     <div className="rule-tree-actions"><button type="button" className="secondary" onClick={addCondition}>＋ Condición</button><button type="button" className="secondary" onClick={addGroup}>＋ Subgrupo</button></div>
   </div>;
 }
-function hasRuleCondition(group:RuleGroup):boolean{return group.conditions.some(item=>"conditions" in item?hasRuleCondition(item):String(item.value??"").trim().length>0);}
+function hasRuleCondition(group:RuleGroup):boolean{return group.conditions.some(item=>"conditions" in item?hasRuleCondition(item):item.operator==="is_present"||String(item.value??"").trim().length>0);}
 export default function App() {
   const [active,setActive] = useState<Section>("Dashboard");
   const [profiles,setProfiles] = useState<CommandProfile[]>([{id:"general",name:"General",description:"Comandos compartidos"}]);
@@ -331,6 +331,9 @@ export default function App() {
         if(item.field==="title")actual=entry.node?.title;
         if(item.field==="malId")actual=entry.node?.id;
         if(item.field==="malStatus")actual=entry.list_status?.status;
+        if(item.field==="malScore")actual=entry.list_status?.score;
+        if(item.field==="episodesWatched")actual=entry.list_status?.num_episodes_watched;
+        if(item.operator==="is_present")return actual!==undefined&&actual!==null&&actual!=="";
         if(actual===undefined||actual===null||actual==="")return null;
         const expected=String(item.value??"").toLowerCase(),value=String(actual).toLowerCase();
         if(item.operator==="contains")return value.includes(expected);
@@ -370,13 +373,13 @@ export default function App() {
       rule={id:previous?.id??crypto.randomUUID(),name:ruleNameDraft.trim(),mode:"manual",manualConfirmationRequired:true,allowComment:true};
     } else {
       const validLeaves:RuleCondition[]=[];
-      const collect=(group:RuleGroup)=>group.conditions.forEach(item=>{if("conditions" in item)collect(item);else if(String(item.value??"").trim())validLeaves.push(item);});
+      const collect=(group:RuleGroup)=>group.conditions.forEach(item=>{if("conditions" in item)collect(item);else if(item.operator==="is_present"||String(item.value??"").trim())validLeaves.push(item);});
       collect(ruleLogicDraft);
       if(!validLeaves.length)return;
-      if(validLeaves.some(condition=>condition.field==="malId"&&(!/^\\d+$/.test(String(condition.value))||Number(condition.value)<=0))){setNotice("Ingresá un MAL ID numérico válido.");return;}
-      const clean=(group:RuleGroup):RuleGroup=>({...group,conditions:group.conditions.filter(item=>"conditions" in item?hasRuleCondition(item):String(item.value??"").trim().length>0).map(item=>"conditions" in item?clean(item):{...item,value:item.field==="malId"?Number(item.value):String(item.value).trim()})});
+      if(validLeaves.some(condition=>condition.field==="malId"&&(!/^\\d+$/.test(String(condition.value))||Number(condition.value)<=0)||["malScore","episodesWatched"].includes(condition.field)&&(!Number.isFinite(Number(condition.value))||Number(condition.value)<0))){setNotice("Ingresá un MAL ID numérico válido.");return;}
+      const clean=(group:RuleGroup):RuleGroup=>({...group,conditions:group.conditions.filter(item=>"conditions" in item?hasRuleCondition(item):item.operator==="is_present"||String(item.value??"").trim().length>0).map(item=>"conditions" in item?clean(item):{...item,value:item.field==="malId"||item.field==="malScore"||item.field==="episodesWatched"?Number(item.value):String(item.value).trim()})});
       const logic=clean(ruleLogicDraft);
-      const name=validLeaves.map(condition=>(condition.field==="title"?"Título contiene ":condition.field==="malId"?"MAL ID es ":"Estado MAL es ")+String(condition.value)).join(" · ");
+      const name=validLeaves.map(condition=>(condition.field==="title"?"Título":condition.field==="malId"?"MAL ID":condition.field==="malStatus"?"Estado MAL":condition.field==="malScore"?"Puntaje MAL":"Episodios vistos")+" "+({equals:"es",not_equals:"no es",contains:"contiene",greater_than:"es mayor que",less_than:"es menor que",is_present:"tiene un valor"} as Record<string,string>)[condition.operator]+" "+String(condition.value??"")).join(" · ");
       rule={id:previous?.id??crypto.randomUUID(),name:ruleEditor.mode==="mixed"?(ruleNameDraft.trim()||name):name,mode:ruleEditor.mode==="mixed"?"mixed":"automatic",condition:validLeaves[0],logic,manualConfirmationRequired:ruleEditor.mode==="mixed",allowComment:true};
     }
     const previousResult=previous?mission.validationResults?.find(v=>v.ruleId===rule.id):undefined;
