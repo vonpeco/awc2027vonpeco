@@ -38,3 +38,9 @@
 .mal-id-editor>div{display:flex;gap:7px;flex-wrap:wrap}
 .mal-id-editor input{flex:1;min-width:110px;background:#171520;border:1px solid #393345;border-radius:7px;padding:9px 10px;color:#f3f0fa;font:11px "DM Sans"}
 .mal-id-editor small{font-size:10px;color:var(--muted)}
+
+
+.mission-edit-form{display:grid;gap:8px;padding:13px;margin-bottom:12px;background:#100f16;border:1px solid #403458;border-radius:9px}
+.mission-edit-form label{font-size:10px;color:#bcb4c9}
+.mission-edit-form input,.mission-edit-form textarea,.mission-edit-form select{width:100%;background:#171520;border:1px solid #393345;border-radius:7px;padding:9px 10px;color:#f3f0fa;font:11px "DM Sans"}
+.mission-edit-form textarea{min-height:64px;resize:vertical}
