@@ -16,7 +16,7 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [x] Playwright: cached MAL entries remain visible when the Worker/network is unavailable.
 - [ ] Confirm list refresh updates MAL fields without overwriting locally edited dates.
 - [ ] Search by anime title and MAL ID.
-- [ ] Look up an anime by MAL ID that is not in the user's list; confirm it is added only to the local workspace.
+- [ ] Playwright: look up an anime by MAL ID outside the personal list and confirm it is added only to the local workspace.
 - [ ] Playwright: reuse an anime across missions only after explicit confirmation; verify assignment and removal history.
 - [ ] Confirm assignment history records assign and remove actions.
 
@@ -56,7 +56,7 @@ Run this checklist against a staging/preview deployment before merging or publis
 ## Commands and mobile
 - [x] Validate command bundle format, supported actions/scopes, duplicate IDs, profile references and navigation destinations before import.
 - [x] Playwright: create, edit, duplicate, favorite, delete, export and import quick commands.
-- [ ] Test global commands and profile-specific commands across multiple profiles.
+- [ ] Playwright: verify global and profile-specific commands appear only in their intended profiles.
 - [ ] Test navigation, MAL sync, cloud sync, backups and copy-text commands.
 - [x] Playwright: create a command profile, favorite a command, open mobile quick access at 320px and verify no horizontal overflow.
 - [ ] Test the floating favorites bar, quick menu and touch gestures on a real phone.
