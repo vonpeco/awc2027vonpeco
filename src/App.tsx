@@ -197,14 +197,14 @@ export default function App() {
   function openDateEditor(missionId:string,animeId:number) {
     const entry=[...entries,...externalEntries].find(item=>item.node?.id===animeId);
     const saved=dateOverrides[String(animeId)];
-    setDateDraft({start:saved?.startDateEdited??saved?.startDateOriginal??entry?.list_status?.start_date??"",finish:saved?.finishDateEdited??saved?.finishDateOriginal??entry?.list_status?.finish_date??""});
+    setDateDraft({start:saved&&Object.prototype.hasOwnProperty.call(saved,"startDateEdited")?saved.startDateEdited??"":saved?.startDateOriginal??entry?.list_status?.start_date??"",finish:saved&&Object.prototype.hasOwnProperty.call(saved,"finishDateEdited")?saved.finishDateEdited??"":saved?.finishDateOriginal??entry?.list_status?.finish_date??""});
     setDateEditor({missionId,animeId});
   }
   function saveAnimeDates() {
     if(!dateEditor)return;
     const key=String(dateEditor.animeId);
     const entry=[...entries,...externalEntries].find(item=>item.node?.id===dateEditor.animeId);
-    setDateOverrides(old=>({...old,[key]:{...old[key],startDateOriginal:old[key]?.startDateOriginal??entry?.list_status?.start_date??null,finishDateOriginal:old[key]?.finishDateOriginal??entry?.list_status?.finish_date??null,startDateEdited:dateDraft.start||null,finishDateEdited:dateDraft.finish||null}}));
+    setDateOverrides(old=>({...old,[key]:{...old[key],startDateOriginal:old[key]?.startDateOriginal??entry?.list_status?.start_date??null,finishDateOriginal:old[key]?.finishDateOriginal??entry?.list_status?.finish_date??null,startDateEdited:dateDraft.start,finishDateEdited:dateDraft.finish}}));
     addActivity("date","Fechas de anime editadas",animeByIdSafe(dateEditor.animeId)??("MAL #"+dateEditor.animeId),{missionId:dateEditor.missionId,animeId:dateEditor.animeId});
     setDateEditor(null);
   }
