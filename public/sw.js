@@ -1,6 +1,6 @@
 const CACHE_NAME = "awc2027-shell-v2";
 const CACHE_PREFIX = "awc2027-shell-";
-const BASE = "/awc2027vonpeco/";
+const BASE = new URL(self.registration.scope).pathname;
 const SHELL = [BASE, BASE + "manifest.webmanifest", BASE + "icon.svg"];
 
 function isAppRequest(url) {
