@@ -92,3 +92,27 @@ test("workspace endpoint validates identifiers and D1 configuration",async()=>{
   const missing=await worker.fetch(request("GET"),{});
   assert.equal(missing.status,503);
 });
+
+
+test("MyAnimeList proxy is strictly read-only and only forwards GET requests",async()=>{
+  const originalFetch=globalThis.fetch;
+  const forwarded=[];
+  globalThis.fetch=async(url,init={})=>{
+    forwarded.push({url:String(url),method:init.method});
+    return new Response(JSON.stringify({data:[]}),{status:200,headers:{"Content-Type":"application/json"}});
+  };
+  try {
+    const read=await worker.fetch(new Request("https://worker.test/api/animelist?user=VonPeco"),{MAL_CLIENT_ID:"test-client-id"});
+    assert.equal(read.status,200);
+    assert.equal(forwarded.length,1);
+    assert.equal(forwarded[0].method,"GET");
+    assert.match(forwarded[0].url,/^https:\/\/api\.myanimelist\.net\/v2\/users\/VonPeco\/animelist/);
+    for(const path of ["/api/animelist?user=VonPeco","/api/anime/5114","/api/search?q=Gundam"]){
+      for(const method of ["POST","PUT","PATCH","DELETE"]){
+        const denied=await worker.fetch(new Request("https://worker.test"+path,{method}),{MAL_CLIENT_ID:"test-client-id"});
+        assert.equal(denied.status,405,method+" "+path+" must be rejected");
+      }
+    }
+    assert.equal(forwarded.length,1,"write attempts must never be forwarded to MAL");
+  } finally { globalThis.fetch=originalFetch; }
+});
