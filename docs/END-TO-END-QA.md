@@ -45,6 +45,9 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [ ] Enter the same code on a clean device B; confirm the remote workspace restores.
 - [ ] Change data on device A and sync; reopen device B and confirm the update is detected.
 - [ ] Make independent changes on both devices; confirm a version conflict is shown.
+- [ ] Confirm an unchanged device automatically restores a newer remote version without prompting.
+- [ ] Confirm a device with local edits still requires an explicit conflict choice when the remote version is newer.
+- [ ] Confirm a previously synchronized workspace does not silently recreate a missing remote copy.
 - [ ] Test both conflict choices: use cloud version and keep this device.
 - [ ] Enter a wrong sync secret; confirm decryption or HMAC authorization fails without overwriting the remote workspace.
 - [ ] Confirm the Worker never returns the HMAC verifier or receives the AES decryption key.
