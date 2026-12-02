@@ -103,3 +103,63 @@ test("mobile layout fits a 390px viewport without horizontal page overflow", asy
   }));
   expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport);
 });
+
+
+test("custom command bundles export and import without altering MAL", async ({ page }) => {
+  const malMutations = [];
+  page.on("request", request => {
+    if (request.url().startsWith(malOrigin + "/api/") &&
+        ["POST", "PUT", "PATCH", "DELETE"].includes(request.method())) {
+      malMutations.push(request.method());
+    }
+  });
+
+  await page.goto("./");
+  await page.getByRole("button", { name: "Settings" }).click();
+  await expect(page.getByRole("heading", { name: "Comandos personalizados" })).toBeVisible();
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: /Exportar comandos/ }).click();
+  const download = await downloadPromise;
+  const bundle = JSON.parse(await readFile(await download.path(), "utf8"));
+  expect(bundle.format).toBe("awc2027-commands");
+  expect(bundle.version).toBe(1);
+  expect(bundle.commands.length).toBeGreaterThan(0);
+
+  page.once("dialog", dialog => dialog.accept());
+  await page.locator('label.import-file').filter({ hasText: "Importar comandos" })
+    .locator('input[type="file"]').setInputFiles({
+      name: "awc2027-comandos-test.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(bundle))
+    });
+  await expect(page.getByText("Perfiles y comandos importados.")).toBeVisible();
+  expect(malMutations).toEqual([]);
+});
+
+test("mission status and text filters narrow the mission list", async ({ page }) => {
+  await page.goto("./");
+  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+
+  await page.getByRole("button", { name: /Categoría/ }).click();
+  await page.getByPlaceholder("Nombre de la categoría").fill("Filtro QA");
+  await page.getByRole("button", { name: "Crear categoría" }).click();
+
+  for (const title of ["Misión filtro alfa", "Misión filtro beta"]) {
+    await page.getByRole("button", { name: "Nueva misión" }).click();
+    await page.getByPlaceholder("Ej. Ver un anime de...").fill(title);
+    await page.getByPlaceholder("Requisitos o notas de la misión").fill("Prueba de filtros");
+    await page.locator(".form-panel select").selectOption({ label: "Filtro QA" });
+    await page.getByRole("button", { name: "Guardar misión", exact: true }).click();
+  }
+
+  const search = page.getByPlaceholder("Buscar misión, anime o MAL ID");
+  await search.fill("alfa");
+  await expect(page.getByText("Misión filtro alfa")).toBeVisible();
+  await expect(page.getByText("Misión filtro beta")).toHaveCount(0);
+  await search.clear();
+
+  await page.locator(".mission-filters select").nth(1).selectOption("unassigned");
+  await expect(page.getByText("Misión filtro alfa")).toBeVisible();
+  await expect(page.getByText("Misión filtro beta")).toBeVisible();
+});
