@@ -62,14 +62,14 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [x] Validate command bundle format, supported actions/scopes, duplicate IDs, profile references and navigation destinations before import.
 - [x] Playwright: create, edit, duplicate, favorite, delete, export and import quick commands.
 - [x] Playwright: verify global and profile-specific commands appear only in their intended profiles.
-- [ ] Playwright: execute copy-text, backup and navigation commands and verify no MAL writes.
-- [ ] Playwright: simulate a version-0 cloud endpoint and verify the UI uploads only AES-GCM ciphertext and an initial HMAC verifier.
-- [ ] Playwright: simulate a newer remote version with local edits; verify the conflict UI requires an explicit choice and signs the local upload.
+- [x] Playwright: execute copy-text, backup and navigation commands and verify no MAL writes.
+- [x] Playwright: simulate a version-0 cloud endpoint and verify the UI uploads only AES-GCM ciphertext and an initial HMAC verifier.
+- [x] Playwright: simulate a newer remote version with local edits; verify the conflict UI requires an explicit choice and signs the local upload.
 - [ ] Test the cloud-sync command and real cross-device conflicts against a configured D1 staging environment.
 - [x] Playwright: create a command profile, favorite a command, open mobile quick access at 320px and verify no horizontal overflow.
 - [ ] Test the floating favorites bar, quick menu and touch gestures on a real phone.
-- [ ] Playwright: check horizontal overflow at 320px, 768px and desktop widths, keyboard focus progression and visible focus-ring contrast.
-- [ ] Playwright: verify section select controls and the quick-access profile selector expose accessible names.
+- [x] Playwright: check horizontal overflow at 320px, 768px and desktop widths, keyboard focus progression and visible focus-ring contrast.
+- [x] Playwright: verify section select controls and the quick-access profile selector expose accessible names.
 - [ ] Manual: verify screen-reader announcements and touch navigation on a real device.
 
 ## Offline and encrypted multi-device sync
