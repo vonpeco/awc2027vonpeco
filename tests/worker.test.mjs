@@ -116,3 +116,42 @@ test("MyAnimeList proxy is strictly read-only and only forwards GET requests",as
     assert.equal(forwarded.length,1,"write attempts must never be forwarded to MAL");
   } finally { globalThis.fetch=originalFetch; }
 });
+
+
+test("workspace endpoint rejects malformed, oversized and unauthenticated initial writes",async()=>{
+  const db=makeDB();
+  const malformed=await worker.fetch(request("PUT",{baseVersion:-1,...encrypted,authKey}),{AWC_DB:db});
+  assert.equal(malformed.status,400);
+  const oversized=await worker.fetch(request("PUT",{baseVersion:0,iv:"a",ciphertext:"x".repeat(1800001),updatedAt:encrypted.updatedAt,authKey}),{AWC_DB:db});
+  assert.equal(oversized.status,400);
+  const unauthenticated=await worker.fetch(request("PUT",{baseVersion:0,...encrypted}),{AWC_DB:db});
+  assert.equal(unauthenticated.status,403);
+  const unchanged=await worker.fetch(request("GET"),{AWC_DB:db});
+  assert.deepEqual(await unchanged.json(),{version:0,record:null});
+});
+
+test("workspace CORS preflight advertises only the required methods and canonical origin",async()=>{
+  const allowed=await worker.fetch(request("OPTIONS"),{});
+  assert.equal(allowed.status,204);
+  assert.equal(allowed.headers.get("Access-Control-Allow-Origin"),origin);
+  assert.equal(allowed.headers.get("Access-Control-Allow-Methods"),"GET, PUT, OPTIONS");
+  const hostile=await worker.fetch(new Request("https://worker.test/api/workspace?id="+id,{
+    method:"OPTIONS",headers:{Origin:"https://attacker.example"}
+  }),{});
+  assert.equal(hostile.headers.get("Access-Control-Allow-Origin"),origin);
+});
+
+test("MAL proxy rejects invalid usernames and unknown routes without upstream requests",async()=>{
+  const originalFetch=globalThis.fetch;
+  let calls=0;
+  globalThis.fetch=async()=>{calls++;return new Response("{}",{status:200});};
+  try {
+    const invalidUser=await worker.fetch(new Request("https://worker.test/api/animelist?user=bad%20name"),{MAL_CLIENT_ID:"test"});
+    assert.equal(invalidUser.status,400);
+    const unknown=await worker.fetch(new Request("https://worker.test/api/unknown"),{MAL_CLIENT_ID:"test"});
+    assert.equal(unknown.status,404);
+    const missingSecret=await worker.fetch(new Request("https://worker.test/api/animelist?user=VonPeco"),{});
+    assert.equal(missingSecret.status,500);
+    assert.equal(calls,0);
+  } finally { globalThis.fetch=originalFetch; }
+});
