@@ -5,6 +5,7 @@ import { decideCloudSync } from "./syncPolicy.js";
 import { evaluateAutomaticRule as evaluateAutomaticRuleCore, evaluateMixedRule as evaluateMixedRuleCore } from "./rules.js";
 import { createBackupPayload, restoreBackupPayload, validateBackup, validateStoredWorkspace } from "./backup.js";
 import { preserveRecoveryCopy, validateRecoveryPayload } from "./recovery.js";
+import { calculateChallengeStats } from "./stats.js";
 
 type Entry = { node?: { id: number; title: string; main_picture?: { medium?: string } }; list_status?: { status?: string; score?: number; num_episodes_watched?: number; start_date?: string | null; finish_date?: string | null; updated_at?: string }; };
 type Section = "Dashboard" | "Config" | "Challenges" | "Stats" | "Import" | "Settings";
@@ -212,26 +213,7 @@ export default function App() {
     const states = entries.map(x => x.list_status?.status);
     return { total:entries.length, completed:states.filter(x=>x==="completed").length, watching:states.filter(x=>x==="watching").length, planned:states.filter(x=>x==="plan_to_watch").length };
   },[entries]);
-  const challengeStats = useMemo(() => {
-    const requirements = missions.flatMap(m => m.requirements.map(rule => ({ mission:m, rule, result:m.validationResults?.find(v=>v.ruleId===rule.id) })));
-    const assignedUnique = new Set(missions.flatMap(m=>m.assignedAnimeIds));
-    const missionComplete = missions.filter(m=>m.requirements.length>0 && m.requirements.every(rule=>m.validationResults?.find(v=>v.ruleId===rule.id)?.status==="passed")).length;
-    const activity = activityLog.filter(item=>(activityTypeFilter==="all"||item.type===activityTypeFilter)&&(activityMissionFilter==="all"||item.missionId===activityMissionFilter)&&(!activityFrom||item.at.slice(0,10)>=activityFrom)&&(!activityTo||item.at.slice(0,10)<=activityTo)).slice(0,100);
-    return {
-      assignedUnique:assignedUnique.size,
-      assignedTotal:missions.reduce((sum,m)=>sum+m.assignedAnimeIds.length,0),
-      missionComplete,
-      missionInProgress:missions.filter(m=>m.assignedAnimeIds.length>0 && !(m.requirements.length>0 && m.requirements.every(r=>m.validationResults?.find(v=>v.ruleId===r.id)?.status==="passed"))).length,
-      missionUnassigned:missions.filter(m=>m.assignedAnimeIds.length===0).length,
-      passed:requirements.filter(x=>x.result?.status==="passed").length,
-      pending:requirements.filter(x=>!x.result||x.result.status==="pending").length,
-      failed:requirements.filter(x=>x.result?.status==="failed").length,
-      automatic:requirements.filter(x=>x.rule.mode==="automatic").length,
-      manual:requirements.filter(x=>x.rule.mode==="manual").length,
-      mixed:requirements.filter(x=>x.rule.mode==="mixed").length,
-      activity
-    };
-  },[missions,entries,externalEntries,activityLog,activityTypeFilter,activityMissionFilter,activityFrom,activityTo]);
+  const challengeStats = useMemo(() => calculateChallengeStats(missions,activityLog,{type:activityTypeFilter,missionId:activityMissionFilter,from:activityFrom,to:activityTo}),[missions,activityLog,activityTypeFilter,activityMissionFilter,activityFrom,activityTo]);
   function animeByIdSafe(id:number) { return [...entries,...externalEntries].find(e=>e.node?.id===id)?.node?.title; }
   const titles:Record<Section,string> = {Dashboard:"Tu challenge, a tu manera.",Config:"Configuración",Challenges:"Tus misiones",Stats:"Estadísticas",Import:"Importar y sincronizar",Settings:"Preferencias"};
   const filteredAnime = [...entries,...externalEntries.filter(external=>!entries.some(entry=>entry.node?.id===external.node?.id))].filter(e => (e.node?.title ?? "").toLowerCase().includes(animeSearch.toLowerCase()) || String(e.node?.id ?? "").includes(animeSearch)).slice(0,30);
