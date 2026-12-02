@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Mission, ValidationRule, ValidationResult, RuleCondition, RuleGroup, RuleOperator } from "./types";
 import { createSyncCode, decryptWorkspace, deriveWorkspaceAuthKey, encryptWorkspace, hashWorkspaceSnapshot, parseSyncCode, signWorkspaceUpdate, type CloudWorkspaceRecord } from "./cloudSync.js";
+import { evaluateAutomaticRule as evaluateAutomaticRuleCore, evaluateMixedRule as evaluateMixedRuleCore } from "./rules.js";
 
 type Entry = { node?: { id: number; title: string; main_picture?: { medium?: string } }; list_status?: { status?: string; score?: number; num_episodes_watched?: number; start_date?: string | null; finish_date?: string | null; updated_at?: string }; };
 type Section = "Dashboard" | "Config" | "Challenges" | "Stats" | "Import" | "Settings";
@@ -395,52 +396,11 @@ export default function App() {
     } catch(e) { setNotice(e instanceof Error?e.message:"No se pudo buscar ese MAL ID."); }
     finally { setMalIdLoading(false); }
   }
-  function evaluateMixedRule(rule:ValidationRule,animeIds:number[],previous?:ValidationResult,availableEntries:Entry[]=[...entries,...externalEntries],dateData:Record<string,DateOverride>=dateOverrides):ValidationResult {
-    const automatic=evaluateAutomaticRule(rule,animeIds,availableEntries,dateData);
-    if(automatic.status==="failed") return {...automatic,manualConfirmed:previous?.manualConfirmed??false};
-    if(automatic.status!=="passed") return {...automatic,status:"pending",manualConfirmed:previous?.manualConfirmed??false,message:"La parte automática todavía no está cumplida o necesita datos de MAL."};
-    if(!previous?.manualConfirmed) return {...automatic,status:"pending",manualConfirmed:false,message:"La parte automática está cumplida. Falta la confirmación manual."};
-    return {...automatic,status:"passed",manualConfirmed:true,message:"Validación automática y confirmación manual completas."};
+  function evaluateAutomaticRule(rule:ValidationRule,animeIds:number[],availableEntries:Entry[]=[...entries,...externalEntries],dateData:Record<string,DateOverride>=dateOverrides):ValidationResult {
+    return evaluateAutomaticRuleCore(rule,animeIds,availableEntries,dateData);
   }
-  function evaluateAutomaticRule(rule:any, animeIds:number[], availableEntries:Entry[]=[...entries,...externalEntries],dateData:Record<string,DateOverride>=dateOverrides) {
-    const logic:RuleGroup|undefined=rule.logic;
-    const legacy:RuleGroup=logic??{id:"legacy",combinator:"AND",conditions:rule.condition?[rule.condition]:[]};
-    if(!hasRuleCondition(legacy)||!animeIds.length)return {ruleId:rule.id,status:"pending" as const,message:"Agregá condiciones y asigná al menos un anime para comprobar este requisito.",checkedAt:new Date().toISOString()};
-    function testGroup(group:RuleGroup,entry:Entry):boolean|null{
-      const values=group.conditions.map(item=>{
-        if("conditions" in item)return testGroup(item,entry);
-        let actual:string|number|null|undefined;
-        if(item.field==="title")actual=entry.node?.title;
-        if(item.field==="malId")actual=entry.node?.id;
-        if(item.field==="malStatus")actual=entry.list_status?.status;
-        if(item.field==="malScore")actual=(entry.list_status?.score??0)>0?entry.list_status?.score:undefined;
-        if(item.field==="episodesWatched")actual=entry.list_status?.num_episodes_watched;
-        const dateOverride=dateData[String(entry.node?.id??"")];
-        if(item.field==="startDate")actual=dateOverride&&Object.prototype.hasOwnProperty.call(dateOverride,"startDateEdited")?dateOverride.startDateEdited??undefined:entry.list_status?.start_date;
-        if(item.field==="finishDate")actual=dateOverride&&Object.prototype.hasOwnProperty.call(dateOverride,"finishDateEdited")?dateOverride.finishDateEdited??undefined:entry.list_status?.finish_date;
-        if(item.operator==="is_present")return actual!==undefined&&actual!==null&&actual!=="";
-        if(actual===undefined||actual===null||actual==="")return null;
-        const expected=String(item.value??"").toLowerCase(),value=String(actual).toLowerCase();
-        if(item.operator==="contains")return value.includes(expected);
-        if(item.operator==="not_equals")return value!==expected;
-        if(item.operator==="greater_than")return Number(actual)>Number(item.value);
-        if(item.operator==="less_than")return Number(actual)<Number(item.value);
-        if(item.operator==="after")return String(actual)>String(item.value);
-        if(item.operator==="before")return String(actual)<String(item.value);
-        return value===expected;
-      });
-      const known=values.filter((v):v is boolean=>v!==null);
-      if(group.combinator==="OR"){if(known.some(Boolean))return true;if(known.length===values.length)return false;return null;}
-      if(known.some(v=>!v))return false;
-      if(known.length===values.length)return true;
-      return null;
-    }
-    let matched=false,checked=0,unknown=false;
-    for(const id of animeIds){const entry=availableEntries.find(e=>e.node?.id===id);if(!entry?.node){unknown=true;continue;}const result=testGroup(legacy,entry);if(result===true){matched=true;break;}if(result===null)unknown=true;else checked++;}
-    const checkedAt=new Date().toISOString();
-    if(matched)return {ruleId:rule.id,status:"passed" as const,message:"Un anime asignado cumple la estructura de condiciones.",checkedAt};
-    if(unknown||!checked)return {ruleId:rule.id,status:"pending" as const,message:"Faltan datos de MAL para comprobar todos los grupos.",checkedAt};
-    return {ruleId:rule.id,status:"failed" as const,message:"Ningún anime asignado cumple la estructura de condiciones.",checkedAt};
+  function evaluateMixedRule(rule:ValidationRule,animeIds:number[],previous?:ValidationResult,availableEntries:Entry[]=[...entries,...externalEntries],dateData:Record<string,DateOverride>=dateOverrides):ValidationResult {
+    return evaluateMixedRuleCore(rule,animeIds,previous,availableEntries,dateData);
   }
   function startEditRule(missionId:string, rule:ValidationRule) {
     setEditingRuleId(rule.id);setRuleEditor({missionId,mode:rule.mode==="manual"?"manual":rule.mode==="mixed"?"mixed":"automatic"});setRuleNameDraft(rule.name);setRuleTemplateLinkId(rule.templateId??null);setTemplateChoiceId(rule.templateId??"");setTemplateLinkTouched(false);
