@@ -197,7 +197,7 @@ export default function App() {
   },[missions,entries,externalEntries,activityLog,activityTypeFilter,activityMissionFilter,activityFrom,activityTo]);
   function animeByIdSafe(id:number) { return [...entries,...externalEntries].find(e=>e.node?.id===id)?.node?.title; }
   const titles:Record<Section,string> = {Dashboard:"Tu challenge, a tu manera.",Config:"Configuración",Challenges:"Tus misiones",Stats:"Estadísticas",Import:"Importar y sincronizar",Settings:"Preferencias"};
-  const filteredAnime = [...entries,...externalEntries].filter(e => (e.node?.title ?? "").toLowerCase().includes(animeSearch.toLowerCase()) || String(e.node?.id ?? "").includes(animeSearch)).slice(0,30);
+  const filteredAnime = [...entries,...externalEntries.filter(external=>!entries.some(entry=>entry.node?.id===external.node?.id))].filter(e => (e.node?.title ?? "").toLowerCase().includes(animeSearch.toLowerCase()) || String(e.node?.id ?? "").includes(animeSearch)).slice(0,30);
   const filteredMissionIds=new Set(missions.filter(m=>{
     const query=missionSearch.trim().toLowerCase();
     const complete=m.requirements.length>0&&m.requirements.every(rule=>m.validationResults?.find(result=>result.ruleId===rule.id)?.status==="passed");
