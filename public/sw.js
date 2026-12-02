@@ -18,9 +18,14 @@ async function networkFirst(request, cacheKey = request) {
     }
     return response;
   } catch {
-    return (await cache.match(request)) ||
-      (cacheKey !== request ? await cache.match(cacheKey) : undefined) ||
-      Response.error();
+    const fallback = await cache.match(request) ||
+      (cacheKey !== request ? await cache.match(cacheKey) : undefined);
+    if (fallback) return fallback;
+    if (request.mode === "navigate") {
+      const shell = await cache.match(new URL(BASE, self.location.origin).href);
+      if (shell) return shell;
+    }
+    return Response.error();
   }
 }
 
