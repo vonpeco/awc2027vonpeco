@@ -415,3 +415,27 @@ test("custom missions and categories can be edited and deleted", async ({ page }
   await category.getByRole("button", { name: "Eliminar categoría" }).click();
   await expect(page.getByText("CRUD QA")).toHaveCount(0);
 });
+
+
+test("invalid backup import is rejected without replacing the current workspace", async ({ page }) => {
+  await page.goto("./");
+  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await page.getByRole("button", { name: /Categoría/ }).click();
+  await page.getByPlaceholder("Nombre de la categoría").fill("Backup seguro QA");
+  await page.getByRole("button", { name: "Crear categoría" }).click();
+  await page.getByRole("button", { name: "Nueva misión" }).click();
+  await page.getByPlaceholder("Ej. Ver un anime de...").fill("Misión que debe conservarse");
+  await page.getByPlaceholder("Requisitos o notas de la misión").fill("No reemplazar ante un archivo inválido");
+  await page.locator(".form-panel select").selectOption({ label: "Backup seguro QA" });
+  await page.getByRole("button", { name: "Guardar misión", exact: true }).click();
+
+  await page.locator("button.nav").filter({ hasText: "Import" }).click();
+  await page.locator(".import-file input[type=file]").setInputFiles({
+    name: "respaldo-invalido.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ format: "wrong-format", version: 99 }))
+  });
+  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await expect(page.getByText("Misión que debe conservarse")).toBeVisible();
+  await expect(page.locator(".category-block").filter({ hasText: "Backup seguro QA" })).toBeVisible();
+});
