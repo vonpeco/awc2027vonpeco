@@ -1,0 +1,25 @@
+name: Browser end-to-end checks
+
+on:
+  push:
+    branches: ["feature/react-foundation"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  browser-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run browser end-to-end checks
+        run: npm run test:e2e
