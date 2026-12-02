@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import type { Mission, ValidationRule, RuleCondition, RuleGroup } from "./types";
+import type { Mission, ValidationRule, ValidationResult, RuleCondition, RuleGroup } from "./types";
 
 type Entry = { node?: { id: number; title: string; main_picture?: { medium?: string } }; list_status?: { status?: string; score?: number; num_episodes_watched?: number; start_date?: string | null; finish_date?: string | null; updated_at?: string }; };
 type Section = "Dashboard" | "Config" | "Challenges" | "Stats" | "Import" | "Settings";
@@ -54,7 +54,7 @@ export default function App() {
   const [notice,setNotice] = useState("");
   const [showCategoryForm,setShowCategoryForm] = useState(false);
   const [showMissionForm,setShowMissionForm] = useState(false);
-  const [ruleEditor,setRuleEditor] = useState<{missionId:string;mode:"automatic"|"manual"}|null>(null);
+  const [ruleEditor,setRuleEditor] = useState<{missionId:string;mode:"automatic"|"manual"|"mixed"}|null>(null);
   const [editingRuleId,setEditingRuleId] = useState<string|null>(null);
   const [ruleNameDraft,setRuleNameDraft] = useState("");
   const [ruleLogicDraft,setRuleLogicDraft] = useState<RuleGroup>({id:crypto.randomUUID(),combinator:"AND",conditions:[{id:crypto.randomUUID(),field:"title",operator:"contains",value:""}]});
@@ -104,8 +104,10 @@ export default function App() {
       setMissions(old=>old.map(m=>({
         ...m,
         validationResults:m.requirements.map(rule=>{
+          const previous=m.validationResults?.find(v=>v.ruleId===rule.id);
           if(rule.mode==="automatic") return evaluateAutomaticRule(rule,m.assignedAnimeIds,availableEntries);
-          return m.validationResults?.find(v=>v.ruleId===rule.id)??{ruleId:rule.id,status:"pending" as const,message:"Requiere confirmación manual"};
+          if(rule.mode==="mixed") return evaluateMixedRule(rule,m.assignedAnimeIds,previous,availableEntries);
+          return previous??{ruleId:rule.id,status:"pending" as const,message:"Requiere confirmación manual"};
         })
       })));
       setLastSync(new Date().toLocaleString("es-AR"));
@@ -186,7 +188,7 @@ export default function App() {
     const usedMissions = missions.filter(m=>m.id!==missionId && m.assignedAnimeIds.includes(animeId));
     if (usedMissions.length && !window.confirm("Este anime ya está asignado a "+usedMissions.map(m=>"«"+m.title+"»").join(", ")+". Querés reutilizarlo también en esta misión?")) return;
     const at=new Date().toISOString();
-    setMissions(old=>old.map(m=>{if(m.id!==missionId)return m;const already=m.assignedAnimeIds.includes(animeId);if(already)return m;const ids=[...m.assignedAnimeIds,animeId];return {...m,assignedAnimeIds:ids,assignmentHistory:[...(m.assignmentHistory??[]),{animeId,action:"assigned" as const,at,relatedMissionIds:usedMissions.map(x=>x.id)}],status:"in_progress",validationResults:(m.validationResults??[]).map(v=>{const rule=m.requirements.find(r=>r.id===v.ruleId);return rule?.mode==="automatic"?evaluateAutomaticRule(rule,ids):v;}),updatedAt:at};}));
+    setMissions(old=>old.map(m=>{if(m.id!==missionId)return m;const already=m.assignedAnimeIds.includes(animeId);if(already)return m;const ids=[...m.assignedAnimeIds,animeId];return {...m,assignedAnimeIds:ids,assignmentHistory:[...(m.assignmentHistory??[]),{animeId,action:"assigned" as const,at,relatedMissionIds:usedMissions.map(x=>x.id)}],status:"in_progress",validationResults:(m.validationResults??[]).map(v=>{const rule=m.requirements.find(r=>r.id===v.ruleId);return rule?.mode==="automatic"?evaluateAutomaticRule(rule,ids):rule?.mode==="mixed"?evaluateMixedRule(rule,ids,v):v;}),updatedAt:at};}));
     addActivity("assignment","Anime asignado",(animeByIdSafe(animeId)??"MAL #"+animeId)+" · "+(missions.find(m=>m.id===missionId)?.title??"Misión"),{missionId,animeId});
   }
   async function lookupAndAssignAnime(missionId:string) {
@@ -208,6 +210,13 @@ export default function App() {
       setMalIdEditor(null);setMalIdDraft("");setNotice("Anime encontrado y asignado manualmente.");
     } catch(e) { setNotice(e instanceof Error?e.message:"No se pudo buscar ese MAL ID."); }
     finally { setMalIdLoading(false); }
+  }
+  function evaluateMixedRule(rule:ValidationRule,animeIds:number[],previous?:ValidationResult,availableEntries:Entry[]=[...entries,...externalEntries]):ValidationResult {
+    const automatic=evaluateAutomaticRule(rule,animeIds,availableEntries);
+    if(automatic.status==="failed") return {...automatic,manualConfirmed:previous?.manualConfirmed??false};
+    if(automatic.status!=="passed") return {...automatic,status:"pending",manualConfirmed:previous?.manualConfirmed??false,message:"La parte automática todavía no está cumplida o necesita datos de MAL."};
+    if(!previous?.manualConfirmed) return {...automatic,status:"pending",manualConfirmed:false,message:"La parte automática está cumplida. Falta la confirmación manual."};
+    return {...automatic,status:"passed",manualConfirmed:true,message:"Validación automática y confirmación manual completas."};
   }
   function evaluateAutomaticRule(rule:any, animeIds:number[], availableEntries:Entry[]=[...entries,...externalEntries]) {
     const logic:RuleGroup|undefined=rule.logic;
@@ -266,9 +275,10 @@ export default function App() {
       const clean=(group:RuleGroup):RuleGroup=>({...group,conditions:group.conditions.filter(item=>"conditions" in item?hasRuleCondition(item):String(item.value??"").trim().length>0).map(item=>"conditions" in item?clean(item):{...item,value:item.field==="malId"?Number(item.value):String(item.value).trim()})});
       const logic=clean(ruleLogicDraft);
       const name=validLeaves.map(condition=>(condition.field==="title"?"Título contiene ":condition.field==="malId"?"MAL ID es ":"Estado MAL es ")+String(condition.value)).join(" · ");
-      rule={id:previous?.id??crypto.randomUUID(),name,mode:"automatic",condition:validLeaves[0],logic};
+      rule={id:previous?.id??crypto.randomUUID(),name:ruleEditor.mode==="mixed"?(ruleNameDraft.trim()||name):name,mode:ruleEditor.mode==="mixed"?"mixed":"automatic",condition:validLeaves[0],logic,manualConfirmationRequired:ruleEditor.mode==="mixed",allowComment:true};
     }
-    const result=rule.mode==="automatic"?evaluateAutomaticRule(rule,mission.assignedAnimeIds):previous?mission.validationResults?.find(v=>v.ruleId===rule.id)??{ruleId:rule.id,status:"pending" as const,message:"Requiere confirmación manual"}:{ruleId:rule.id,status:"pending" as const,message:"Requiere confirmación manual"};
+    const previousResult=previous?mission.validationResults?.find(v=>v.ruleId===rule.id):undefined;
+    const result=rule.mode==="automatic"?evaluateAutomaticRule(rule,mission.assignedAnimeIds):rule.mode==="mixed"?evaluateMixedRule(rule,mission.assignedAnimeIds,previousResult):previousResult??{ruleId:rule.id,status:"pending" as const,message:"Requiere confirmación manual"};
     setMissions(old=>old.map(m=>m.id===mission.id?{...m,requirements:previous?m.requirements.map(r=>r.id===rule.id?rule:r):[...m.requirements,rule],validationResults:previous?(m.validationResults??[]).map(v=>v.ruleId===rule.id?result:v):[...(m.validationResults??[]),result],updatedAt:new Date().toISOString()}:m));
     addActivity("validation",previous?"Requisito editado":"Requisito creado",rule.name,{missionId:mission.id});
     setRuleEditor(null);setEditingRuleId(null);setRuleNameDraft("");setRuleLogicDraft({id:crypto.randomUUID(),combinator:"AND",conditions:[{id:crypto.randomUUID(),field:"title",operator:"contains",value:""}]});setNotice(previous?"Requisito actualizado.":"Requisito agregado.");
@@ -290,8 +300,9 @@ export default function App() {
     addActivity("validation","Requisito eliminado",removed?.name??"Requisito",{missionId});
   }
   function confirmRule(missionId:string, ruleId:string, confirmed:boolean) {
-    const ruleName=missions.find(m=>m.id===missionId)?.requirements.find(r=>r.id===ruleId)?.name??"Requisito";
-    setMissions(old=>old.map(m=>m.id===missionId?{...m,validationResults:(m.validationResults??[]).map(v=>v.ruleId===ruleId?{...v,status:confirmed?"passed":"pending",manualConfirmed:confirmed,checkedAt:new Date().toISOString(),message:confirmed?"Confirmada manualmente":"Pendiente de confirmación"}:v),updatedAt:new Date().toISOString()}:m));
+    const rule=missions.find(m=>m.id===missionId)?.requirements.find(r=>r.id===ruleId);
+    const ruleName=rule?.name??"Requisito";
+    setMissions(old=>old.map(m=>m.id===missionId?{...m,validationResults:(m.validationResults??[]).map(v=>{if(v.ruleId!==ruleId)return v;const checkedAt=new Date().toISOString();if(rule?.mode==="mixed"){const auto=evaluateAutomaticRule(rule,m.assignedAnimeIds);const status=auto.status==="failed"?"failed":auto.status==="passed"&&confirmed?"passed":"pending";return {...auto,status,manualConfirmed:confirmed,checkedAt,message:status==="passed"?"Validación automática y confirmación manual completas.":auto.status==="failed"?auto.message:"Falta completar ambas partes de la validación."};}return {...v,status:confirmed?"passed":"pending",manualConfirmed:confirmed,checkedAt,message:confirmed?"Confirmada manualmente":"Pendiente de confirmación"};}),updatedAt:new Date().toISOString()}:m));
     addActivity("validation",confirmed?"Validación confirmada":"Validación reabierta",ruleName,{missionId});
   }
   function removeAnime(missionId:string, animeId:number) {
