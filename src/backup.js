@@ -103,3 +103,41 @@ export function validateStoredWorkspace(data, checks) {
   }
   return { ok: true, error: "" };
 }
+
+
+const cloneJson = value => JSON.parse(JSON.stringify(value));
+
+/** Builds a portable backup from the complete local AWC workspace. */
+export function createBackupPayload(workspace, metadata = {}) {
+  return {
+    format: "awc2027-backup", version: 1,
+    exportedAt: metadata.exportedAt ?? new Date().toISOString(),
+    username: metadata.username ?? "VonPeco",
+    categories: cloneJson(workspace.categories ?? []),
+    missions: cloneJson(workspace.missions ?? []),
+    externalEntries: cloneJson(workspace.externalEntries ?? []),
+    cachedEntries: cloneJson(workspace.cachedEntries ?? []),
+    ruleTemplates: cloneJson(workspace.ruleTemplates ?? []),
+    activityLog: cloneJson(workspace.activityLog ?? []),
+    dateOverrides: cloneJson(workspace.dateOverrides ?? {}),
+    profiles: cloneJson(workspace.profiles ?? []),
+    activeProfileId: workspace.activeProfileId,
+    commands: cloneJson(workspace.commands ?? [])
+  };
+}
+
+/** Produces the exact workspace fields restored by the import flow. */
+export function restoreBackupPayload(data) {
+  return {
+    categories: data.categories.map((category, index) => ({ ...cloneJson(category), kind: category.kind === "official" ? "official" : "custom", order: typeof category.order === "number" ? category.order : index })),
+    missions: cloneJson(data.missions),
+    externalEntries: cloneJson(data.externalEntries),
+    cachedEntries: cloneJson(Array.isArray(data.cachedEntries) ? data.cachedEntries : []),
+    ruleTemplates: cloneJson(Array.isArray(data.ruleTemplates) ? data.ruleTemplates : []),
+    activityLog: cloneJson(Array.isArray(data.activityLog) ? data.activityLog : []),
+    dateOverrides: cloneJson(data.dateOverrides && typeof data.dateOverrides === "object" ? data.dateOverrides : {}),
+    profiles: cloneJson(Array.isArray(data.profiles) && data.profiles.length ? data.profiles : undefined),
+    activeProfileId: typeof data.activeProfileId === "string" ? data.activeProfileId : undefined,
+    commands: Array.isArray(data.commands) ? cloneJson(data.commands).map(command => command.id === "cmd-sync" && command.name === "Sincronizar MAL" ? { ...command, name: "Actualizar MAL (solo lectura)" } : command) : undefined
+  };
+}
