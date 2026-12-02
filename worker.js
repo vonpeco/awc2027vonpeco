@@ -11,6 +11,24 @@ function cors(origin) {
     "Vary": "Origin"
   };
 }
+function hexToBytes(hex) {
+  return Uint8Array.from(hex.match(/.{2}/g) || [], part => Number.parseInt(part, 16));
+}
+function bytesToHex(bytes) {
+  return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+}
+async function signUpdate(authKey, baseVersion, updatedAt, iv, ciphertext) {
+  const key = await crypto.subtle.importKey("raw", hexToBytes(authKey), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const message = new TextEncoder().encode([baseVersion, updatedAt, iv, ciphertext].join("\n"));
+  const signature = await crypto.subtle.sign("HMAC", key, message);
+  return bytesToHex(new Uint8Array(signature));
+}
+function safeEqual(left, right) {
+  if (typeof left !== "string" || typeof right !== "string" || left.length !== right.length) return false;
+  let difference = 0;
+  for (let index = 0; index < left.length; index++) difference |= left.charCodeAt(index) ^ right.charCodeAt(index);
+  return difference === 0;
+}
 function json(data, status, origin) {
   return new Response(JSON.stringify(data), {
     status,
@@ -24,7 +42,7 @@ async function workspaceRoute(request, env, incoming, origin) {
   if (!/^[a-f0-9]{32}$/.test(id)) return json({ error: "Identificador de sincronización inválido." }, 400, origin);
 
   const selectCurrent = () => env.AWC_DB.prepare(
-    "SELECT version, updated_at, iv, ciphertext FROM awc_workspaces WHERE id = ?"
+    "SELECT version, updated_at, iv, ciphertext, auth_key FROM awc_workspaces WHERE id = ?"
   ).bind(id).first();
 
   const toRecord = row => row ? {
@@ -47,7 +65,7 @@ async function workspaceRoute(request, env, incoming, origin) {
   if (!Number.isInteger(body?.baseVersion) || body.baseVersion < 0 ||
       typeof body?.iv !== "string" || body.iv.length > 128 ||
       typeof body?.ciphertext !== "string" || body.ciphertext.length > 1800000 ||
-      typeof body?.updatedAt !== "string") {
+      typeof body?.updatedAt !== "string" || (body.baseVersion === 0 ? !/^[a-f0-9]{64}$/.test(body.authKey || "") : !/^[a-f0-9]{64}$/.test(body.auth || ""))) {
     return json({ error: "El paquete de sincronización está incompleto o supera el tamaño permitido." }, 400, origin);
   }
 
