@@ -319,6 +319,7 @@ test("updating a linked template propagates the new rule to every linked mission
   await first.locator(".rule-condition-row input").fill("Actualizada");
   await first.getByRole("button", { name: "Guardar requisito" }).click();
   page.once("dialog", dialog => dialog.accept("Plantilla propagable actualizada"));
+  await expect(first.getByRole("button", { name: "Actualizar plantilla vinculada" })).toHaveCount(1);
   await first.getByRole("button", { name: "Actualizar plantilla vinculada" }).click();
 
   const second = page.locator(".mission-card").filter({ hasText: "Misión receptora B" });
