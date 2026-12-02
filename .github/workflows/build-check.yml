@@ -4,7 +4,7 @@ on:
   push:
     branches: ["feature/react-foundation", "feature/preview-demo-mode"]
   pull_request:
-    branches: ["main"]
+    branches: ["main", "feature/react-foundation"]
 
 jobs:
   build:
