@@ -20,3 +20,7 @@ jobs:
         run: npm install
       - name: Build application
         run: npm run build
+      - name: Check Worker and service worker syntax
+        run: node --check worker.js && node --check public/sw.js
+      - name: Test encrypted workspace Worker API
+        run: node --test tests/worker.test.mjs
