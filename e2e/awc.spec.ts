@@ -660,3 +660,43 @@ test("a valid official pack preserves personal content and protects/restores off
   await expect(page.getByText("Misión oficial original QA")).toBeVisible();
   await expect(page.getByText("Misión personal preservada")).toBeVisible();
 });
+
+
+test("mixed validation requires both the automatic match and manual confirmation", async ({ page }) => {
+  await page.unroute(malOrigin + "/api/animelist**");
+  await page.route(malOrigin + "/api/animelist**", route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({
+      data: [{
+        node: { id: 5114, title: "Alpha Test Anime", main_picture: { medium: "" } },
+        list_status: { status: "completed" }
+      }],
+      paging: {}
+    })
+  }));
+
+  await page.goto("./");
+  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await page.getByRole("button", { name: /Categoría/ }).click();
+  await page.getByPlaceholder("Nombre de la categoría").fill("Mixto QA");
+  await page.getByRole("button", { name: "Crear categoría" }).click();
+  await page.getByRole("button", { name: "Nueva misión" }).click();
+  await page.getByPlaceholder("Ej. Ver un anime de...").fill("Misión mixta QA");
+  await page.getByPlaceholder("Requisitos o notas de la misión").fill("Validación automática y manual");
+  await page.locator(".form-panel select").selectOption({ label: "Mixto QA" });
+  await page.locator(".anime-option").filter({ hasText: "Alpha Test Anime" }).click();
+  await page.getByRole("button", { name: "Guardar misión", exact: true }).click();
+
+  const mission = page.locator(".mission-card").filter({ hasText: "Misión mixta QA" });
+  await mission.getByRole("button", { name: "＋ Requisito mixto" }).click();
+  await mission.getByPlaceholder("Qué vas a comprobar manualmente").fill("Revisión humana");
+  await mission.locator(".rule-condition-row input").fill("Alpha");
+  await mission.getByRole("button", { name: "Guardar requisito" }).click();
+
+  const mixedRule = mission.locator(".validation-item").filter({ hasText: "Revisión humana" });
+  await expect(mixedRule).toContainText("PENDIENTE");
+  await mixedRule.locator('input[type="checkbox"]').check();
+  await expect(mixedRule).toContainText("CUMPLIDA");
+  await expect(mixedRule).toContainText("Validación automática y confirmación manual completas.");
+});
