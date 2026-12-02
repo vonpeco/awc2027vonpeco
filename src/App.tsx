@@ -38,8 +38,6 @@ export default function App() {
   const [ruleEditor,setRuleEditor] = useState<{missionId:string;mode:"automatic"|"manual"}|null>(null);
   const [editingRuleId,setEditingRuleId] = useState<string|null>(null);
   const [ruleNameDraft,setRuleNameDraft] = useState("");
-  const [ruleFieldDraft,setRuleFieldDraft] = useState<"title"|"malId"|"malStatus">("title");
-  const [ruleValueDraft,setRuleValueDraft] = useState("");
   const [ruleCombinatorDraft,setRuleCombinatorDraft] = useState<"AND"|"OR">("AND");
   const [ruleConditionsDraft,setRuleConditionsDraft] = useState<Array<{field:"title"|"malId"|"malStatus";value:string}>>([{field:"title",value:""}]);
   const [commentEditor,setCommentEditor] = useState<{missionId:string;ruleId:string}|null>(null);
