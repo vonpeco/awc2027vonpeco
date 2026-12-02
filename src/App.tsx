@@ -21,7 +21,7 @@ type CommandProfile = { id:string; name:string; description?:string };
 type QuickCommand = { id:string; name:string; action:CommandAction; target?:Section; scope:"global"|"profile"; profileId?:string; favorite:boolean; payload?:string };
 type CloudConflict = { version:number; record:CloudWorkspaceRecord };
 const sections: {name:Section;icon:string}[] = [{name:"Dashboard",icon:"⌂"},{name:"Config",icon:"⚙"},{name:"Challenges",icon:"▦"},{name:"Stats",icon:"◷"},{name:"Import",icon:"⇧"},{name:"Settings",icon:"☷"}];
-const workerUrl = "https://mal-awc2027.madcapsoru.workers.dev";
+const workerUrl = window.location.hostname === "awc2027vonpeco-preview-git-feature-react-b64334-madcapsoru-5271.vercel.app" ? "https://mal-awc2027-staging.madcapsoru.workers.dev" : "https://mal-awc2027.madcapsoru.workers.dev";
 const cloudWorkerUrl = "https://awc2027-sync-staging.madcapsoru.workers.dev";
 const storageKey = "awc2027-vonpeco-workspace-v1";
 function isRecord(value:unknown):value is Record<string,any>{return typeof value==="object"&&value!==null&&!Array.isArray(value);}
