@@ -1,6 +1,6 @@
 const ALLOWED_ORIGINS = new Set([
   "https://vonpeco.github.io",
-  "https://awc2027vonpeco-preview-madcapsoru-5271.vercel.app"
+  "https://awc2027vonpeco-preview-git-feature-react-b64334-madcapsoru-5271.vercel.app"
 ]);
 
 function cors(origin) {
