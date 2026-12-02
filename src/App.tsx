@@ -72,6 +72,14 @@ export default function App() {
         offset += batch.length;
       }
       setEntries(all);
+      const availableEntries=[...all,...externalEntries];
+      setMissions(old=>old.map(m=>({
+        ...m,
+        validationResults:m.requirements.map(rule=>{
+          if(rule.mode==="automatic") return evaluateAutomaticRule(rule,m.assignedAnimeIds,availableEntries);
+          return m.validationResults?.find(v=>v.ruleId===rule.id)??{ruleId:rule.id,status:"pending" as const,message:"Requiere confirmación manual"};
+        })
+      })));
       setLastSync(new Date().toLocaleString("es-AR"));
     } catch (e) { setError(e instanceof Error ? e.message : "No se pudo conectar con MAL."); }
     finally { setLoading(false); }
@@ -128,13 +136,13 @@ export default function App() {
     } catch(e) { setNotice(e instanceof Error?e.message:"No se pudo buscar ese MAL ID."); }
     finally { setMalIdLoading(false); }
   }
-  function evaluateAutomaticRule(rule:any, animeIds:number[]) {
+  function evaluateAutomaticRule(rule:any, animeIds:number[], availableEntries:Entry[]=[...entries,...externalEntries]) {
     const condition = rule.condition;
     if (!condition || !animeIds.length) return {ruleId:rule.id,status:"pending" as const,message:"Asigná al menos un anime para comprobar este requisito.",checkedAt:new Date().toISOString()};
     let checked = 0;
     let matched = false;
     for (const id of animeIds) {
-      const entry = [...entries,...externalEntries].find(e=>e.node?.id===id);
+      const entry = availableEntries.find(e=>e.node?.id===id);
       if (!entry?.node) continue;
       let actual: string | number | undefined;
       if (condition.field==="title") actual=entry.node.title;
