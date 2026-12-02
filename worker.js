@@ -1,6 +1,5 @@
 const ALLOWED_ORIGIN = "https://vonpeco.github.io";
 const MAL_API = "https://api.myanimelist.net/v2";
-const WORKSPACE_PREFIX = "awc2027:workspace:";
 
 function cors(origin) {
   const allowed = origin === ALLOWED_ORIGIN ? origin : ALLOWED_ORIGIN;
