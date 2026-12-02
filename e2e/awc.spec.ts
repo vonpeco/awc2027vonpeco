@@ -853,3 +853,36 @@ test("keyboard navigation and responsive layouts remain usable at 320px, 768px a
   expect(secondFocus.label || secondFocus.text).toBeTruthy();
   await expect(page.getByRole("navigation").getByRole("button", { name: "Challenges" })).toBeVisible();
 });
+
+
+test("MAL list pagination loads every page into the local anime picker", async ({ page }) => {
+  const offsets = [];
+  await page.unroute(malOrigin + "/api/animelist**");
+  await page.route(malOrigin + "/api/animelist**", route => {
+    const url = new URL(route.request().url());
+    const offset = Number(url.searchParams.get("offset") || 0);
+    offsets.push(offset);
+    const data = offset === 0
+      ? [{ node: { id: 101, title: "Anime página uno" }, list_status: { status: "completed" } }]
+      : [{ node: { id: 202, title: "Anime página dos" }, list_status: { status: "watching" } }];
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ data, paging: offset === 0 ? { next: "https://example.test/next" } : {} })
+    });
+  });
+
+  await page.goto("./");
+  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await page.getByRole("button", { name: /Categoría/ }).click();
+  await page.getByPlaceholder("Nombre de la categoría").fill("Paginación MAL QA");
+  await page.getByRole("button", { name: "Crear categoría" }).click();
+  await page.getByRole("button", { name: "Nueva misión" }).click();
+  await page.getByPlaceholder("Ej. Ver un anime de...").fill("Misión paginación QA");
+  await page.getByPlaceholder("Requisitos o notas de la misión").fill("Lista completa");
+  await page.locator(".form-panel select").selectOption({ label: "Paginación MAL QA" });
+  await expect(page.locator(".anime-option").filter({ hasText: "Anime página uno" })).toBeVisible();
+  await expect(page.locator(".anime-option").filter({ hasText: "Anime página dos" })).toBeVisible();
+  expect(offsets).toContain(0);
+  expect(offsets).toContain(1);
+});
