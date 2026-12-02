@@ -11,6 +11,10 @@ const storageKey = "awc2027-vonpeco-workspace-v1";
 export default function App() {
   const [active,setActive] = useState<Section>("Dashboard");
   const [entries,setEntries] = useState<Entry[]>([]);
+  const [externalEntries,setExternalEntries] = useState<Entry[]>([]);
+  const [malIdEditor,setMalIdEditor] = useState<string|null>(null);
+  const [malIdDraft,setMalIdDraft] = useState("");
+  const [malIdLoading,setMalIdLoading] = useState(false);
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState("");
   const [lastSync,setLastSync] = useState("");
@@ -36,16 +40,17 @@ export default function App() {
     try {
       const saved = localStorage.getItem(storageKey);
       if (saved) {
-        const parsed = JSON.parse(saved) as { categories?: Category[]; missions?: Mission[] };
+        const parsed = JSON.parse(saved) as { categories?: Category[]; missions?: Mission[]; externalEntries?: Entry[] };
         setCategories(parsed.categories ?? []);
         setMissions(parsed.missions ?? []);
+        setExternalEntries(parsed.externalEntries ?? []);
       }
     } catch { setNotice("No se pudieron recuperar los datos guardados en este navegador."); }
   }, []);
   useEffect(() => {
-    try { localStorage.setItem(storageKey, JSON.stringify({ categories, missions })); }
+    try { localStorage.setItem(storageKey, JSON.stringify({ categories, missions, externalEntries })); }
     catch { setNotice("No se pudieron guardar los cambios en este navegador."); }
-  }, [categories,missions]);
+  }, [categories,missions,externalEntries]);
 
   async function loadAnime() {
     setLoading(true); setError("");
@@ -89,13 +94,33 @@ export default function App() {
     if (used && !window.confirm("Este anime ya está asignado a «"+used.title+"». Querés reutilizarlo también en esta misión?")) return;
     setMissions(old=>old.map(m=>{if(m.id!==missionId)return m;const ids=m.assignedAnimeIds.includes(animeId)?m.assignedAnimeIds:[...m.assignedAnimeIds,animeId];return {...m,assignedAnimeIds:ids,status:"in_progress",validationResults:(m.validationResults??[]).map(v=>{const rule=m.requirements.find(r=>r.id===v.ruleId);return rule?.mode==="automatic"?evaluateAutomaticRule(rule,ids):v;}),updatedAt:new Date().toISOString()};}));
   }
+  async function lookupAndAssignAnime(missionId:string) {
+    const raw=malIdDraft.trim();
+    if (!/^\\d+$/.test(raw) || Number(raw)<=0) { setNotice("Ingresá un MAL ID numérico válido."); return; }
+    const id=Number(raw);
+    setMalIdLoading(true);
+    try {
+      let found=[...entries,...externalEntries].find(e=>e.node?.id===id);
+      if (!found) {
+        const response=await fetch(workerUrl+"/api/anime/"+id);
+        const data=await response.json();
+        if (!response.ok) throw new Error(data.error || (response.status===404?"No encontramos ese anime en MAL.":"No se pudo consultar MyAnimeList."));
+        if (!data?.id || !data?.title) throw new Error("MyAnimeList no devolvió una ficha válida para ese ID.");
+        found={node:{id:data.id,title:data.title,main_picture:data.main_picture}};
+        setExternalEntries(old=>old.some(e=>e.node?.id===id)?old:[...old,found!]);
+      }
+      assignAnime(missionId,id);
+      setMalIdEditor(null);setMalIdDraft("");setNotice("Anime encontrado y asignado manualmente.");
+    } catch(e) { setNotice(e instanceof Error?e.message:"No se pudo buscar ese MAL ID."); }
+    finally { setMalIdLoading(false); }
+  }
   function evaluateAutomaticRule(rule:any, animeIds:number[]) {
     const condition = rule.condition;
     if (!condition || !animeIds.length) return {ruleId:rule.id,status:"pending" as const,message:"Asigná al menos un anime para comprobar este requisito.",checkedAt:new Date().toISOString()};
     let checked = 0;
     let matched = false;
     for (const id of animeIds) {
-      const entry = entries.find(e=>e.node?.id===id);
+      const entry = [...entries,...externalEntries].find(e=>e.node?.id===id);
       if (!entry?.node) continue;
       let actual: string | number | undefined;
       if (condition.field==="title") actual=entry.node.title;
@@ -151,7 +176,7 @@ export default function App() {
   function removeAnime(missionId:string, animeId:number) {
     setMissions(old=>old.map(m=>{if(m.id!==missionId)return m;const ids=m.assignedAnimeIds.filter(id=>id!==animeId);return {...m,assignedAnimeIds:ids,status:ids.length===0?"unassigned":m.status,validationResults:(m.validationResults??[]).map(v=>{const rule=m.requirements.find(r=>r.id===v.ruleId);return rule?.mode==="automatic"?evaluateAutomaticRule(rule,ids):v;}),updatedAt:new Date().toISOString()};}));
   }
-  const animeById = (id:number) => entries.find(e=>e.node?.id===id)?.node;
+  const animeById = (id:number) => [...entries,...externalEntries].find(e=>e.node?.id===id)?.node;
   return <div className="shell">
     <aside className="sidebar"><a className="brand" href="#home" onClick={e=>{e.preventDefault();setActive("Dashboard");}}><span className="brand-mark">P</span><span><b>AWC <i>2027</i></b><small>VONPECO EDITION</small></span></a><div className="side-label">ESPACIO DE TRABAJO</div><nav>{sections.map(s=><button key={s.name} className={active===s.name?"nav active":"nav"} onClick={()=>setActive(s.name)}><span>{s.icon}</span>{s.name}</button>)}</nav><div className="profile"><div className="avatar">V</div><div><b>VonPeco</b><small>MyAnimeList</small></div><span className="online"/></div><small className="version">AWC 2027 · PREVIEW 0.2</small></aside>
     <main><header className="topbar"><span>AWC 2027 <i>/</i> {active}</span><div className="sync"><span className={error?"dot warn":loading?"dot loading":"dot"}/>{error?"Conexión pendiente":loading?"Conectando con MAL":"MAL conectado"}<button onClick={()=>void loadAnime()} aria-label="Actualizar">↻</button></div></header>
@@ -170,7 +195,7 @@ export default function App() {
         {!categories.length&&!showCategoryForm&&<div className="empty-state"><span>▦</span><h3>Tu espacio de Challenges está listo</h3><p>Podés crear categorías personales y misiones propias. Las categorías oficiales y sus reglas se incorporarán cuando tengamos la información definitiva.</p><button className="primary" onClick={()=>setShowCategoryForm(true)}>Crear primera categoría</button></div>}
         {categories.map(category=><div className="category-block" key={category.id}><div className="category-heading"><div><span className="category-dot"/><h3>{category.name}</h3><small>{missions.filter(m=>m.categoryId===category.id).length} misiones</small></div><button onClick={()=>{if(window.confirm("Eliminar esta categoría y sus misiones?")){setCategories(old=>old.filter(c=>c.id!==category.id));setMissions(old=>old.filter(m=>m.categoryId!==category.id));}}}>Eliminar categoría</button></div>
           {missions.filter(m=>m.categoryId===category.id).map(mission=><article className="mission-card" key={mission.id}><div className="mission-top"><div><h4>{mission.title}</h4><p>{mission.description||"Sin descripción"}</p></div><span className="tag">{mission.assignedAnimeIds.length?"EN PROGRESO":"SIN ASIGNAR"}</span></div><div className="assigned-list">{mission.assignedAnimeIds.map(id=>{const anime=animeById(id);return <div className="assigned-anime" key={id}>{anime?.main_picture?.medium&&<img src={anime.main_picture.medium} alt=""/>}<span>{anime?.title??"Anime MAL #"+id}</span><button onClick={()=>removeAnime(mission.id,id)} aria-label="Quitar anime">×</button></div>})}</div><div className="validation-list"><div className="validation-heading"><b>Validaciones</b><div><button onClick={()=>{setRuleEditor({missionId:mission.id,mode:"automatic"});setRuleNameDraft("");setRuleValueDraft("");}}>＋ Regla automática</button><button onClick={()=>{setRuleEditor({missionId:mission.id,mode:"manual"});setRuleNameDraft("");setRuleValueDraft("");}}>＋ Requisito manual</button></div></div>
-          {ruleEditor?.missionId===mission.id&&<div className="rule-editor"><b>{ruleEditor.mode==="automatic"?"Nueva regla automática":"Nuevo requisito manual"}</b>{ruleEditor.mode==="manual"?<><label>Qué requisito querés confirmar?</label><input value={ruleNameDraft} onChange={e=>setRuleNameDraft(e.target.value)} placeholder="Ej. El anime tiene más de 12 episodios"/></>:<><label>Qué dato querés comprobar?</label><select value={ruleFieldDraft} onChange={e=>setRuleFieldDraft(e.target.value as "title"|"malId"|"malStatus")}><option value="title">Título del anime</option><option value="malId">ID de MyAnimeList</option><option value="malStatus">Estado en mi lista MAL</option></select><label>Valor requerido</label><input value={ruleValueDraft} onChange={e=>setRuleValueDraft(e.target.value)} placeholder={ruleFieldDraft==="title"?"Texto que debe contener el título":ruleFieldDraft==="malId"?"Ej. 5114":"completed, watching, on_hold, dropped o plan_to_watch"}/><small>Se comprobará con los datos disponibles de tu lista MAL.</small></>}<div className="form-actions"><button className="secondary" onClick={()=>setRuleEditor(null)}>Cancelar</button><button className="primary" onClick={saveRuleDraft} disabled={ruleEditor.mode==="manual"?!ruleNameDraft.trim():!ruleValueDraft.trim()}>Guardar requisito</button></div></div>}{mission.requirements.map(rule=>{const result=mission.validationResults?.find(v=>v.ruleId===rule.id);return <div className="validation-item" key={rule.id}>{rule.mode==="manual"?<label className="validation-check"><input type="checkbox" checked={result?.manualConfirmed??false} onChange={e=>confirmRule(mission.id,rule.id,e.target.checked)}/><span>{rule.name}</span></label>:<div className="validation-rule-name">{rule.name}</div>}<span className={"validation-status "+(result?.status==="passed"?"passed":result?.status==="failed"?"failed":"pending")}>{result?.status==="passed"?"CUMPLIDA":result?.status==="failed"?"NO CUMPLE":"PENDIENTE"}</span><button className="comment-button" onClick={()=>openCommentEditor(mission.id,rule.id)}>{result?.comment?"Editar comentario":"＋ Comentario"}</button><button className="comment-button" onClick={()=>removeRule(mission.id,rule.id)}>Eliminar</button>{commentEditor?.missionId===mission.id&&commentEditor.ruleId===rule.id&&<div className="comment-editor"><textarea value={commentDraft} onChange={e=>setCommentDraft(e.target.value)} placeholder="Comentario opcional"/><div><button className="secondary" onClick={()=>setCommentEditor(null)}>Cancelar</button><button className="primary" onClick={saveRuleComment}>Guardar comentario</button></div></div>}{result?.message&&<p className="validation-comment">{result.message}</p>}{result?.comment&&<p className="validation-comment">{result.comment}</p>}</div>})}{!mission.requirements.length&&<p className="validation-empty">Todavía no hay requisitos de validación.</p>}</div><div className="mission-actions"><button onClick={()=>{const raw=window.prompt("Ingresá el MAL ID del anime que querés asignar");const id=Number(raw);if(Number.isInteger(id)&&id>0)assignAnime(mission.id,id);}}>＋ Asignar por MAL ID</button><button onClick={()=>{if(window.confirm("Eliminar esta misión?"))setMissions(old=>old.filter(m=>m.id!==mission.id));}}>Eliminar misión</button></div></article>)}
+          {ruleEditor?.missionId===mission.id&&<div className="rule-editor"><b>{ruleEditor.mode==="automatic"?"Nueva regla automática":"Nuevo requisito manual"}</b>{ruleEditor.mode==="manual"?<><label>Qué requisito querés confirmar?</label><input value={ruleNameDraft} onChange={e=>setRuleNameDraft(e.target.value)} placeholder="Ej. El anime tiene más de 12 episodios"/></>:<><label>Qué dato querés comprobar?</label><select value={ruleFieldDraft} onChange={e=>setRuleFieldDraft(e.target.value as "title"|"malId"|"malStatus")}><option value="title">Título del anime</option><option value="malId">ID de MyAnimeList</option><option value="malStatus">Estado en mi lista MAL</option></select><label>Valor requerido</label><input value={ruleValueDraft} onChange={e=>setRuleValueDraft(e.target.value)} placeholder={ruleFieldDraft==="title"?"Texto que debe contener el título":ruleFieldDraft==="malId"?"Ej. 5114":"completed, watching, on_hold, dropped o plan_to_watch"}/><small>Se comprobará con los datos disponibles de tu lista MAL.</small></>}<div className="form-actions"><button className="secondary" onClick={()=>setRuleEditor(null)}>Cancelar</button><button className="primary" onClick={saveRuleDraft} disabled={ruleEditor.mode==="manual"?!ruleNameDraft.trim():!ruleValueDraft.trim()}>Guardar requisito</button></div></div>}{mission.requirements.map(rule=>{const result=mission.validationResults?.find(v=>v.ruleId===rule.id);return <div className="validation-item" key={rule.id}>{rule.mode==="manual"?<label className="validation-check"><input type="checkbox" checked={result?.manualConfirmed??false} onChange={e=>confirmRule(mission.id,rule.id,e.target.checked)}/><span>{rule.name}</span></label>:<div className="validation-rule-name">{rule.name}</div>}<span className={"validation-status "+(result?.status==="passed"?"passed":result?.status==="failed"?"failed":"pending")}>{result?.status==="passed"?"CUMPLIDA":result?.status==="failed"?"NO CUMPLE":"PENDIENTE"}</span><button className="comment-button" onClick={()=>openCommentEditor(mission.id,rule.id)}>{result?.comment?"Editar comentario":"＋ Comentario"}</button><button className="comment-button" onClick={()=>removeRule(mission.id,rule.id)}>Eliminar</button>{commentEditor?.missionId===mission.id&&commentEditor.ruleId===rule.id&&<div className="comment-editor"><textarea value={commentDraft} onChange={e=>setCommentDraft(e.target.value)} placeholder="Comentario opcional"/><div><button className="secondary" onClick={()=>setCommentEditor(null)}>Cancelar</button><button className="primary" onClick={saveRuleComment}>Guardar comentario</button></div></div>}{result?.message&&<p className="validation-comment">{result.message}</p>}{result?.comment&&<p className="validation-comment">{result.comment}</p>}</div>})}{!mission.requirements.length&&<p className="validation-empty">Todavía no hay requisitos de validación.</p>}</div><div className="mission-actions"><button onClick={()=>{setMalIdEditor(malIdEditor===mission.id?null:mission.id);setMalIdDraft("");}}>＋ Asignar por MAL ID</button>{malIdEditor===mission.id&&<div className="mal-id-editor"><label>Buscá un anime por su ID de MyAnimeList</label><div><input inputMode="numeric" value={malIdDraft} onChange={e=>setMalIdDraft(e.target.value)} placeholder="Ej. 5114" onKeyDown={e=>e.key==="Enter"&&!malIdLoading&&void lookupAndAssignAnime(mission.id)}/><button className="primary" disabled={malIdLoading||!malIdDraft.trim()} onClick={()=>void lookupAndAssignAnime(mission.id)}>{malIdLoading?"Buscando...":"Buscar y asignar"}</button><button className="secondary" onClick={()=>setMalIdEditor(null)}>Cancelar</button></div><small>Se consulta MAL directamente. No se modifica tu lista personal.</small></div>}<button onClick={()=>{if(window.confirm("Eliminar esta misión?"))setMissions(old=>old.filter(m=>m.id!==mission.id));}}>Eliminar misión</button></div></article>)}
         </div>)}
         <div className="storage-note">Tus cambios se guardan localmente en este navegador. La sincronización en la nube y el respaldo entre dispositivos se implementarán en una etapa posterior.</div>
       </section>:<section className="panel module"><span className="module-icon">{sections.find(s=>s.name===active)?.icon}</span><small>MÓDULO AWC 2027</small><h2>{active}</h2><p>Esta sección ya tiene su lugar en la aplicación. La vamos a implementar por etapas, conservando tus decisiones y sin automatizar la asignación de anime.</p><span className="tag">EN CONSTRUCCIÓN</span></section>}
