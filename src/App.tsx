@@ -7,6 +7,7 @@ import { createBackupPayload, restoreBackupPayload, validateBackup, validateStor
 import { preserveRecoveryCopy, validateRecoveryPayload, getRecoverySyncMetadata } from "./recovery.js";
 import { calculateChallengeStats } from "./stats.js";
 import { validateCommandBundle } from "./commands.js";
+import { validateOfficialPack } from "./officialPack.js";
 
 type Entry = { node?: { id: number; title: string; main_picture?: { medium?: string } }; list_status?: { status?: string; score?: number; num_episodes_watched?: number; start_date?: string | null; finish_date?: string | null; updated_at?: string }; };
 type Section = "Dashboard" | "Config" | "Challenges" | "Stats" | "Import" | "Settings";
@@ -576,9 +577,10 @@ export default function App() {
   async function importOfficialPack(file:File) {
     try {
       const pack=JSON.parse(await file.text());
-      if(pack?.format!=="awc2027-official-pack"||pack?.version!==1||!Array.isArray(pack.categories)||!Array.isArray(pack.missions)) throw new Error("El archivo no es un paquete oficial AWC 2027 válido.");
-      if(!pack.categories.length||pack.categories.some((item:any)=>!item.id||!item.name)) throw new Error("El paquete contiene categorías incompletas.");
-      if(pack.missions.some((item:any)=>!item.id||!item.categoryId||!item.title||!Array.isArray(item.requirements)||!pack.categories.some((category:any)=>category.id===item.categoryId))||new Set(pack.categories.map((item:any)=>item.id)).size!==pack.categories.length||new Set(pack.missions.map((item:any)=>item.id)).size!==pack.missions.length) throw new Error("El paquete contiene misiones incompletas, IDs duplicados o categorías inexistentes.");
+      const validation=validateOfficialPack(pack,{
+        isValidationRule,isRuleCondition,isRuleGroup
+      },categories,missions);
+      if(!validation.ok)throw new Error(validation.error);
       if(!window.confirm("Actualizar la estructura oficial reemplazará las categorías y misiones oficiales actuales. Tus categorías personales, misiones personalizadas y asignaciones existentes se conservarán cuando coincidan los IDs. Continuar?")) return;
       const officialCategories=pack.categories.map((item:any,index:number)=>({...item,kind:"official" as const,order:typeof item.order==="number"?item.order:index}));
       const oldOfficial=new Map(missions.filter(item=>item.isOfficial).map(item=>[item.id,item]));
