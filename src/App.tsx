@@ -181,7 +181,7 @@ export default function App() {
     const saved=rule.logic?.conditions?.filter((item):item is RuleCondition=>"field" in item)??(rule.condition?[rule.condition]:[]);
     setRuleCombinatorDraft(rule.logic?.combinator??"AND");
     setRuleConditionsDraft(saved.length?saved.map(condition=>({field:condition.field as "title"|"malId"|"malStatus",value:String(condition.value??"")})):[{field:"title",value:""}]);
-    setRuleFieldDraft((rule.condition?.field as "title"|"malId"|"malStatus")??"title");setRuleValueDraft(String(rule.condition?.value??""));
+    
   }
   function saveRuleDraft() {
     if (!ruleEditor) return;
@@ -204,7 +204,7 @@ export default function App() {
     }
     const result=rule.mode==="automatic"?evaluateAutomaticRule(rule,mission.assignedAnimeIds):previous?mission.validationResults?.find(v=>v.ruleId===rule.id)??{ruleId:rule.id,status:"pending" as const,message:"Requiere confirmación manual"}:{ruleId:rule.id,status:"pending" as const,message:"Requiere confirmación manual"};
     setMissions(old=>old.map(m=>m.id===mission.id?{...m,requirements:previous?m.requirements.map(r=>r.id===rule.id?rule:r):[...m.requirements,rule],validationResults:previous?(m.validationResults??[]).map(v=>v.ruleId===rule.id?result:v):[...(m.validationResults??[]),result],updatedAt:new Date().toISOString()}:m));
-    setRuleEditor(null);setEditingRuleId(null);setRuleNameDraft("");setRuleValueDraft("");setRuleConditionsDraft([{field:"title",value:""}]);setRuleCombinatorDraft("AND");setNotice(previous?"Requisito actualizado.":"Requisito agregado.");
+    setRuleEditor(null);setEditingRuleId(null);setRuleNameDraft("");setRuleConditionsDraft([{field:"title",value:""}]);setRuleCombinatorDraft("AND");setNotice(previous?"Requisito actualizado.":"Requisito agregado.");
   }
   function openCommentEditor(missionId:string,ruleId:string) {
     const current=missions.find(m=>m.id===missionId)?.validationResults?.find(v=>v.ruleId===ruleId)?.comment??"";
