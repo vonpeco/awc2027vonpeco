@@ -63,7 +63,8 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [x] Playwright: create, edit, duplicate, favorite, delete, export and import quick commands.
 - [x] Playwright: verify global and profile-specific commands appear only in their intended profiles.
 - [ ] Playwright: execute copy-text, backup and navigation commands and verify no MAL writes.
-- [ ] Test the cloud-sync command against a configured D1 staging environment.
+- [ ] Playwright: simulate a version-0 cloud endpoint and verify the UI uploads only AES-GCM ciphertext and an initial HMAC verifier.
+- [ ] Test the cloud-sync command and cross-device conflicts against a configured D1 staging environment.
 - [x] Playwright: create a command profile, favorite a command, open mobile quick access at 320px and verify no horizontal overflow.
 - [ ] Test the floating favorites bar, quick menu and touch gestures on a real phone.
 - [ ] Playwright: check horizontal overflow at 320px, 768px and desktop widths, keyboard focus progression and visible focus-ring contrast.
