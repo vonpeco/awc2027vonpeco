@@ -19,3 +19,15 @@
 @media(max-width:600px){.validation-item{grid-template-columns:1fr auto}.comment-button{grid-column:1/-1;text-align:left;padding-left:25px}}
 
 .validation-status.failed{color:#bd3e43}.validation-heading>div{display:flex;gap:12px;flex-wrap:wrap}.validation-rule-name{font-size:13px}
+
+
+.rule-editor{display:grid;gap:8px;margin:12px 0;padding:13px;background:#100f16;border:1px solid #403458;border-radius:9px}
+.rule-editor b{font:600 12px "Space Grotesk";color:#c7b6ff}
+.rule-editor label{font-size:10px;color:#bcb4c9;margin-top:3px}
+.rule-editor input,.rule-editor select,.comment-editor textarea{width:100%;background:#171520;border:1px solid #393345;border-radius:7px;padding:9px 10px;color:#f3f0fa;font:11px "DM Sans"}
+.rule-editor small{font-size:10px;color:var(--muted)}
+.comment-editor{grid-column:1/-1;display:grid;gap:8px;margin-left:25px}
+.comment-editor textarea{min-height:62px;resize:vertical}
+.comment-editor>div{display:flex;justify-content:flex-end;gap:7px}
+.comment-editor .secondary{width:auto;margin:0}
+@media(max-width:600px){.comment-editor{margin-left:0}}
