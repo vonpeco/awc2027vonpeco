@@ -56,6 +56,7 @@ export default function App() {
   const [syncCode,setSyncCode] = useState("");
   const [syncCodeDraft,setSyncCodeDraft] = useState("");
   const [cloudVersion,setCloudVersion] = useState(0);
+  const [lastSyncedSnapshot,setLastSyncedSnapshot] = useState("");
   const [cloudStatus,setCloudStatus] = useState("Todavía no configurada.");
   const [cloudBusy,setCloudBusy] = useState(false);
   const [cloudConflict,setCloudConflict] = useState<CloudConflict|null>(null);
@@ -112,7 +113,7 @@ export default function App() {
     try {
       const saved = localStorage.getItem(storageKey);
       if (saved) {
-        const parsed = JSON.parse(saved) as { categories?: Category[]; missions?: Mission[]; externalEntries?: Entry[]; cachedEntries?: Entry[]; ruleTemplates?: RuleTemplate[]; activityLog?: ActivityEntry[]; dateOverrides?: Record<string,DateOverride>; profiles?:CommandProfile[]; activeProfileId?:string; commands?:QuickCommand[]; syncCode?:string; cloudVersion?:number };
+        const parsed = JSON.parse(saved) as { categories?: Category[]; missions?: Mission[]; externalEntries?: Entry[]; cachedEntries?: Entry[]; ruleTemplates?: RuleTemplate[]; activityLog?: ActivityEntry[]; dateOverrides?: Record<string,DateOverride>; profiles?:CommandProfile[]; activeProfileId?:string; commands?:QuickCommand[]; syncCode?:string; cloudVersion?:number; lastSyncedSnapshot?:string };
         setCategories((parsed.categories ?? []).map((category:any,index:number)=>({...category,kind:category.kind==="official"?"official":"custom",order:typeof category.order==="number"?category.order:index})));
         setMissions(parsed.missions ?? []);
         setExternalEntries(parsed.externalEntries ?? []);
@@ -123,16 +124,16 @@ export default function App() {
         if(typeof parsed.activeProfileId==="string")setActiveProfileId(parsed.activeProfileId);
         if(Array.isArray(parsed.commands))setCommands(parsed.commands);
         if(typeof parsed.syncCode==="string"){setSyncCode(parsed.syncCode);setSyncCodeDraft(parsed.syncCode);}
-        if(typeof parsed.cloudVersion==="number")setCloudVersion(parsed.cloudVersion);
+        if(typeof parsed.cloudVersion==="number")setCloudVersion(parsed.cloudVersion);if(typeof parsed.lastSyncedSnapshot==="string")setLastSyncedSnapshot(parsed.lastSyncedSnapshot);
       }
     } catch { setNotice("No se pudieron recuperar los datos guardados en este navegador."); }
     finally { setStorageReady(true); }
   }, []);
   useEffect(() => {
     if (!storageReady) return;
-    try { localStorage.setItem(storageKey, JSON.stringify({ categories, missions, externalEntries, cachedEntries: entries, ruleTemplates, activityLog, dateOverrides, profiles, activeProfileId, commands, syncCode, cloudVersion })); }
+    try { localStorage.setItem(storageKey, JSON.stringify({ categories, missions, externalEntries, cachedEntries: entries, ruleTemplates, activityLog, dateOverrides, profiles, activeProfileId, commands, syncCode, cloudVersion, lastSyncedSnapshot })); }
     catch { setNotice("No se pudieron guardar los cambios en este navegador."); }
-  }, [categories,missions,externalEntries,entries,ruleTemplates,activityLog,dateOverrides,profiles,activeProfileId,commands,syncCode,cloudVersion,storageReady]);
+  }, [categories,missions,externalEntries,entries,ruleTemplates,activityLog,dateOverrides,profiles,activeProfileId,commands,syncCode,cloudVersion,lastSyncedSnapshot,storageReady]);
 
   async function loadAnime() {
     setLoading(true); setError("");
@@ -261,12 +262,12 @@ export default function App() {
   }
   async function uploadCloud(baseVersion:number,code=parseSyncCode(syncCode)) {
     if(!code)throw new Error("Ingresá un código de sincronización válido.");
-    const encrypted=await encryptWorkspace(workspacePayload(),code.secret);
+    const payload=workspacePayload();const snapshot=JSON.stringify(payload);const encrypted=await encryptWorkspace(payload,code.secret);
     const response=await fetch(workerUrl+"/api/workspace?id="+encodeURIComponent(code.id),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({baseVersion,...encrypted})});
     const body=await response.json();
     if(response.status===409){setCloudConflict({version:body.version,record:body.record});setCloudStatus("Hay cambios de otro dispositivo que requieren resolver un conflicto.");return false;}
     if(!response.ok)throw new Error(body.error||"No se pudo guardar el espacio cifrado.");
-    setCloudVersion(body.version);setCloudStatus("Sincronizado · versión "+body.version);setCloudConflict(null);return true;
+    setCloudVersion(body.version);setLastSyncedSnapshot(snapshot);setCloudStatus("Sincronizado · versión "+body.version);setCloudConflict(null);return true;
   }
   async function syncCloud() {
     const code=parseSyncCode(syncCode);
@@ -277,9 +278,9 @@ export default function App() {
       const remote=await response.json();
       if(!response.ok)throw new Error(remote.error||"No se pudo consultar la sincronización.");
       if(remote.version===0){await uploadCloud(0,code);return;}
-      if(remote.version===cloudVersion){await uploadCloud(remote.version,code);return;}
+      if(remote.version===cloudVersion){const snapshot=JSON.stringify(workspacePayload());if(snapshot===lastSyncedSnapshot){setCloudStatus("Ya está sincronizado · versión "+remote.version);return;}await uploadCloud(remote.version,code);return;}
       const localEmpty=missions.length===0&&categories.length===0&&externalEntries.length===0&&ruleTemplates.length===0;
-      if(cloudVersion===0&&localEmpty&&remote.record){const restored=await decryptWorkspace(remote.record,code.secret);applyWorkspacePayload(restored);setCloudVersion(remote.version);setCloudStatus("Espacio restaurado desde la nube · versión "+remote.version);return;}
+      if(cloudVersion===0&&localEmpty&&remote.record){const restored=await decryptWorkspace(remote.record,code.secret);applyWorkspacePayload(restored);setCloudVersion(remote.version);setLastSyncedSnapshot(JSON.stringify(restored));setCloudStatus("Espacio restaurado desde la nube · versión "+remote.version);return;}
       if(remote.record){setCloudConflict({version:remote.version,record:remote.record});setCloudStatus("Conflicto detectado. Elegí qué versión conservar.");}
     } catch(error) {setCloudStatus(error instanceof Error?error.message:"No se pudo sincronizar el espacio.");}
     finally {setCloudBusy(false);}
@@ -289,7 +290,7 @@ export default function App() {
     const code=parseSyncCode(syncCode);if(!code)return;
     setCloudBusy(true);
     try {
-      if(choice==="remote"){const restored=await decryptWorkspace(cloudConflict.record,code.secret);applyWorkspacePayload(restored);setCloudVersion(cloudConflict.version);setCloudConflict(null);setCloudStatus("Se restauró la versión de la nube.");}
+      if(choice==="remote"){const restored=await decryptWorkspace(cloudConflict.record,code.secret);applyWorkspacePayload(restored);setCloudVersion(cloudConflict.version);setLastSyncedSnapshot(JSON.stringify(restored));setCloudConflict(null);setCloudStatus("Se restauró la versión de la nube.");}
       else {await uploadCloud(cloudConflict.version,code);}
     } catch(error) {setCloudStatus(error instanceof Error?error.message:"No se pudo resolver el conflicto.");}
     finally {setCloudBusy(false);}
