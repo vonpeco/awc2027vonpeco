@@ -216,7 +216,7 @@ test("staging Worker independently enforces encrypted versioned writes",async()=
 
 
 test("MAL and staging Workers allow the canonical app and protected Vercel preview origins only",async()=>{
-  const previewOrigin="https://awc2027vonpeco-preview-madcapsoru-5271.vercel.app";
+  const previewOrigin="https://awc2027vonpeco-preview-git-feature-react-b64334-madcapsoru-5271.vercel.app";
   for(const candidate of [worker,stagingWorker]){
     for(const allowedOrigin of [origin,previewOrigin]){
       const response=await candidate.fetch(new Request("https://worker.test/api/workspace?id="+id,{
