@@ -65,7 +65,7 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [x] Playwright: execute copy-text, backup and navigation commands and verify no MAL writes.
 - [x] Playwright: simulate a version-0 cloud endpoint and verify the UI uploads only AES-GCM ciphertext and an initial HMAC verifier.
 - [x] Playwright: simulate a newer remote version with local edits; verify the conflict UI requires an explicit choice and signs the local upload.
-- [ ] Test the cloud-sync command and real cross-device conflicts against a configured D1 staging environment.
+- [ ] Test the cloud-sync command and real cross-device conflicts through the AWC application against the configured D1 staging environment.
 - [x] Playwright: create a command profile, favorite a command, open mobile quick access at 320px and verify no horizontal overflow.
 - [ ] Test the floating favorites bar, quick menu and touch gestures on a real phone.
 - [x] Playwright: check horizontal overflow at 320px, 768px and desktop widths, keyboard focus progression and visible focus-ring contrast.
@@ -78,7 +78,9 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [x] Playwright: verify the production-built service worker serves the cached app shell after network loss.
 - [x] Playwright: verify local missions and cached MAL entries remain usable offline.
 - [x] Confirm local missions and cached MAL entries remain accessible offline.
-- [ ] Configure D1 binding AWC_DB and apply the SQL migration.
+- [x] Create the staging D1 database, apply the SQL migration and bind it as AWC_DB to the dedicated staging Worker.
+- [x] Manually exercise the staging API with synthetic data: initial create, GET, authenticated update, stale-version 409 and final GET; delete the synthetic row and verify COUNT(*) = 0.
+- [ ] Redeploy the staging Worker after the CORS allowlist correction; verify the canonical app origin is allowed and an untrusted origin receives no Access-Control-Allow-Origin header.
 - [ ] Create a sync code on device A and sync the workspace.
 - [ ] Enter the same code on a clean device B; confirm the remote workspace restores.
 - [ ] Change data on device A and sync; reopen device B and confirm the update is detected.
