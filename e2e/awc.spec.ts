@@ -164,3 +164,97 @@ test("mission status and text filters narrow the mission list", async ({ page })
   await expect(page.getByText("Misión filtro alfa")).toBeVisible();
   await expect(page.getByText("Misión filtro beta")).toBeVisible();
 });
+
+
+test("locally edited anime dates persist after reload and never write to MAL", async ({ page }) => {
+  const malMutations = [];
+  page.on("request", request => {
+    if (request.url().startsWith(malOrigin + "/api/") &&
+        ["POST", "PUT", "PATCH", "DELETE"].includes(request.method())) {
+      malMutations.push(request.method());
+    }
+  });
+  await page.unroute(malOrigin + "/api/animelist**");
+  await page.route(malOrigin + "/api/animelist**", route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({
+      data: [{
+        node: { id: 5114, title: "Fullmetal Alchemist: Brotherhood" },
+        list_status: {
+          status: "completed",
+          start_date: "2009-04-05",
+          finish_date: "2010-07-04"
+        }
+      }],
+      paging: {}
+    })
+  }));
+
+  await page.goto("./");
+  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await page.getByRole("button", { name: /Categoría/ }).click();
+  await page.getByPlaceholder("Nombre de la categoría").fill("Fechas QA");
+  await page.getByRole("button", { name: "Crear categoría" }).click();
+
+  await page.getByRole("button", { name: "Nueva misión" }).click();
+  await page.getByPlaceholder("Ej. Ver un anime de...").fill("Misión fechas personalizadas");
+  await page.getByPlaceholder("Requisitos o notas de la misión").fill("Las fechas son locales");
+  await page.locator(".form-panel select").selectOption({ label: "Fechas QA" });
+  await page.locator(".anime-option").filter({ hasText: "Fullmetal Alchemist: Brotherhood" }).click();
+  await page.getByRole("button", { name: "Guardar misión", exact: true }).click();
+
+  const mission = page.locator(".mission-card").filter({ hasText: "Misión fechas personalizadas" });
+  await mission.getByRole("button", { name: "Fechas" }).click();
+  await expect(mission.locator(".date-editor")).toContainText("2009-04-05");
+  await mission.locator(".date-editor input[type=date]").nth(0).fill("2009-04-06");
+  await mission.locator(".date-editor input[type=date]").nth(1).fill("2010-07-05");
+  await mission.getByRole("button", { name: "Guardar fechas" }).click();
+
+  await page.reload();
+  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  const reloadedMission = page.locator(".mission-card").filter({ hasText: "Misión fechas personalizadas" });
+  await reloadedMission.getByRole("button", { name: "Fechas" }).click();
+  await expect(reloadedMission.locator(".date-editor input[type=date]").nth(0)).toHaveValue("2009-04-06");
+  await expect(reloadedMission.locator(".date-editor input[type=date]").nth(1)).toHaveValue("2010-07-05");
+  await expect(reloadedMission.locator(".date-editor")).toContainText("Original de MAL: inicio 2009-04-05");
+  expect(malMutations).toEqual([]);
+});
+
+test("editing one linked rule detaches it without changing the source rule", async ({ page }) => {
+  await page.goto("./");
+  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await page.getByRole("button", { name: /Categoría/ }).click();
+  await page.getByPlaceholder("Nombre de la categoría").fill("Plantillas QA");
+  await page.getByRole("button", { name: "Crear categoría" }).click();
+
+  for (const title of ["Misión plantilla origen", "Misión plantilla vinculada"]) {
+    await page.getByRole("button", { name: "Nueva misión" }).click();
+    await page.getByPlaceholder("Ej. Ver un anime de...").fill(title);
+    await page.getByPlaceholder("Requisitos o notas de la misión").fill("Prueba de vínculos");
+    await page.locator(".form-panel select").selectOption({ label: "Plantillas QA" });
+    await page.getByRole("button", { name: "Guardar misión", exact: true }).click();
+  }
+
+  const source = page.locator(".mission-card").filter({ hasText: "Misión plantilla origen" });
+  await source.getByRole("button", { name: "＋ Regla automática" }).click();
+  await source.locator(".rule-condition-row input").fill("Brotherhood");
+  await source.getByRole("button", { name: "Guardar requisito" }).click();
+  page.once("dialog", dialog => dialog.accept("Plantilla de prueba"));
+  await source.getByRole("button", { name: "Guardar plantilla" }).click();
+
+  const linked = page.locator(".mission-card").filter({ hasText: "Misión plantilla vinculada" });
+  await linked.getByRole("button", { name: "＋ Regla automática" }).click();
+  await linked.locator(".rule-editor select").selectOption({ label: /Plantilla de prueba/ });
+  await linked.getByRole("button", { name: "Vincular plantilla seleccionada" }).click();
+  await linked.getByRole("button", { name: "Guardar requisito" }).click();
+  await expect(linked.getByRole("button", { name: "Actualizar plantilla vinculada" })).toBeVisible();
+
+  await linked.getByRole("button", { name: "Editar" }).click();
+  await linked.locator(".rule-condition-row input").fill("Changed locally");
+  await linked.getByRole("button", { name: "Guardar requisito" }).click();
+  await expect(page.getByText(/desvinculado de su plantilla/)).toBeVisible();
+  await expect(source).toContainText("Título contiene Brotherhood");
+  await expect(linked).toContainText("Título contiene Changed locally");
+  await expect(linked.getByRole("button", { name: "Guardar plantilla" })).toBeVisible();
+});
