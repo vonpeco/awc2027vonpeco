@@ -37,6 +37,7 @@ Run this checklist against a staging/preview deployment before merging or publis
 
 ## Data portability and statistics
 - [ ] Export a backup, clear the workspace, restore the backup and compare categories, missions, assignments, history, dates, templates, profiles and commands.
+- [x] Playwright: reject an invalid backup without replacing the existing workspace.
 - [ ] Attempt to import malformed and incomplete backups, including duplicate IDs, missing category/template/profile references and invalid date keys; confirm existing data is not replaced.
 - [ ] Confirm a rejected backup leaves the current workspace unchanged and a valid backup restores all supported fields.
 - [x] Simulate malformed local storage; the original value is preserved, a first-write-only `.recovery` copy is retained when possible and autosave stays paused.
