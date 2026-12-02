@@ -65,7 +65,7 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [ ] Test navigation, MAL sync, cloud sync, backups and copy-text commands.
 - [x] Playwright: create a command profile, favorite a command, open mobile quick access at 320px and verify no horizontal overflow.
 - [ ] Test the floating favorites bar, quick menu and touch gestures on a real phone.
-- [x] Playwright: check horizontal overflow at 320px, 768px and desktop widths, plus basic keyboard focus progression.
+- [ ] Playwright: check horizontal overflow at 320px, 768px and desktop widths, keyboard focus progression and visible focus-ring contrast.
 - [ ] Manual: verify focus visibility, screen-reader labels and touch navigation on a real device.
 
 ## Offline and encrypted multi-device sync
