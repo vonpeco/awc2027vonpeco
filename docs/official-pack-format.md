@@ -29,6 +29,17 @@ La aplicación no precarga categorías ni misiones oficiales hasta contar con la
 
 ## Reglas
 
+Las validaciones pueden ser `manual`, `automatic` o `mixed`. Las automáticas admiten grupos anidados `AND` / `OR` y estos campos:
+
+- `title`: título del anime.
+- `malId`: ID de MyAnimeList.
+- `malStatus`: estado de la lista MAL.
+- `malScore`: puntaje asignado en MAL.
+- `episodesWatched`: episodios vistos.
+- `startDate` y `finishDate`: fechas de inicio y finalización; se evalúan usando la fecha editada si existe y, en caso contrario, la fecha original de MAL.
+
+Operadores: `equals`, `not_equals`, `contains`, `greater_than`, `less_than`, `after`, `before` e `is_present`, según el tipo de campo.
+
 - Los IDs deben ser únicos y estables entre versiones del paquete.
 - Cada misión debe apuntar a una categoría incluida.
 - `requirements` debe ser un array con las validaciones de la misión.
