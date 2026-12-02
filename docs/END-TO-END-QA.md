@@ -83,7 +83,10 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [ ] Confirm a previously synchronized workspace does not silently recreate a missing remote copy.
 - [ ] Test both conflict choices: use cloud version and keep this device.
 - [ ] Enter a wrong sync secret; confirm decryption or HMAC authorization fails without overwriting the remote workspace.
-- [ ] Confirm the Worker never returns the HMAC verifier or receives the AES decryption key.
+- [x] Unit-test rejected malformed/oversized workspace writes and missing initial authorization; verify no remote record is created.
+- [x] Unit-test CORS preflight exposes only GET/PUT/OPTIONS and the canonical application origin.
+- [x] Unit-test invalid MAL usernames, unknown proxy routes and missing Worker secrets fail without upstream requests.
+- [x] Confirm the Worker never returns the HMAC verifier or receives the AES decryption key.
 
 ## Release gate
 - [ ] All CI checks pass on the final commit.
