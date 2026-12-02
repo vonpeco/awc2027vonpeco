@@ -700,3 +700,50 @@ test("mixed validation requires both the automatic match and manual confirmation
   await expect(mixedRule).toContainText("CUMPLIDA");
   await expect(mixedRule).toContainText("Validación automática y confirmación manual completas.");
 });
+
+
+test("nested AND/OR rule groups evaluate their own combinators in the browser", async ({ page }) => {
+  await page.unroute(malOrigin + "/api/animelist**");
+  await page.route(malOrigin + "/api/animelist**", route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({
+      data: [{
+        node: { id: 5114, title: "Alpha Test Anime", main_picture: { medium: "" } },
+        list_status: { status: "completed" }
+      }],
+      paging: {}
+    })
+  }));
+
+  await page.goto("./");
+  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await page.getByRole("button", { name: /Categoría/ }).click();
+  await page.getByPlaceholder("Nombre de la categoría").fill("Grupos lógicos QA");
+  await page.getByRole("button", { name: "Crear categoría" }).click();
+  await page.getByRole("button", { name: "Nueva misión" }).click();
+  await page.getByPlaceholder("Ej. Ver un anime de...").fill("Misión AND OR QA");
+  await page.getByPlaceholder("Requisitos o notas de la misión").fill("Combinadores anidados");
+  await page.locator(".form-panel select").selectOption({ label: "Grupos lógicos QA" });
+  await page.locator(".anime-option").filter({ hasText: "Alpha Test Anime" }).click();
+  await page.getByRole("button", { name: "Guardar misión", exact: true }).click();
+
+  const mission = page.locator(".mission-card").filter({ hasText: "Misión AND OR QA" });
+  await mission.getByRole("button", { name: "＋ Regla automática" }).click();
+  const root = mission.locator(".rule-tree-group").first();
+  await root.locator(".rule-condition-row input").fill("Alpha");
+  await root.locator(".rule-tree-actions button").nth(1).click();
+
+  const nested = root.locator(".rule-tree-nested").first();
+  await nested.locator(".rule-tree-heading select").selectOption("OR");
+  const idCondition = nested.locator(".rule-condition-row").first();
+  await idCondition.locator("select").first().selectOption("malId");
+  await idCondition.locator("input").fill("5114");
+  await nested.locator(".rule-tree-actions button").first().click();
+  const titleCondition = nested.locator(".rule-condition-row").nth(1);
+  await titleCondition.locator("input").fill("Beta");
+
+  await mission.getByRole("button", { name: "Guardar requisito" }).click();
+  const rule = mission.locator(".validation-item").filter({ hasText: "Título contiene Alpha" });
+  await expect(rule).toContainText("CUMPLIDA");
+});
