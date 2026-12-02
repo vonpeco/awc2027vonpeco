@@ -50,8 +50,6 @@ export default function App() {
   const [ruleEditor,setRuleEditor] = useState<{missionId:string;mode:"automatic"|"manual"}|null>(null);
   const [editingRuleId,setEditingRuleId] = useState<string|null>(null);
   const [ruleNameDraft,setRuleNameDraft] = useState("");
-  const [ruleCombinatorDraft,setRuleCombinatorDraft] = useState<"AND"|"OR">("AND");
-  const [ruleConditionsDraft,setRuleConditionsDraft] = useState<Array<{field:"title"|"malId"|"malStatus";value:string}>>([{field:"title",value:""}]);
   const [ruleLogicDraft,setRuleLogicDraft] = useState<RuleGroup>({id:crypto.randomUUID(),combinator:"AND",conditions:[{id:crypto.randomUUID(),field:"title",operator:"contains",value:""}]});
   const [commentEditor,setCommentEditor] = useState<{missionId:string;ruleId:string}|null>(null);
   const [commentDraft,setCommentDraft] = useState("");
@@ -261,7 +259,7 @@ export default function App() {
     }
     const result=rule.mode==="automatic"?evaluateAutomaticRule(rule,mission.assignedAnimeIds):previous?mission.validationResults?.find(v=>v.ruleId===rule.id)??{ruleId:rule.id,status:"pending" as const,message:"Requiere confirmación manual"}:{ruleId:rule.id,status:"pending" as const,message:"Requiere confirmación manual"};
     setMissions(old=>old.map(m=>m.id===mission.id?{...m,requirements:previous?m.requirements.map(r=>r.id===rule.id?rule:r):[...m.requirements,rule],validationResults:previous?(m.validationResults??[]).map(v=>v.ruleId===rule.id?result:v):[...(m.validationResults??[]),result],updatedAt:new Date().toISOString()}:m));
-    setRuleEditor(null);setEditingRuleId(null);setRuleNameDraft("");setRuleConditionsDraft([{field:"title",value:""}]);setRuleCombinatorDraft("AND");setRuleLogicDraft({id:crypto.randomUUID(),combinator:"AND",conditions:[{id:crypto.randomUUID(),field:"title",operator:"contains",value:""}]});setNotice(previous?"Requisito actualizado.":"Requisito agregado.");
+    setRuleEditor(null);setEditingRuleId(null);setRuleNameDraft("");setRuleLogicDraft({id:crypto.randomUUID(),combinator:"AND",conditions:[{id:crypto.randomUUID(),field:"title",operator:"contains",value:""}]});setNotice(previous?"Requisito actualizado.":"Requisito agregado.");
   }
   function openCommentEditor(missionId:string,ruleId:string) {
     const current=missions.find(m=>m.id===missionId)?.validationResults?.find(v=>v.ruleId===ruleId)?.comment??"";
