@@ -6,14 +6,14 @@ The application encrypts the complete workspace in the browser with AES-GCM. The
 
 1. In Cloudflare, open D1 and create a database, for example `awc2027-workspaces`.
 2. Apply `migrations/0001_create_awc_workspaces.sql` to that database.
-3. Open the deployed `mal-awc2027` Worker → Settings → Bindings.
+3. Open the dedicated `awc2027-sync-staging` Worker → Settings → Bindings. Do not add this binding or deploy this code to the production `mal-awc2027` Worker.
 4. Add a D1 database binding:
    - Variable name: `AWC_DB`
-   - D1 database: `awc2027-workspaces`.
+   - D1 database: `awc2027-workspaces-staging`.
 5. Save the Worker settings.
-6. Deploy the updated `worker.js` from the release branch only after the user approves publication.
+6. Deploy `cloudflare/worker-staging.js` to the staging Worker only. Its public endpoint is `https://awc2027-sync-staging.madcapsoru.workers.dev`.
 
-The existing `MAL_CLIENT_ID` secret remains required for the MAL read-only endpoints. The encrypted workspace endpoint does not require or receive the MAL token.
+The MAL read-only service remains separate at `https://mal-awc2027.madcapsoru.workers.dev` and continues to use `MAL_CLIENT_ID`. The AWC app must use the separate `cloudWorkerUrl` constant for `/api/workspace`; never send cloud requests to the MAL Worker.
 
 ## API contract
 
@@ -29,4 +29,4 @@ The existing `MAL_CLIENT_ID` secret remains required for the MAL read-only endpo
 - Anyone with the complete sync code can decrypt and replace that workspace. Treat it like a password.
 - The Worker cannot merge or inspect workspace contents; conflict resolution is performed in the browser.
 - D1 conditional inserts and updates provide atomic version checks, so simultaneous writes cannot silently overwrite one another. D1 limits an individual row value to 2 MB; the Worker therefore caps the encrypted base64 payload below that limit. Test concurrent writes and conflict handling in a staging database before production.
-- Configure the D1 binding and deploy only after explicit release approval.
+- The current development branch points cloud sync to the isolated staging Worker. Production cloud sync requires a separate production Worker/database, a deliberate endpoint change, fresh staging verification, and explicit release approval. Never merge or deploy staging configuration to production without that approval.
