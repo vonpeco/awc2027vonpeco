@@ -152,7 +152,7 @@ export default function App() {
     const logic:RuleGroup|undefined=rule.logic;
     const conditions:RuleCondition[]=logic?.conditions?.filter((item:any)=>"field" in item) as RuleCondition[]|undefined ?? (rule.condition?[rule.condition]:[]);
     if (!conditions.length || !animeIds.length) return {ruleId:rule.id,status:"pending" as const,message:"Agregá condiciones y asigná al menos un anime para comprobar este requisito.",checkedAt:new Date().toISOString()};
-    let checked=0,matched=false;
+    let checked=0,matched=false,hasIncomplete=false;
     for(const id of animeIds){
       const entry=availableEntries.find(e=>e.node?.id===id);
       if(!entry?.node) continue;
@@ -169,12 +169,13 @@ export default function App() {
         return value===expected;
       });
       const known=outcomes.filter((x):x is boolean=>x!==null);
+      if(known.length!==conditions.length) hasIncomplete=true;
       const success=logic?.combinator==="OR"?known.some(Boolean):known.length===conditions.length&&known.every(Boolean);
       if(success){matched=true;break;}
     }
     const checkedAt=new Date().toISOString();
     if(matched) return {ruleId:rule.id,status:"passed" as const,message:"Un anime asignado cumple el grupo de condiciones.",checkedAt};
-    if(!checked) return {ruleId:rule.id,status:"pending" as const,message:"No hay datos suficientes para comprobar estas condiciones.",checkedAt};
+    if(!checked||hasIncomplete&&logic?.combinator!=="OR") return {ruleId:rule.id,status:"pending" as const,message:"Faltan datos de MAL para comprobar todas las condiciones del grupo.",checkedAt};
     return {ruleId:rule.id,status:"failed" as const,message:"Ningún anime asignado cumple el grupo de condiciones.",checkedAt};
   }
   function startEditRule(missionId:string, rule:ValidationRule) {
