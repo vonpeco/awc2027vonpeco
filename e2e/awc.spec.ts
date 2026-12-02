@@ -352,3 +352,66 @@ test("command profiles, favorites and mobile quick access work at narrow width",
   const widths = await page.evaluate(() => ({ viewport: innerWidth, document: document.documentElement.scrollWidth }));
   expect(widths.document).toBeLessThanOrEqual(widths.viewport);
 });
+
+
+test("manual validation, comments, statistics and activity filters stay consistent", async ({ page }) => {
+  await page.goto("./");
+  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await page.getByRole("button", { name: /Categoría/ }).click();
+  await page.getByPlaceholder("Nombre de la categoría").fill("Validación QA");
+  await page.getByRole("button", { name: "Crear categoría" }).click();
+  await page.getByRole("button", { name: "Nueva misión" }).click();
+  await page.getByPlaceholder("Ej. Ver un anime de...").fill("Misión validación manual");
+  await page.getByPlaceholder("Requisitos o notas de la misión").fill("Prueba de validación y estadísticas");
+  await page.locator(".form-panel select").selectOption({ label: "Validación QA" });
+  await page.getByRole("button", { name: "Guardar misión", exact: true }).click();
+
+  const mission = page.locator(".mission-card").filter({ hasText: "Misión validación manual" });
+  await mission.getByRole("button", { name: "＋ Requisito manual" }).click();
+  await mission.getByPlaceholder("Ej. El anime tiene más de 12 episodios").fill("Confirmar visualización");
+  await mission.getByRole("button", { name: "Guardar requisito" }).click();
+
+  const rule = mission.locator(".validation-item").filter({ hasText: "Confirmar visualización" });
+  await rule.locator('input[type="checkbox"]').check();
+  await expect(rule).toContainText("CUMPLIDA");
+  await rule.getByRole("button", { name: "＋ Comentario" }).click();
+  await rule.getByPlaceholder("Comentario opcional").fill("Revisado en QA");
+  await rule.getByRole("button", { name: "Guardar comentario" }).click();
+  await expect(rule).toContainText("Revisado en QA");
+
+  await page.locator("button.nav").filter({ hasText: "Stats" }).click();
+  const completeStat = page.locator(".stat").filter({ hasText: "MISIONES COMPLETAS" }).locator("strong");
+  await expect(completeStat).toHaveText("1");
+  await page.locator(".activity-filters select").nth(0).selectOption("validation");
+  await page.locator(".activity-filters select").nth(1).selectOption({ label: "Misión validación manual" });
+  await expect(page.locator(".activity-feed")).toContainText("Validación confirmada");
+  await expect(page.locator(".activity-feed")).toContainText("Comentario actualizado");
+});
+
+test("custom missions and categories can be edited and deleted", async ({ page }) => {
+  await page.goto("./");
+  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await page.getByRole("button", { name: /Categoría/ }).click();
+  await page.getByPlaceholder("Nombre de la categoría").fill("CRUD QA");
+  await page.getByRole("button", { name: "Crear categoría" }).click();
+  await page.getByRole("button", { name: "Nueva misión" }).click();
+  await page.getByPlaceholder("Ej. Ver un anime de...").fill("Misión original QA");
+  await page.getByPlaceholder("Requisitos o notas de la misión").fill("Edición y eliminación");
+  await page.locator(".form-panel select").selectOption({ label: "CRUD QA" });
+  await page.getByRole("button", { name: "Guardar misión", exact: true }).click();
+
+  const mission = page.locator(".mission-card").filter({ hasText: "Misión original QA" });
+  await mission.getByRole("button", { name: "Editar misión" }).click();
+  await mission.locator(".mission-edit-form input").fill("Misión editada QA");
+  await mission.getByRole("button", { name: "Guardar cambios" }).click();
+  const edited = page.locator(".mission-card").filter({ hasText: "Misión editada QA" });
+  await expect(edited).toBeVisible();
+
+  page.once("dialog", dialog => dialog.accept());
+  await edited.getByRole("button", { name: "Eliminar", exact: true }).click();
+  await expect(page.getByText("Misión editada QA")).toHaveCount(0);
+  const category = page.locator(".category-block").filter({ hasText: "CRUD QA" });
+  page.once("dialog", dialog => dialog.accept());
+  await category.getByRole("button", { name: "Eliminar categoría" }).click();
+  await expect(page.getByText("CRUD QA")).toHaveCount(0);
+});
