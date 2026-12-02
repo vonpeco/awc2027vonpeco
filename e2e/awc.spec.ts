@@ -432,6 +432,9 @@ test("manual validation, comments, statistics and activity filters stay consiste
   await expect(completeStat).toHaveText("1");
   await page.locator(".activity-filters select").nth(0).selectOption("validation");
   await page.locator(".activity-filters select").nth(1).selectOption({ label: "Misión validación manual" });
+  const today = new Date().toISOString().slice(0, 10);
+  await page.getByLabel("Desde").fill(today);
+  await page.getByLabel("Hasta").fill(today);
   await expect(page.locator(".activity-feed")).toContainText("Validación confirmada");
   await expect(page.locator(".activity-feed")).toContainText("Comentario actualizado");
 });
