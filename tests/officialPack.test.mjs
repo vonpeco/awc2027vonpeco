@@ -22,3 +22,9 @@ test("rejects imported personal assignments and links to local templates",()=>{
   const a=pack();a.missions[0].assignedAnimeIds=[5114];assert.equal(validateOfficialPack(a,checks).ok,false);
   const b=pack();b.missions[0].requirements[0].templateId="local-template";assert.equal(validateOfficialPack(b,checks).ok,false);
 });
+
+test("rejects field/operator mismatches and invalid numeric or date values",()=>{
+  const a=pack();a.missions[0].requirements[0].logic.conditions[0].operator="after";assert.equal(validateOfficialPack(a,checks).ok,false);
+  const b=pack();b.missions[0].requirements[0].logic.conditions[0].field="malId";b.missions[0].requirements[0].logic.conditions[0].operator="greater_than";b.missions[0].requirements[0].logic.conditions[0].value="abc";assert.equal(validateOfficialPack(b,checks).ok,false);
+  const c=pack();c.missions[0].requirements[0].logic.conditions[0].field="startDate";c.missions[0].requirements[0].logic.conditions[0].operator="after";c.missions[0].requirements[0].logic.conditions[0].value="not-a-date";assert.equal(validateOfficialPack(c,checks).ok,false);
+});

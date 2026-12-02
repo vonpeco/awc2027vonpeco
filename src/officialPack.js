@@ -1,14 +1,32 @@
 const allowedFields = ["title","malId","malStatus","malScore","episodesWatched","startDate","finishDate"];
 const allowedOperators = ["equals","not_equals","contains","greater_than","less_than","after","before","is_present"];
 
+function validCondition(condition, checks) {
+  if (!checks.isRuleCondition(condition) || !allowedFields.includes(condition.field) ||
+      !allowedOperators.includes(condition.operator)) return false;
+  const options = condition.field === "title" ? ["contains","equals","not_equals","is_present"] :
+    condition.field === "malStatus" ? ["equals","not_equals","is_present"] :
+    condition.field === "startDate" || condition.field === "finishDate" ? ["equals","not_equals","after","before","is_present"] :
+    ["equals","not_equals","greater_than","less_than","is_present"];
+  if (!options.includes(condition.operator)) return false;
+  if (condition.operator === "is_present") return true;
+  if (condition.value === undefined || condition.value === null || String(condition.value).trim() === "") return false;
+  if (condition.field === "malId") return /^\\d+$/.test(String(condition.value)) && Number(condition.value) > 0;
+  if (condition.field === "malScore" || condition.field === "episodesWatched") {
+    return Number.isFinite(Number(condition.value)) && Number(condition.value) >= 0;
+  }
+  if (condition.field === "startDate" || condition.field === "finishDate") {
+    return typeof condition.value === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(condition.value) && !Number.isNaN(Date.parse(condition.value));
+  }
+  return typeof condition.value === "string";
+}
+
 function validRule(rule, checks) {
   if (!checks.isValidationRule(rule) || rule.templateId !== undefined) return false;
   if (rule.mode === "manual") return true;
-  const validCondition = condition => checks.isRuleCondition(condition) &&
-    allowedFields.includes(condition.field) && allowedOperators.includes(condition.operator);
   const validGroup = group => checks.isRuleGroup(group) &&
-    group.conditions.every(item => Array.isArray(item.conditions) ? validGroup(item) : validCondition(item));
-  return rule.logic ? validGroup(rule.logic) : validCondition(rule.condition);
+    group.conditions.every(item => Array.isArray(item.conditions) ? validGroup(item) : validCondition(item, checks));
+  return rule.logic ? validGroup(rule.logic) : validCondition(rule.condition, checks);
 }
 
 export function validateOfficialPack(data, checks, existingCategories = [], existingMissions = []) {

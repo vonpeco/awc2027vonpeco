@@ -587,7 +587,7 @@ export default function App() {
       const officialMissions=pack.missions.map((item:any,index:number)=>{
         const previous=oldOfficial.get(item.id);
         const snapshot={categoryId:item.categoryId,title:String(item.title),description:String(item.description??""),requirements:JSON.parse(JSON.stringify(item.requirements))};
-        return {id:item.id,categoryId:item.categoryId,title:snapshot.title,description:snapshot.description,requirements:JSON.parse(JSON.stringify(snapshot.requirements)),officialSnapshot:snapshot,isOfficial:true,assignedAnimeIds:previous?.assignedAnimeIds??[],assignmentHistory:previous?.assignmentHistory??[],validationResults:[],status:previous?.status??"unassigned",order:typeof item.order==="number"?item.order:index,createdAt:previous?.createdAt??new Date().toISOString(),updatedAt:new Date().toISOString()} as Mission;
+        return {id:item.id,categoryId:item.categoryId,title:snapshot.title,description:snapshot.description,requirements:JSON.parse(JSON.stringify(snapshot.requirements)),officialSnapshot:snapshot,isOfficial:true,assignedAnimeIds:previous?.assignedAnimeIds??[],assignmentHistory:previous?.assignmentHistory??[],validationResults:[],status:previous?.assignedAnimeIds?.length?"in_progress":"unassigned",order:typeof item.order==="number"?item.order:index,createdAt:previous?.createdAt??new Date().toISOString(),updatedAt:new Date().toISOString()} as Mission;
       });
       setCategories(old=>[...old.filter(item=>item.kind!=="official"),...officialCategories]);
       setMissions(old=>[...old.filter(item=>!item.isOfficial),...officialMissions]);
