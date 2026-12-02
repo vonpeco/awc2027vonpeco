@@ -33,6 +33,7 @@ export interface Mission {
   requirements: ValidationRule[];
   validationResults?: ValidationResult[];
   assignedAnimeIds: number[];
+  assignmentHistory?: Array<{ animeId: number; action: "assigned" | "removed"; at: string; relatedMissionIds?: string[] }>;
   status: "unassigned" | "in_progress" | "completed" | "pending_validation" | "needs_attention";
   order: number;
   createdAt: string;
