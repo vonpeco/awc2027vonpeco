@@ -78,3 +78,38 @@ test("rejects malformed stored collections and invalid sync metadata", () => {
   const other=stored(); other.cloudVersion=-1;
   assert.equal(validateStoredWorkspace(other,checks).ok,false);
 });
+
+test("accepts numeric anime IDs in edited date overrides", () => {
+  const data=valid(); data.dateOverrides={"5114":{startDateOriginal:"2020-01-01",finishDateOriginal:null,startDateEdited:"2025-03-01"}};
+  assert.equal(validateBackup(data,checks).ok,true);
+  assert.equal(validateStoredWorkspace(storedWithDates(),checks).ok,true);
+});
+function storedWithDates() { const data=stored(); data.dateOverrides={"5114":{startDateEdited:"2025-03-01"}}; return data; }
+
+test("backup export and restore preserve every workspace collection and nested field", async () => {
+  const {createBackupPayload,restoreBackupPayload}=await import("../src/backup.js");
+  const workspace={
+    categories:[{id:"c1",name:"Official",kind:"official",order:2,description:"desc"}],
+    missions:[{id:"m1",categoryId:"c1",title:"Mission",description:"Details",requirements:[{id:"r1",name:"Rule",mode:"mixed",logic:{id:"g1",combinator:"AND",conditions:[{id:"cond1",field:"title",operator:"contains",value:"alpha"}]}}],assignedAnimeIds:[5114],status:"in_progress",validationResults:[{ruleId:"r1",status:"pending",manualConfirmed:false,comment:"note"}],assignmentHistory:[{animeId:5114,action:"assigned",at:"2026-01-01T00:00:00.000Z"}],officialSnapshot:{categoryId:"c1",title:"Original",description:"",requirements:[]}}],
+    externalEntries:[{node:{id:5114,title:"External"}}],
+    cachedEntries:[{node:{id:1,title:"Cached"},list_status:{status:"completed",score:9}}],
+    ruleTemplates:[{id:"t1",name:"Template",rule:{id:"tr1",name:"Rule",mode:"manual"},createdAt:"2026-01-01T00:00:00.000Z"}],
+    activityLog:[{id:"a1",type:"assignment",title:"Assigned",detail:"Alpha",at:"2026-01-01T00:00:00.000Z",missionId:"m1",animeId:5114}],
+    dateOverrides:{"5114":{startDateOriginal:"2020-01-01",finishDateOriginal:null,startDateEdited:"2025-03-01",finishDateEdited:"2025-03-02"}},
+    profiles:[{id:"general",name:"General"},{id:"sakuga",name:"Sakuga",description:"Profile"}],
+    activeProfileId:"sakuga",
+    commands:[{id:"cmd1",name:"Home",action:"navigate",target:"Dashboard",scope:"profile",profileId:"sakuga",favorite:true,payload:""}]
+  };
+  const backup=createBackupPayload(workspace,{exportedAt:"2026-12-02T00:00:00.000Z",username:"VonPeco"});
+  assert.equal(validateBackup(backup,checks).ok,true);
+  assert.deepEqual(restoreBackupPayload(JSON.parse(JSON.stringify(backup))),workspace);
+  assert.deepEqual(workspace.categories[0],{id:"c1",name:"Official",kind:"official",order:2,description:"desc"});
+});
+
+test("backup builder does not share mutable references with live workspace", async () => {
+  const {createBackupPayload}=await import("../src/backup.js");
+  const workspace=stored(); const before=JSON.stringify(workspace);
+  const backup=createBackupPayload({...workspace,cachedEntries:[]});
+  backup.categories[0].name="Changed in backup";
+  assert.equal(JSON.stringify(workspace),before);
+});
