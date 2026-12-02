@@ -13,3 +13,7 @@ export function validateBackup(data: unknown, checks: BackupValidationChecks): {
   ok: boolean;
   error: string;
 };
+export function validateStoredWorkspace(data: unknown, checks: BackupValidationChecks): {
+  ok: boolean;
+  error: string;
+};
