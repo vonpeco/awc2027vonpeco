@@ -419,7 +419,7 @@ test("custom missions and categories can be edited and deleted", async ({ page }
   await expect(edited).toBeVisible();
 
   page.once("dialog", dialog => dialog.accept());
-  await edited.getByRole("button", { name: "Eliminar", exact: true }).click();
+  await edited.getByRole("button", { name: "Eliminar misión", exact: true }).click();
   await expect(page.getByText("Misión editada QA")).toHaveCount(0);
   const category = page.locator(".category-block").filter({ hasText: "CRUD QA" });
   page.once("dialog", dialog => dialog.accept());
