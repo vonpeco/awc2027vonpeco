@@ -62,7 +62,7 @@ export default function App() {
         const parsed = JSON.parse(saved) as { categories?: Category[]; missions?: Mission[]; externalEntries?: Entry[]; cachedEntries?: Entry[]; ruleTemplates?: RuleTemplate[] };
         setCategories((parsed.categories ?? []).map((category:any,index:number)=>({...category,kind:category.kind==="official"?"official":"custom",order:typeof category.order==="number"?category.order:index})));
         setMissions(parsed.missions ?? []);
-        setExternalEntries(parsed.externalEntries ?? []);\n        setCachedEntries(parsed.cachedEntries ?? []);\n        setEntries(parsed.cachedEntries ?? []);
+        setExternalEntries(parsed.externalEntries ?? []);\n        setEntries(parsed.cachedEntries ?? []);
         setRuleTemplates(parsed.ruleTemplates ?? []);
       }
     } catch { setNotice("No se pudieron recuperar los datos guardados en este navegador."); }
@@ -311,7 +311,7 @@ export default function App() {
       const parsed=JSON.parse(await file.text());
       if(parsed?.format!=="awc2027-backup"||parsed?.version!==1||!Array.isArray(parsed.categories)||!Array.isArray(parsed.missions)||!Array.isArray(parsed.externalEntries)) throw new Error("El archivo no tiene el formato de respaldo AWC 2027.");
       if(!window.confirm("Importar este respaldo reemplazará las categorías y misiones guardadas en este navegador. Querés continuar?")) return;
-      setCategories(parsed.categories.map((category:any,index:number)=>({...category,kind:category.kind==="official"?"official":"custom",order:typeof category.order==="number"?category.order:index})));setMissions(parsed.missions);setExternalEntries(parsed.externalEntries);setCachedEntries(Array.isArray(parsed.cachedEntries)?parsed.cachedEntries:[]);setEntries(Array.isArray(parsed.cachedEntries)?parsed.cachedEntries:[]);setRuleTemplates(Array.isArray(parsed.ruleTemplates)?parsed.ruleTemplates:[]);
+      setCategories(parsed.categories.map((category:any,index:number)=>({...category,kind:category.kind==="official"?"official":"custom",order:typeof category.order==="number"?category.order:index})));setMissions(parsed.missions);setExternalEntries(parsed.externalEntries);setEntries(Array.isArray(parsed.cachedEntries)?parsed.cachedEntries:[]);setRuleTemplates(Array.isArray(parsed.ruleTemplates)?parsed.ruleTemplates:[]);
       setNotice("Respaldo importado. Tus categorías, misiones y asignaciones fueron recuperadas.");
     } catch(e) { setNotice(e instanceof Error?e.message:"No se pudo leer el archivo de respaldo."); }
   }
