@@ -65,7 +65,8 @@ export default function App() {
   const [activityLog,setActivityLog] = useState<ActivityEntry[]>([]);
   const [dateOverrides,setDateOverrides] = useState<Record<string,DateOverride>>({});
   const [dateEditor,setDateEditor] = useState<{missionId:string;animeId:number}|null>(null);
-  const [dateDraft,setDateDraft] = useState({start:"",finish:""});\n  const [activityTypeFilter,setActivityTypeFilter] = useState("all");\n  const [activityMissionFilter,setActivityMissionFilter] = useState("all");\n  const [activityFrom,setActivityFrom] = useState("");\n  const [activityTo,setActivityTo] = useState("");
+  const [dateDraft,setDateDraft] = useState({start:"",finish:""});
+  const [activityTypeFilter,setActivityTypeFilter] = useState("all");\n  const [activityMissionFilter,setActivityMissionFilter] = useState("all");\n  const [activityFrom,setActivityFrom] = useState("");\n  const [activityTo,setActivityTo] = useState("");
   function addActivity(type:ActivityEntry["type"],title:string,detail:string,extra:Partial<ActivityEntry>={}) { setActivityLog(old=>[{id:crypto.randomUUID(),type,kind:type,title,detail,at:new Date().toISOString(),...extra},...old].slice(0,1000)); }
 
   useEffect(() => {
@@ -79,7 +80,6 @@ export default function App() {
         setEntries(parsed.cachedEntries ?? []);
         setRuleTemplates(parsed.ruleTemplates ?? []);
         setActivityLog(Array.isArray(parsed.activityLog)?parsed.activityLog:[]);setDateOverrides(isRecord(parsed.dateOverrides)?parsed.dateOverrides as Record<string,DateOverride>:{});
-        setDateOverrides(isRecord(parsed.dateOverrides)?parsed.dateOverrides as Record<string,DateOverride>:{});
       }
     } catch { setNotice("No se pudieron recuperar los datos guardados en este navegador."); }
     finally { setStorageReady(true); }
