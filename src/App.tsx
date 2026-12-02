@@ -394,8 +394,8 @@ export default function App() {
     } catch(e) { setNotice(e instanceof Error?e.message:"No se pudo buscar ese MAL ID."); }
     finally { setMalIdLoading(false); }
   }
-  function evaluateMixedRule(rule:ValidationRule,animeIds:number[],previous?:ValidationResult,availableEntries:Entry[]=[...entries,...externalEntries]):ValidationResult {
-    const automatic=evaluateAutomaticRule(rule,animeIds,availableEntries);
+  function evaluateMixedRule(rule:ValidationRule,animeIds:number[],previous?:ValidationResult,availableEntries:Entry[]=[...entries,...externalEntries],dateData:Record<string,DateOverride>=dateOverrides):ValidationResult {
+    const automatic=evaluateAutomaticRule(rule,animeIds,availableEntries,dateData);
     if(automatic.status==="failed") return {...automatic,manualConfirmed:previous?.manualConfirmed??false};
     if(automatic.status!=="passed") return {...automatic,status:"pending",manualConfirmed:previous?.manualConfirmed??false,message:"La parte automática todavía no está cumplida o necesita datos de MAL."};
     if(!previous?.manualConfirmed) return {...automatic,status:"pending",manualConfirmed:false,message:"La parte automática está cumplida. Falta la confirmación manual."};
