@@ -252,7 +252,7 @@ export default function App() {
     return {ruleId:rule.id,status:"failed" as const,message:"Ningún anime asignado cumple la estructura de condiciones.",checkedAt};
   }
   function startEditRule(missionId:string, rule:ValidationRule) {
-    setEditingRuleId(rule.id);setRuleEditor({missionId,mode:rule.mode==="manual"?"manual":"automatic"});setRuleNameDraft(rule.name);
+    setEditingRuleId(rule.id);setRuleEditor({missionId,mode:rule.mode==="manual"?"manual":rule.mode==="mixed"?"mixed":"automatic"});setRuleNameDraft(rule.name);
     const fallback:RuleGroup={id:crypto.randomUUID(),combinator:"AND",conditions:rule.condition?[rule.condition]:[]};
     setRuleLogicDraft(JSON.parse(JSON.stringify(rule.logic??fallback)));
     
