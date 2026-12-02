@@ -360,7 +360,9 @@ export default function App() {
     if(!dateEditor)return;
     const key=String(dateEditor.animeId);
     const entry=[...entries,...externalEntries].find(item=>item.node?.id===dateEditor.animeId);
-    setDateOverrides(old=>({...old,[key]:{...old[key],startDateOriginal:old[key]?.startDateOriginal??entry?.list_status?.start_date??null,finishDateOriginal:old[key]?.finishDateOriginal??entry?.list_status?.finish_date??null,startDateEdited:dateDraft.start,finishDateEdited:dateDraft.finish}}));
+    const nextOverrides={...dateOverrides,[key]:{...dateOverrides[key],startDateOriginal:dateOverrides[key]?.startDateOriginal??entry?.list_status?.start_date??null,finishDateOriginal:dateOverrides[key]?.finishDateOriginal??entry?.list_status?.finish_date??null,startDateEdited:dateDraft.start,finishDateEdited:dateDraft.finish}};
+    setDateOverrides(nextOverrides);
+    setMissions(old=>old.map(m=>({...m,validationResults:m.requirements.map(rule=>{const previous=m.validationResults?.find(result=>result.ruleId===rule.id);if(rule.mode==="automatic")return evaluateAutomaticRule(rule,m.assignedAnimeIds,[...entries,...externalEntries],nextOverrides);if(rule.mode==="mixed")return evaluateMixedRule(rule,m.assignedAnimeIds,previous,[...entries,...externalEntries],nextOverrides);return previous??{ruleId:rule.id,status:"pending" as const,message:"Requiere confirmación manual"};})})));
     addActivity("date","Fechas de anime editadas",animeByIdSafe(dateEditor.animeId)??("MAL #"+dateEditor.animeId),{missionId:dateEditor.missionId,animeId:dateEditor.animeId});
     setDateEditor(null);
   }
@@ -399,7 +401,7 @@ export default function App() {
     if(!previous?.manualConfirmed) return {...automatic,status:"pending",manualConfirmed:false,message:"La parte automática está cumplida. Falta la confirmación manual."};
     return {...automatic,status:"passed",manualConfirmed:true,message:"Validación automática y confirmación manual completas."};
   }
-  function evaluateAutomaticRule(rule:any, animeIds:number[], availableEntries:Entry[]=[...entries,...externalEntries]) {
+  function evaluateAutomaticRule(rule:any, animeIds:number[], availableEntries:Entry[]=[...entries,...externalEntries],dateData:Record<string,DateOverride>=dateOverrides) {
     const logic:RuleGroup|undefined=rule.logic;
     const legacy:RuleGroup=logic??{id:"legacy",combinator:"AND",conditions:rule.condition?[rule.condition]:[]};
     if(!hasRuleCondition(legacy)||!animeIds.length)return {ruleId:rule.id,status:"pending" as const,message:"Agregá condiciones y asigná al menos un anime para comprobar este requisito.",checkedAt:new Date().toISOString()};
@@ -412,7 +414,7 @@ export default function App() {
         if(item.field==="malStatus")actual=entry.list_status?.status;
         if(item.field==="malScore")actual=(entry.list_status?.score??0)>0?entry.list_status?.score:undefined;
         if(item.field==="episodesWatched")actual=entry.list_status?.num_episodes_watched;
-        const dateOverride=dateOverrides[String(entry.node?.id??"")];
+        const dateOverride=dateData[String(entry.node?.id??"")];
         if(item.field==="startDate")actual=dateOverride&&Object.prototype.hasOwnProperty.call(dateOverride,"startDateEdited")?dateOverride.startDateEdited??undefined:entry.list_status?.start_date;
         if(item.field==="finishDate")actual=dateOverride&&Object.prototype.hasOwnProperty.call(dateOverride,"finishDateEdited")?dateOverride.finishDateEdited??undefined:entry.list_status?.finish_date;
         if(item.operator==="is_present")return actual!==undefined&&actual!==null&&actual!=="";
