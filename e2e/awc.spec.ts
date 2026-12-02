@@ -650,6 +650,7 @@ test("a valid official pack preserves personal content and protects/restores off
   await expect(page.getByText("Misión personal preservada")).toBeVisible();
   const officialCategory = page.locator(".category-block").filter({ hasText: "Categoría oficial QA" });
   await expect(officialCategory).toContainText("OFICIAL · PROTEGIDA");
+  await expect(officialCategory.getByRole("button", { name: "Renombrar" })).toHaveCount(0);
   await expect(officialCategory.getByRole("button", { name: "Eliminar categoría" })).toHaveCount(0);
   const officialMission = page.locator(".mission-card").filter({ hasText: "Misión oficial original QA" });
   await expect(officialMission.getByRole("button", { name: "Eliminar misión" })).toHaveCount(0);
