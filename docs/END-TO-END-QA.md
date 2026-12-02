@@ -7,7 +7,9 @@ Run this checklist against a staging/preview deployment before merging or publis
 - [ ] Chromium E2E: local workspace persistence after reload.
 - [ ] Chromium E2E: backup export contains the saved categories and missions.
 - [ ] Chromium E2E: malformed local storage is preserved and the raw recovery copy can be exported.
-- [ ] Chromium E2E: no non-GET request is sent to a MAL API route.
+- [x] Chromium E2E: dashboard/navigation, local persistence, backup export/import, malformed-storage recovery and mobile width.
+- [x] Chromium E2E: command bundle export/import round-trip and mission text/status filtering.
+- [x] Chromium E2E: no non-GET request is sent to a MAL API route.
 
 ## MAL integration
 - [ ] Open the app online and confirm all MAL list pages load.
