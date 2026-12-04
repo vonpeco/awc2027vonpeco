@@ -27,6 +27,9 @@ export interface Challenge {
   createdAt: string;
   updatedAt: string;
   archivedAt?: string;
+  originalRulesText?: string;
+  startDate?: string;
+  endDate?: string;
 }
 
 export interface ChallengeCategory {
