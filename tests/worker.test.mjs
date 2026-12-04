@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
 import worker from "../worker.js";
 import stagingWorker from "../cloudflare/worker-staging.js";
+import productionWorker from "../cloudflare/worker-production.js";
 
 globalThis.crypto ??= webcrypto;
 
@@ -182,6 +183,22 @@ test("staging workspace Worker independently enforces the canonical CORS origin"
   assert.equal(hostileRead.headers.get("Access-Control-Allow-Origin"),null);
 });
 
+
+
+test("production workspace Worker allows only the canonical GitHub Pages origin",async()=>{
+  const allowed=await productionWorker.fetch(new Request("https://production.test/api/workspace?id="+id,{
+    headers:{Origin:"https://vonpeco.github.io"}
+  }),{AWC_DB:db});
+  assert.equal(allowed.headers.get("Access-Control-Allow-Origin"),"https://vonpeco.github.io");
+  const denied=await productionWorker.fetch(new Request("https://production.test/api/workspace?id="+id,{
+    headers:{Origin:"https://example.com"}
+  }),{AWC_DB:db});
+  assert.equal(denied.headers.get("Access-Control-Allow-Origin"),null);
+  const preview=await productionWorker.fetch(new Request("https://production.test/api/workspace?id="+id,{
+    headers:{Origin:"https://awc2027vonpeco-preview-abc.vercel.app"}
+  }),{AWC_DB:db});
+  assert.equal(preview.headers.get("Access-Control-Allow-Origin"),null);
+});
 
 test("staging Worker independently enforces encrypted versioned writes",async()=>{
   const db=makeDB();
