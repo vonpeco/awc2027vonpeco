@@ -1,5 +1,5 @@
-const CACHE_NAME = "awc2027-shell-v2";
-const CACHE_PREFIX = "awc2027-shell-";
+const CACHE_NAME = "vonpeco-challenges-shell-v3";
+const CACHE_PREFIX = "vonpeco-challenges-shell-";
 const BASE = new URL(self.registration.scope).pathname;
 const SHELL = [BASE, BASE + "manifest.webmanifest", BASE + "icon.svg"];
 
