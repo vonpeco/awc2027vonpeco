@@ -8,5 +8,5 @@ export function calculateMissionProgress(mission: Mission, availableEntries?: an
   totalObjectives: number; completedObjectives: number; completed: boolean; percent: number;
 };
 export function checkAnimeReuse(input: {
-  animeId: number; targetMission: Mission; missions?: Mission[]; policy?: ReusePolicy;
+  animeId: number; targetMission: Pick<Mission, "id" | "categoryId">; missions?: Mission[]; policy?: ReusePolicy;
 }): { allowed: boolean; conflicts: Array<{ missionId: string; categoryId: string; title: string }>; reason: string };
