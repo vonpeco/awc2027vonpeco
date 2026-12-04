@@ -18,7 +18,9 @@ function validateWorkspaceRelations(data, checks) {
   if ((data.challenges !== undefined && (!Array.isArray(data.challenges) || !unique(challenges) || challenges.some(item => !item || typeof item.id !== "string" || !item.id || typeof item.name !== "string" || !item.name.trim() || !["annual", "permanent"].includes(item.kind) || !["active", "completed", "abandoned", "archived"].includes(item.status)))) ||
       (data.activeChallengeId !== undefined && !challenges.some(item => item.id === data.activeChallengeId)) ||
       !unique(categories) || !unique(missions) ||
-      missions.some(mission => !categories.some(category => category.id === mission.categoryId) ||
+      categories.some(category => category.challengeId !== undefined && !challenges.some(challenge => challenge.id === category.challengeId)) ||
+      missions.some(mission => !categories.some(category => category.id === mission.categoryId &&
+          (mission.challengeId === undefined || category.challengeId === undefined || category.challengeId === mission.challengeId)) ||
         (mission.challengeId !== undefined && !challenges.some(challenge => challenge.id === mission.challengeId)) ||
         !unique(mission.requirements) ||
         (Array.isArray(mission.assignedAnimeIds) &&
