@@ -10,7 +10,7 @@ function testGroup(group, entry, dateData) {
     if (Array.isArray(item.conditions)) return testGroup(item, entry, dateData);
     let actual;
     if (item.field === "title") actual = entry.node?.title;
-    if (item.field === "animeType") actual = entry.node?.type;
+    if (item.field === "animeType") actual = entry.node?.type ?? entry.node?.media_type;
     if (item.field === "animeYear") {
       const rawDate = entry.node?.start_date;
       const year = Number(String(rawDate ?? "").slice(0, 4));
@@ -86,7 +86,7 @@ export function evaluateMixedRule(rule, animeIds, previous, availableEntries = [
 export function isValidRuleNumericValue(field, value) {
   const raw = String(value ?? "").trim();
   if (field === "malId") return /^\d+$/.test(raw) && Number(raw) > 0;
-  if (["malScore", "episodesWatched", "animeYear", "episodeCount", "malMembers", "malPopularity"].includes(field)) {
+  if (["malScore", "malRating", "episodesWatched", "animeYear", "episodeCount", "malMembers", "malPopularity"].includes(field)) {
     return raw.length > 0 && Number.isFinite(Number(raw)) && Number(raw) >= 0;
   }
   return true;
