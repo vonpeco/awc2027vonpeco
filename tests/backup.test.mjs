@@ -200,3 +200,36 @@ test("validates persisted challenge reuse policies",()=>{
   invalidPolicy.activeChallengeId="c2027";
   assert.equal(validateBackup(invalidPolicy,checks).ok,false);
 });
+
+
+test("criteria packs are preserved in backup export and restore", async () => {
+  const { createBackupPayload, restoreBackupPayload } = await import("../src/backup.js");
+  const data = valid();
+  data.challenges = [{ id: "90s-decade", name: "90's Decade", kind: "permanent", status: "active" }];
+  data.categories = [{ id: "c90", challengeId: "90s-decade", name: "Criteria", kind: "custom", order: 0 }];
+  data.missions = [];
+  data.activeChallengeId = "90s-decade";
+  data.criteriaPacks = [{
+    id: "pack-90s", challengeId: "90s-decade", title: "Official source", source: "user_import",
+    originalText: "Watch an OVA", createdAt: "2026-12-04T00:00:00.000Z", updatedAt: "2026-12-04T00:00:00.000Z",
+    criteria: [{ id: "criterion-1", order: 0, sourceText: "Watch an OVA", title: "Watch an OVA", group: "Format",
+      difficulty: ["easy", "medium"], validationMode: "manual", automaticRule: null, manualInstructions: "",
+      status: "in_progress", assignedAnimeIds: [5114], notes: "pending evidence", evidenceIds: ["ev1"] }]
+  }];
+  assert.equal(validateBackup(data, checks).ok, true);
+  const restored = restoreBackupPayload(createBackupPayload(data));
+  assert.deepEqual(restored.criteriaPacks, data.criteriaPacks);
+});
+
+test("rejects criteria packs that point to missing challenges or malformed criterion data", () => {
+  const missing = valid();
+  missing.challenges = [{ id: "c1", name: "Challenge", kind: "annual", year: 2027, status: "active" }];
+  missing.activeChallengeId = "c1";
+  missing.criteriaPacks = [{ id: "p1", challengeId: "missing", title: "Pack", originalText: "", createdAt: "now", updatedAt: "now", criteria: [] }];
+  assert.equal(validateBackup(missing, checks).ok, false);
+  const malformed = valid();
+  malformed.challenges = [{ id: "c1", name: "Challenge", kind: "annual", year: 2027, status: "active" }];
+  malformed.activeChallengeId = "c1";
+  malformed.criteriaPacks = [{ id: "p1", challengeId: "c1", title: "Pack", originalText: "", createdAt: "now", updatedAt: "now", criteria: [{ id: "x", title: "X", sourceText: "X", validationMode: "automatic", difficulty: [], assignedAnimeIds: [-1], evidenceIds: [], status: "not_started" }] }];
+  assert.equal(validateBackup(malformed, checks).ok, false);
+});
