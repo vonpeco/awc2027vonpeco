@@ -89,3 +89,13 @@
 .criteria-settings .rule-condition-row input{grid-column:1/-1}
 .criteria-preview-row,.criteria-saved-row{align-items:flex-start}
 @media(max-width:720px){.criteria-edit-main{width:100%}.criteria-settings .rule-condition-row{grid-template-columns:1fr}.criteria-settings .rule-condition-row input{grid-column:auto}}
+
+/* MAL assignment and per-criterion validation feedback. */
+
+.criteria-assignment-label{display:grid;gap:5px;font-size:10px;color:#bdb4ca}
+.criteria-assignment-label input{width:100%;min-width:0;background:#100f16;border:1px solid #393345;border-radius:8px;padding:9px;color:#f3f0fa;font:11px "DM Sans"}
+.criteria-validation-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.criteria-validation-actions .criteria-result{flex-basis:100%;font-size:10px;line-height:1.5;color:var(--muted)}
+.criteria-result.passed{color:#8bd6a6}
+.criteria-result.failed{color:#f0a0a0}
+.criteria-result.pending,.criteria-result.needs_review{color:#e6c58b}
