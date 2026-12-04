@@ -11,10 +11,10 @@ test("PWA manifest uses relative paths across GitHub Pages and Vercel",async()=>
   await readFile(new URL("../public/icon.svg",import.meta.url),"utf8");
 });
 
-test("service worker registration is limited to production and local preview hosts",async()=>{
+test("service worker registration is limited to production and local preview hosts and follows the app base path",async()=>{
   const entry=await readFile(new URL("../src/main.tsx",import.meta.url),"utf8");
   assert.match(entry,/\["vonpeco\.github\.io", "127\.0\.0\.1", "localhost"\]\.includes\(window\.location\.hostname\)/);
-  assert.match(entry,/const workerPath = window\.location\.hostname === "vonpeco\.github\.io" \? "\/awc2027vonpeco\/sw\.js" : "\/sw\.js"/);
+  assert.match(entry,/const workerPath = import\.meta\.env\.BASE_URL \+ "sw\.js"/);
   assert.match(entry,/navigator\.serviceWorker\.register\(workerPath\)/);
 });
 
@@ -28,7 +28,7 @@ test("service worker scopes caching to the app and excludes API requests",async(
 
 test("service worker refreshes cached assets from network before offline fallback",async()=>{
   const worker=await readFile(new URL("../public/sw.js",import.meta.url),"utf8");
-  assert.match(worker,/const CACHE_NAME = "awc2027-shell-v2"/);
+  assert.match(worker,/const CACHE_NAME = "vonpeco-challenges-shell-v3"/);
   assert.match(worker,/const response = await fetch\(request\)/);
   assert.match(worker,/await cache\.put\(cacheKey, response\.clone\(\)\)/);
   assert.match(worker,/const fallback = await cache\.match\(request\)/);
