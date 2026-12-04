@@ -100,3 +100,19 @@ test("anime format criteria count only entries with matching MAL type", () => {
   assert.equal(result.currentCount, 1);
   assert.equal(result.completed, false);
 });
+
+
+test("anime metadata conditions support 90s-era filters and list-valued genres/studios", async () => {
+  const { evaluateAutomaticRule } = await import("../src/rules.js");
+  const metadata = { node: { id: 77, title: "Classic OVA", type: "OVA", start_date: "1994-04-01", start_season: { year: 1994, season: "spring" }, num_episodes: 6, genres: [{ name: "Drama" }, { name: "Sci-Fi" }], studios: [{ name: "Madhouse" }], source: "Manga", mean: 7.8, num_list_users: 12000, popularity: 850 } };
+  const rule = { id: "r1", name: "90s Madhouse OVA", mode: "automatic", logic: { id: "g", combinator: "AND", conditions: [
+    { id: "a", field: "animeYear", operator: "greater_than", value: 1989 },
+    { id: "b", field: "animeYear", operator: "less_than", value: 2000 },
+    { id: "c", field: "animeType", operator: "equals", value: "OVA" },
+    { id: "d", field: "genre", operator: "contains", value: "sci-fi" },
+    { id: "e", field: "studio", operator: "contains", value: "madhouse" },
+    { id: "f", field: "episodeCount", operator: "equals", value: 6 }
+  ] } };
+  assert.equal(evaluateAutomaticRule(rule, [77], [metadata]).status, "passed");
+  assert.equal(evaluateAutomaticRule(rule, [78], [{ node: { id: 78, title: "No metadata" } }]).status, "pending");
+});
