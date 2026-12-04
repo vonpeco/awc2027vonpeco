@@ -10,6 +10,7 @@ function testGroup(group, entry, dateData) {
     if (Array.isArray(item.conditions)) return testGroup(item, entry, dateData);
     let actual;
     if (item.field === "title") actual = entry.node?.title;
+    if (item.field === "animeType") actual = entry.node?.type;
     if (item.field === "malId") actual = entry.node?.id;
     if (item.field === "malStatus") actual = entry.list_status?.status;
     if (item.field === "malScore") actual = (entry.list_status?.score ?? 0) > 0 ? entry.list_status.score : undefined;
