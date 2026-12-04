@@ -125,10 +125,37 @@ export interface Evidence {
   createdAt: string;
 }
 
+export interface CriteriaPack {
+  id: string;
+  challengeId: string;
+  title: string;
+  source?: string;
+  originalText: string;
+  criteria: Array<{
+    id: string;
+    order: number;
+    sourceText: string;
+    title: string;
+    group: string;
+    difficulty: Array<"easy" | "medium" | "hard">;
+    validationMode: "automatic" | "manual" | "mixed";
+    automaticRule: RuleGroup | null;
+    manualInstructions: string;
+    status: "not_started" | "in_progress" | "completed" | "pending_validation";
+    assignedAnimeIds: number[];
+    notes: string;
+    evidenceIds: string[];
+    retired?: boolean;
+  }>;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface AppData {
   schemaVersion: 2;
   challenges: Challenge[];
   activeChallengeId: string;
+  criteriaPacks: CriteriaPack[];
   categories: ChallengeCategory[];
   missions: Mission[];
   anime: AnimeRecord[];

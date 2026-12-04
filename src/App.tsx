@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Challenge, Mission, ValidationRule, ValidationResult, RuleCondition, RuleGroup, RuleOperator } from "./types";
+import type { Challenge, Mission, ValidationRule, ValidationResult, RuleCondition, RuleGroup, RuleOperator, CriteriaPack } from "./types";
 import { createSyncCode, decryptWorkspace, deriveWorkspaceAuthKey, encryptWorkspace, hashWorkspaceSnapshot, parseSyncCode, signWorkspaceUpdate, type CloudWorkspaceRecord } from "./cloudSync.js";
 import { decideCloudSync } from "./syncPolicy.js";
 import { evaluateAutomaticRule as evaluateAutomaticRuleCore, evaluateMixedRule as evaluateMixedRuleCore, isValidRuleNumericValue } from "./rules.js";
@@ -11,6 +11,7 @@ import { validateOfficialPack } from "./officialPack.js";
 import { createRuleTemplateSnapshot, hasLinkedTemplateDrift } from "./templates.js";
 import { archiveChallenge, createChallengeRecord, migrateWorkspaceChallenges, restoreChallenge } from "./challenges.js";
 import { calculateMissionProgress, calculateObjectiveProgress, checkAnimeReuse } from "./missionEngine.js";
+import { parseCriteriaText, mergeCriteriaPack } from "./criteriaPacks.js";
 
 type Entry = { node?: { id: number; title: string; type?: string; media_type?: string; alternative_titles?: { en?: string; ja?: string; synonyms?: string[] }; status?: string; rating?: string; nsfw?: string; rank?: number; num_scoring_users?: number; average_episode_duration?: number; start_date?: string; start_season?: { year?: number; season?: string }; num_episodes?: number; genres?: Array<{name?:string}>; studios?: Array<{name?:string}>; source?: string; mean?: number; num_list_users?: number; popularity?: number; main_picture?: { medium?: string } }; list_status?: { status?: string; score?: number; num_episodes_watched?: number; start_date?: string | null; finish_date?: string | null; updated_at?: string }; };
 type Section = "Dashboard" | "Config" | "Challenges" | "Stats" | "Import" | "Settings";
@@ -35,6 +36,7 @@ function isValidationRule(value:unknown):boolean{return isRecord(value)&&typeof 
 function isValidationResult(value:unknown):boolean{return isRecord(value)&&typeof value.ruleId==="string"&&["passed","failed","pending","needs_review"].includes(value.status)&&(value.manualConfirmed===undefined||typeof value.manualConfirmed==="boolean");}
 function isMission(value:unknown):boolean{return isRecord(value)&&typeof value.id==="string"&&!!value.id.trim()&&(value.challengeId===undefined||typeof value.challengeId==="string")&&typeof value.categoryId==="string"&&!!value.categoryId.trim()&&typeof value.title==="string"&&typeof value.description==="string"&&Array.isArray(value.requirements)&&value.requirements.every(isValidationRule)&&(value.objectives===undefined||Array.isArray(value.objectives)&&value.objectives.every((objective:any)=>isRecord(objective)&&typeof objective.id==="string"&&Number.isInteger(objective.targetCount)&&objective.targetCount>0&&["anime","episodes"].includes(objective.unit)&&["assigned","completed"].includes(objective.scope??"assigned")&&(objective.criteria===undefined||isRuleGroup(objective.criteria))))&&Array.isArray(value.assignedAnimeIds)&&value.assignedAnimeIds.every((id:unknown)=>Number.isInteger(id)&&Number(id)>0)&&new Set(value.assignedAnimeIds).size===value.assignedAnimeIds.length&&["unassigned","in_progress","completed","pending_validation","needs_attention"].includes(value.status)&&(value.validationResults===undefined||Array.isArray(value.validationResults)&&value.validationResults.every(isValidationResult)&&new Set(value.validationResults.map((item:any)=>item.ruleId)).size===value.validationResults.length&&value.validationResults.every((item:any)=>value.requirements.some((rule:any)=>rule.id===item.ruleId)))&&(value.assignmentHistory===undefined||Array.isArray(value.assignmentHistory)&&value.assignmentHistory.every((item:any)=>isRecord(item)&&Number.isInteger(item.animeId)&&item.animeId>0&&["assigned","removed"].includes(item.action)&&typeof item.at==="string"&&!Number.isNaN(Date.parse(item.at))));}
 function isRuleTemplate(value:unknown):boolean{return isRecord(value)&&typeof value.id==="string"&&typeof value.name==="string"&&isValidationRule(value.rule)&&typeof value.createdAt==="string";}
+function isCriteriaPack(value:unknown):boolean{return isRecord(value)&&typeof value.id==="string"&&typeof value.challengeId==="string"&&typeof value.title==="string"&&typeof value.originalText==="string"&&Array.isArray(value.criteria)&&value.criteria.every((item:unknown)=>isRecord(item)&&typeof item.id==="string"&&typeof item.title==="string"&&typeof item.sourceText==="string"&&["automatic","manual","mixed"].includes(item.validationMode)&&Array.isArray(item.difficulty)&&Array.isArray(item.assignedAnimeIds)&&Array.isArray(item.evidenceIds))&&typeof value.createdAt==="string"&&typeof value.updatedAt==="string";}
 function isDateOverride(value:unknown):boolean{return isRecord(value)&&["startDateOriginal","finishDateOriginal","startDateEdited","finishDateEdited"].every(key=>isValidDateOnly(value[key]));}
 function isActivityEntry(value:unknown):boolean{return isRecord(value)&&typeof value.id==="string"&&(value.challengeId===undefined||typeof value.challengeId==="string")&&["mission","category","assignment","validation","backup","official","template","date","command","challenge"].includes(value.type)&&typeof value.title==="string"&&typeof value.detail==="string"&&typeof value.at==="string";}
 function isCommandProfile(value:unknown):boolean{return isRecord(value)&&typeof value.id==="string"&&typeof value.name==="string";}
@@ -96,6 +98,10 @@ export default function App() {
   const [allCategories,setAllCategories] = useState<Category[]>([]);
   const [allMissions,setAllMissions] = useState<Mission[]>([]);
   const [challenges,setChallenges] = useState<Challenge[]>([]);
+  const [criteriaPacks,setCriteriaPacks] = useState<CriteriaPack[]>([]);
+  const [criteriaPackTitleDraft,setCriteriaPackTitleDraft] = useState("90's Decade · 52 consignas");
+  const [criteriaSourceDraft,setCriteriaSourceDraft] = useState("");
+  const [criteriaPreview,setCriteriaPreview] = useState<CriteriaPack|null>(null);
   const [activeChallengeId,setActiveChallengeId] = useState("awc-2027");
   const [challengeTab,setChallengeTab] = useState<"active"|"archived">("active");
   const [showChallengeForm,setShowChallengeForm] = useState(false);
@@ -153,10 +159,10 @@ export default function App() {
       if(existingRecovery!==null)setRecoveryRaw(existingRecovery);
       savedRaw=localStorage.getItem(storageKey);
       if(savedRaw){
-        const parsed=JSON.parse(savedRaw) as { categories?: Category[]; missions?: Mission[]; challenges?: any[]; activeChallengeId?: string; externalEntries?: Entry[]; cachedEntries?: Entry[]; ruleTemplates?: RuleTemplate[]; activityLog?: ActivityEntry[]; dateOverrides?: Record<string,DateOverride>; profiles?:CommandProfile[]; activeProfileId?:string; commands?:QuickCommand[]; syncCode?:string; cloudVersion?:number; lastSyncedSnapshot?:string };
+        const parsed=JSON.parse(savedRaw) as { categories?: Category[]; missions?: Mission[]; challenges?: any[]; activeChallengeId?: string; criteriaPacks?: CriteriaPack[]; externalEntries?: Entry[]; cachedEntries?: Entry[]; ruleTemplates?: RuleTemplate[]; activityLog?: ActivityEntry[]; dateOverrides?: Record<string,DateOverride>; profiles?:CommandProfile[]; activeProfileId?:string; commands?:QuickCommand[]; syncCode?:string; cloudVersion?:number; lastSyncedSnapshot?:string };
         const validation=validateStoredWorkspace(parsed,{
           isCategory,isMission,isEntry,isRuleTemplate,isActivityEntry,isDateOverride,
-          isCommandProfile,isQuickCommand,sections
+          isCommandProfile,isQuickCommand,isCriteriaPack,sections
         });
         if(!validation.ok)throw new Error(validation.error);
         if(!Array.isArray(parsed.challenges)||parsed.challenges.length===0)preserveRecoveryCopy(localStorage,storageKey,savedRaw);
@@ -168,6 +174,7 @@ export default function App() {
         setExternalEntries(parsed.externalEntries ?? []);
         setEntries(parsed.cachedEntries ?? []);
         setRuleTemplates(parsed.ruleTemplates ?? []);
+        setCriteriaPacks(Array.isArray(parsed.criteriaPacks)?parsed.criteriaPacks:[]);
         setActivityLog(migrated.activityLog);
         setDateOverrides(isRecord(parsed.dateOverrides)?parsed.dateOverrides as Record<string,DateOverride>:{});
         if(Array.isArray(parsed.profiles)&&parsed.profiles.length)setProfiles(parsed.profiles);
@@ -194,11 +201,11 @@ export default function App() {
   useEffect(() => {
     if(!storageReady||!storageWritable)return;
     try {
-      localStorage.setItem(storageKey,JSON.stringify({categories:allCategories,missions:allMissions,challenges,activeChallengeId,externalEntries,cachedEntries:entries,ruleTemplates,activityLog,dateOverrides,profiles,activeProfileId,commands,syncCode,cloudVersion,lastSyncedSnapshot}));
+      localStorage.setItem(storageKey,JSON.stringify({categories:allCategories,missions:allMissions,challenges,activeChallengeId,criteriaPacks,externalEntries,cachedEntries:entries,ruleTemplates,activityLog,dateOverrides,profiles,activeProfileId,commands,syncCode,cloudVersion,lastSyncedSnapshot}));
     } catch {
       setNotice("No se pudieron guardar los cambios en este navegador.");
     }
-  },[allCategories,allMissions,challenges,activeChallengeId,externalEntries,entries,ruleTemplates,activityLog,dateOverrides,profiles,activeProfileId,commands,syncCode,cloudVersion,lastSyncedSnapshot,storageReady,storageWritable]);
+  },[allCategories,allMissions,challenges,activeChallengeId,criteriaPacks,externalEntries,entries,ruleTemplates,activityLog,dateOverrides,profiles,activeProfileId,commands,syncCode,cloudVersion,lastSyncedSnapshot,storageReady,storageWritable]);
 
   async function loadAnime() {
     setLoading(true); setError("");
@@ -254,6 +261,33 @@ export default function App() {
   function isMissionComplete(mission:Mission) {
     if(mission.objectives?.length)return calculateMissionProgress(mission,[...entries,...externalEntries],dateOverrides).completed;
     return mission.requirements.length>0&&mission.requirements.every(rule=>mission.validationResults?.find(result=>result.ruleId===rule.id)?.status==="passed");
+  }
+  function previewCriteriaImport() {
+    try {
+      if(!criteriaSourceDraft.trim())throw new Error("Pegá primero el texto de las consignas.");
+      const parsed=parseCriteriaText(criteriaSourceDraft,{title:criteriaPackTitleDraft,challengeId:activeChallengeId,source:"user_import"});
+      if(!parsed.criteria.length)throw new Error("No encontré consignas separadas por líneas.");
+      setCriteriaPreview(parsed);
+      setNotice("Vista previa lista. Revisá los textos antes de guardarlos.");
+    } catch(error) {
+      setCriteriaPreview(null);
+      setNotice(error instanceof Error?error.message:"No se pudo interpretar el texto.");
+    }
+  }
+  function saveCriteriaImport() {
+    if(!criteriaPreview||!criteriaPreview.criteria.length)return;
+    const title=criteriaPackTitleDraft.trim();
+    if(!title){setNotice("El paquete necesita un título.");return;}
+    const candidate={...criteriaPreview,title,challengeId:activeChallengeId,updatedAt:new Date().toISOString()};
+    const existing=criteriaPacks.find(pack=>pack.challengeId===activeChallengeId&&pack.title.toLowerCase()===title.toLowerCase());
+    const saved=existing?mergeCriteriaPack(existing,candidate):candidate;
+    setCriteriaPacks(old=>existing?old.map(pack=>pack.id===existing.id?saved:pack):[...old,saved]);
+    setCriteriaPreview(null);setCriteriaSourceDraft("");
+    addActivity("challenge","Paquete de consignas importado",title+" · "+saved.criteria.length+" consignas",{challengeId:activeChallengeId});
+    setNotice(existing?"Paquete actualizado. Se conservó el progreso de las consignas coincidentes.":"Paquete guardado. Las consignas quedaron listas para revisar.");
+  }
+  function updateSavedCriterion(packId:string,criterionId:string,patch:Partial<CriteriaPack["criteria"][number]>) {
+    setCriteriaPacks(old=>old.map(pack=>pack.id!==packId?pack:{...pack,updatedAt:new Date().toISOString(),criteria:pack.criteria.map(item=>item.id===criterionId?{...item,...patch}:item)}));
   }
   function createChallenge() {
     try {
@@ -327,13 +361,13 @@ export default function App() {
     setAllMissions(old=>[...old,mission]); addActivity("mission","Misión creada",mission.title,{missionId}); setMissionTitle(""); setMissionDescription(""); setSelectedAnime([]); setMissionObjectivesDraft([]);setShowMissionForm(false); setNotice("Misión creada. La asignación de anime quedó bajo tu control.");
   }
   function workspacePayload() {
-    return {categories:allCategories,missions:allMissions,challenges,activeChallengeId,externalEntries,cachedEntries:entries,ruleTemplates,activityLog,dateOverrides,profiles,activeProfileId,commands};
+    return {categories:allCategories,missions:allMissions,challenges,activeChallengeId,criteriaPacks,externalEntries,cachedEntries:entries,ruleTemplates,activityLog,dateOverrides,profiles,activeProfileId,commands};
   }
   function applyWorkspacePayload(value:unknown) {
     if(!isRecord(value)||!Array.isArray(value.categories)||!Array.isArray(value.missions)||!Array.isArray(value.externalEntries)||!Array.isArray(value.cachedEntries))throw new Error("El espacio remoto no contiene una estructura AWC válida.");
     const validation=validateStoredWorkspace(value,{
       isCategory,isMission,isEntry,isRuleTemplate,isActivityEntry,isDateOverride,
-      isCommandProfile,isQuickCommand,sections
+      isCommandProfile,isQuickCommand,isCriteriaPack,sections
     });
     if(!validation.ok)throw new Error("El espacio remoto no superó las validaciones: "+validation.error);
     const migrated = migrateWorkspaceChallenges(value);
@@ -341,6 +375,7 @@ export default function App() {
     setAllCategories(migrated.categories.map((category:any,index:number)=>({...category,kind:category.kind==="official"?"official":"custom",order:typeof category.order==="number"?category.order:index})));
     setAllMissions(migrated.missions);setExternalEntries(value.externalEntries);setEntries(error?value.cachedEntries:entries);
     setRuleTemplates(Array.isArray(value.ruleTemplates)?value.ruleTemplates:[]);
+    setCriteriaPacks(Array.isArray(value.criteriaPacks)?value.criteriaPacks as CriteriaPack[]:[]);
     setActivityLog(migrated.activityLog);
     setDateOverrides(isRecord(value.dateOverrides)?value.dateOverrides as Record<string,DateOverride>:{});
     if(Array.isArray(value.profiles)&&value.profiles.length)setProfiles(value.profiles);
@@ -368,7 +403,7 @@ export default function App() {
       const remote=await response.json();
       if(!response.ok)throw new Error(remote.error||"No se pudo consultar la sincronización.");
       const snapshot=await hashWorkspaceSnapshot(JSON.stringify(workspacePayload()));
-      const localEmpty=allMissions.length===0&&allCategories.length===0&&challenges.every(item=>["awc-2027","90s-decade"].includes(item.id))&&externalEntries.length===0&&ruleTemplates.length===0&&activityLog.length===0&&Object.keys(dateOverrides).length===0&&profiles.length===1&&profiles[0].id==="general"&&activeProfileId==="general"&&commands.length===4&&commands.every(command=>{const defaults=[{id:"cmd-dashboard",name:"Inicio",action:"navigate",target:"Dashboard",scope:"global",favorite:true},{id:"cmd-challenges",name:"Misiones",action:"navigate",target:"Challenges",scope:"global",favorite:true},{id:"cmd-sync",name:"Actualizar MAL (solo lectura)",action:"sync",scope:"global",favorite:true},{id:"cmd-backup",name:"Respaldos",action:"backup",scope:"global",favorite:false}];const original=defaults.find(item=>item.id===command.id);return !!original&&(command.name===original.name||(command.id==="cmd-sync"&&command.name==="Sincronizar MAL"))&&command.action===original.action&&command.target===original.target&&command.scope===original.scope&&command.favorite===original.favorite;});
+      const localEmpty=allMissions.length===0&&allCategories.length===0&&criteriaPacks.length===0&&challenges.every(item=>["awc-2027","90s-decade"].includes(item.id))&&externalEntries.length===0&&ruleTemplates.length===0&&activityLog.length===0&&Object.keys(dateOverrides).length===0&&profiles.length===1&&profiles[0].id==="general"&&activeProfileId==="general"&&commands.length===4&&commands.every(command=>{const defaults=[{id:"cmd-dashboard",name:"Inicio",action:"navigate",target:"Dashboard",scope:"global",favorite:true},{id:"cmd-challenges",name:"Misiones",action:"navigate",target:"Challenges",scope:"global",favorite:true},{id:"cmd-sync",name:"Actualizar MAL (solo lectura)",action:"sync",scope:"global",favorite:true},{id:"cmd-backup",name:"Respaldos",action:"backup",scope:"global",favorite:false}];const original=defaults.find(item=>item.id===command.id);return !!original&&(command.name===original.name||(command.id==="cmd-sync"&&command.name==="Sincronizar MAL"))&&command.action===original.action&&command.target===original.target&&command.scope===original.scope&&command.favorite===original.favorite;});
       const decision=decideCloudSync({remoteVersion:remote.version,localVersion:cloudVersion,localSnapshot:snapshot,lastSyncedSnapshot,localEmpty,hasRemoteRecord:!!remote.record});
       if(decision==="already-synced"){setCloudStatus("Ya está sincronizado · versión "+remote.version);return;}
       if(decision==="upload"){await uploadCloud(remote.version,code);return;}
@@ -591,7 +626,7 @@ export default function App() {
   }
   function exportBackup() {
     if(!storageWritable){setNotice("El respaldo se deshabilitó porque los datos locales no pudieron validarse. Importá una copia válida para recuperar el guardado.");return;}
-    const backup=createBackupPayload({categories:allCategories,missions:allMissions,challenges,activeChallengeId,externalEntries,cachedEntries:entries,ruleTemplates,activityLog,dateOverrides,profiles,activeProfileId,commands});
+    const backup=createBackupPayload({categories:allCategories,missions:allMissions,challenges,activeChallengeId,criteriaPacks,externalEntries,cachedEntries:entries,ruleTemplates,activityLog,dateOverrides,profiles,activeProfileId,commands});
     const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
     const url=URL.createObjectURL(blob);
     const link=document.createElement("a");
@@ -612,12 +647,12 @@ export default function App() {
     if(recoveryRaw===null){setNotice("No hay una copia de recuperación disponible.");return;}
     const result=validateRecoveryPayload(recoveryRaw,{
       isCategory,isMission,isEntry,isRuleTemplate,isActivityEntry,isDateOverride,
-      isCommandProfile,isQuickCommand,sections
+      isCommandProfile,isQuickCommand,isCriteriaPack,sections
     });
     if(!result.ok){setNotice("La copia de recuperación no se puede restaurar automáticamente: "+result.error+" Descargala para conservarla y revisarla.");return;}
     if(!window.confirm("La copia de recuperación superó las validaciones. Esto reemplazará el espacio AWC actual de este navegador. La copia original .recovery se conservará sin cambios. Querés continuar?"))return;
     const restored=restoreBackupPayload(createBackupPayload(result.workspace,{username:"VonPeco"}) as any);
-    const migrated = migrateWorkspaceChallenges(restored);setChallenges(migrated.challenges);setActiveChallengeId(migrated.activeChallengeId);setAllCategories(migrated.categories as Category[]);setAllMissions(migrated.missions as Mission[]);setExternalEntries(restored.externalEntries as Entry[]);setEntries(restored.cachedEntries as Entry[]);setRuleTemplates(restored.ruleTemplates as RuleTemplate[]);setActivityLog(migrated.activityLog as ActivityEntry[]);setDateOverrides(restored.dateOverrides as Record<string,DateOverride>);
+    const migrated = migrateWorkspaceChallenges(restored);setChallenges(migrated.challenges);setActiveChallengeId(migrated.activeChallengeId);setCriteriaPacks(Array.isArray(restored.criteriaPacks)?restored.criteriaPacks as CriteriaPack[]:[]);setAllCategories(migrated.categories as Category[]);setAllMissions(migrated.missions as Mission[]);setExternalEntries(restored.externalEntries as Entry[]);setEntries(restored.cachedEntries as Entry[]);setRuleTemplates(restored.ruleTemplates as RuleTemplate[]);setActivityLog(migrated.activityLog as ActivityEntry[]);setDateOverrides(restored.dateOverrides as Record<string,DateOverride>);
     if(restored.profiles)setProfiles(restored.profiles as CommandProfile[]);else setProfiles([{id:"general",name:"General"}]);
     if(restored.activeProfileId)setActiveProfileId(restored.activeProfileId);else setActiveProfileId("general");
     if(restored.commands)setCommands(restored.commands as QuickCommand[]);
@@ -633,13 +668,13 @@ export default function App() {
       const parsed=JSON.parse(await file.text());
       const validation=validateBackup(parsed,{
         isCategory,isMission,isEntry,isRuleTemplate,isActivityEntry,isDateOverride,
-        isCommandProfile,isQuickCommand,sections
+        isCommandProfile,isQuickCommand,isCriteriaPack,sections
       });
       if(!validation.ok) throw new Error(validation.error);
       if(!window.confirm("Importar este respaldo reemplazará las categorías y misiones guardadas en este navegador. Querés continuar?")) return;
       const restored=restoreBackupPayload(parsed);
       setStorageWritable(true);
-      const migrated = migrateWorkspaceChallenges(restored);setChallenges(migrated.challenges);setActiveChallengeId(migrated.activeChallengeId);setAllCategories(migrated.categories as Category[]);setAllMissions(migrated.missions as Mission[]);setExternalEntries(restored.externalEntries as Entry[]);setEntries(restored.cachedEntries as Entry[]);setRuleTemplates(restored.ruleTemplates as RuleTemplate[]);setActivityLog(migrated.activityLog as ActivityEntry[]);setDateOverrides(restored.dateOverrides as Record<string,DateOverride>);
+      const migrated = migrateWorkspaceChallenges(restored);setChallenges(migrated.challenges);setActiveChallengeId(migrated.activeChallengeId);setCriteriaPacks(Array.isArray(restored.criteriaPacks)?restored.criteriaPacks as CriteriaPack[]:[]);setAllCategories(migrated.categories as Category[]);setAllMissions(migrated.missions as Mission[]);setExternalEntries(restored.externalEntries as Entry[]);setEntries(restored.cachedEntries as Entry[]);setRuleTemplates(restored.ruleTemplates as RuleTemplate[]);setActivityLog(migrated.activityLog as ActivityEntry[]);setDateOverrides(restored.dateOverrides as Record<string,DateOverride>);
       if(restored.profiles)setProfiles(restored.profiles as CommandProfile[]);if(restored.activeProfileId)setActiveProfileId(restored.activeProfileId);if(restored.commands)setCommands(restored.commands as QuickCommand[]);
       addActivity("backup","Respaldo restaurado",file.name);
       setNotice("Respaldo importado. Tus categorías, misiones y asignaciones fueron recuperadas.");
@@ -712,6 +747,21 @@ export default function App() {
         <div className="panel import-panel"><div className="panel-head"><div><h2>Sincronización cifrada entre dispositivos</h2><p>Tu espacio se cifra en este dispositivo con AES-GCM antes de enviarse. El servidor solo almacena datos cifrados.</p></div><span className="tag">AES-GCM</span></div><label>Código privado de sincronización</label><input value={syncCodeDraft} onChange={e=>setSyncCodeDraft(e.target.value)} placeholder="ID.secreto · pegá tu código en otro dispositivo"/><div className="import-actions"><button className="primary" onClick={()=>{const code=createSyncCode();setSyncCodeDraft(code);setSyncCode(code);setCloudVersion(0);setCloudStatus("Código creado. Preparando primera sincronización.");}}>Generar código nuevo</button><button className="secondary" onClick={()=>{if(!parseSyncCode(syncCodeDraft)){setNotice("El código de sincronización no tiene un formato válido.");return;}if(syncCodeDraft.trim()!==syncCode)setCloudVersion(0);setSyncCode(syncCodeDraft.trim());setCloudStatus("Código guardado. Sincronizando...");}}>Guardar código</button><button className="secondary" disabled={!syncCode} onClick={()=>{if(navigator.clipboard?.writeText)void navigator.clipboard.writeText(syncCode).then(()=>setNotice("Código de sincronización copiado."));}}>Copiar código</button><button className="secondary" disabled={!syncCode||cloudBusy} onClick={()=>void syncCloud()}>{cloudBusy?"Sincronizando...":"Sincronizar ahora"}</button><button className="secondary" disabled={!syncCode||cloudBusy} onClick={()=>{if(window.confirm("Desvincular este dispositivo? No se borrará la copia cifrada de la nube.")){setSyncCode("");setSyncCodeDraft("");setCloudVersion(0);setLastSyncedSnapshot("");setCloudConflict(null);setCloudStatus("Este dispositivo está desvinculado.");}}}>Desvincular</button></div><div className="cloud-status"><b>{cloudStatus}</b>{cloudVersion>0&&<small>Última versión conocida: {cloudVersion}</small>}</div>{cloudConflict&&<div className="cloud-conflict"><b>Hay dos versiones diferentes</b><p>La nube tiene la versión {cloudConflict.version}. Elegí si querés reemplazar este dispositivo con la copia remota o subir este dispositivo sobre la versión remota.</p><div className="form-actions"><button className="secondary" disabled={cloudBusy} onClick={()=>void resolveCloudConflict("remote")}>Usar versión de la nube</button><button className="primary" disabled={cloudBusy} onClick={()=>{if(window.confirm("Esto reemplazará la versión de la nube con los datos de este dispositivo. Continuar?"))void resolveCloudConflict("local");}}>Conservar este dispositivo</button></div></div>}<p className="storage-note">El código contiene la clave privada: guardalo en un lugar seguro y compartilo solo con tus dispositivos. La sincronización automática se intenta al abrir la app. El servidor de staging usa su propia base D1. Este entorno no modifica el Worker MAL ni la lista de MyAnimeList.</p></div>
       </section>:active==="Challenges"?<section className="challenge-layout">
         <div className="panel import-panel challenge-manager"><div className="panel-head"><div><h2>Mis desafíos</h2><p>Ediciones independientes, con progreso y reglas propias.</p></div><button className="primary" onClick={()=>setShowChallengeForm(v=>!v)}>＋ Nuevo desafío</button></div><div className="mission-filters"><button className={challengeTab==="active"?"active-view":"view-choice"} onClick={()=>setChallengeTab("active")}>Activos ({activeChallenges.length})</button><button className={challengeTab==="archived"?"active-view":"view-choice"} onClick={()=>setChallengeTab("archived")}>Archivados e historial ({archivedChallenges.length})</button></div>{showChallengeForm&&<div className="form-panel"><h3>Crear desafío</h3><label>Nombre</label><input value={challengeNameDraft} onChange={e=>setChallengeNameDraft(e.target.value)} placeholder="Ej. Anime Challenge 2028"/><label>Tipo</label><select value={challengeKindDraft} onChange={e=>setChallengeKindDraft(e.target.value as "annual"|"permanent")}><option value="annual">Anual</option><option value="permanent">Permanente</option></select>{challengeKindDraft==="annual"&&<><label>Año</label><input type="number" min="1900" max="2200" value={challengeYearDraft} onChange={e=>setChallengeYearDraft(e.target.value)}/></>}<div className="form-actions"><button className="secondary" onClick={()=>setShowChallengeForm(false)}>Cancelar</button><button className="primary" onClick={createChallenge} disabled={!challengeNameDraft.trim()}>Crear desafío</button></div></div>}{challengeTab==="active"?<div className="profile-list">{activeChallenges.map(challenge=>{const items=allMissions.filter(item=>item.challengeId===challenge.id);const complete=items.filter(isMissionComplete).length;return <div className="detail challenge-row" key={challenge.id}><span><b>{challenge.name}</b><small>{challenge.kind==="annual"?"Anual · "+challenge.year:"Permanente"} · {items.length} misiones · {complete} completas</small></span><label>Reutilización <select aria-label={"Política de reutilización de "+challenge.name} value={challenge.reusePolicy?.mode??"unrestricted"} onChange={e=>{const mode=e.target.value as "unrestricted"|"unique_per_challenge"|"same_category_only";setChallenges(old=>old.map(item=>item.id===challenge.id?{...item,reusePolicy:{mode},updatedAt:new Date().toISOString()}:item));}}><option value="unrestricted">Permitida</option><option value="same_category_only">Solo misma categoría</option><option value="unique_per_challenge">No reutilizar</option></select></label><div className="command-actions"><button className={activeChallengeId===challenge.id?"active-view":"view-choice"} onClick={()=>selectChallenge(challenge.id)}>{activeChallengeId===challenge.id?"Abierto":"Abrir"}</button><button onClick={()=>archiveCurrentChallenge(challenge.id)}>Archivar</button></div></div>})}</div>:<div className="profile-list">{archivedChallenges.length?archivedChallenges.map(challenge=>{const items=allMissions.filter(item=>item.challengeId===challenge.id);const complete=items.filter(isMissionComplete).length;return <div className="detail challenge-row" key={challenge.id}><span><b>{challenge.name}</b><small>{challenge.status==="completed"?"Completado":challenge.status==="abandoned"?"Abandonado":"Archivado"} · {items.length} misiones · {complete} completas</small></span><button className="secondary" onClick={()=>unarchiveChallenge(challenge.id)}>Restaurar</button></div>}):<p className="storage-note">Todavía no hay desafíos archivados.</p>}</div>}</div>
+        {activeChallenge?.id==="90s-decade"&&challengeTab==="active"&&<div className="panel import-panel criteria-pack-panel">
+          <div className="panel-head"><div><h2>Consignas de la 90's Decade</h2><p>Importá el texto oficial para convertir cada línea en una consigna editable. El original se conserva.</p></div><span className="tag online">{criteriaPacks.filter(pack=>pack.challengeId===activeChallengeId).length} paquetes</span></div>
+          <label>Título del paquete</label>
+          <input value={criteriaPackTitleDraft} onChange={e=>setCriteriaPackTitleDraft(e.target.value)} placeholder="Ej. 90's Decade · consignas oficiales"/>
+          <label>Texto de las consignas</label>
+          <textarea rows={7} value={criteriaSourceDraft} onChange={e=>setCriteriaSourceDraft(e.target.value)} placeholder={"Pegá acá la lista oficial, una consigna por línea.\nPodés incluir numeración o viñetas."}/>
+          <div className="import-actions"><button className="secondary" onClick={previewCriteriaImport} disabled={!criteriaSourceDraft.trim()}>Preparar vista previa</button></div>
+          {criteriaPreview&&<div className="criteria-preview">
+            <div className="section-title"><div><h3>Revisar importación</h3><p>{criteriaPreview.criteria.length} consignas detectadas · validación manual inicial</p></div><button className="primary" onClick={saveCriteriaImport}>Guardar paquete</button></div>
+            {criteriaPreview.criteria.map((criterion,index)=><div className="detail criteria-edit-row" key={criterion.id}><span className="criteria-number">{index+1}</span><input aria-label={"Texto de consigna "+(index+1)} value={criterion.title} onChange={e=>setCriteriaPreview(old=>old?{...old,criteria:old.criteria.map(item=>item.id===criterion.id?{...item,title:e.target.value}:item)}:old)}/><input aria-label={"Grupo de consigna "+(index+1)} value={criterion.group} onChange={e=>setCriteriaPreview(old=>old?{...old,criteria:old.criteria.map(item=>item.id===criterion.id?{...item,group:e.target.value}:item)}:old)} placeholder="Grupo"/><small>Manual</small></div>)}
+          </div>}
+          <div className="criteria-saved-list"><h3>Paquetes guardados</h3>
+            {criteriaPacks.filter(pack=>pack.challengeId===activeChallengeId).length?criteriaPacks.filter(pack=>pack.challengeId===activeChallengeId).map(pack=>{const current=pack.criteria.filter(item=>!item.retired);const completed=current.filter(item=>item.status==="completed").length;return <details className="detail criteria-saved-item" key={pack.id}><summary><b>{pack.title}</b><small>{current.length} consignas · {completed} completadas · {pack.criteria.filter(item=>item.retired).length} retiradas</small></summary><p className="storage-note">Texto original conservado debajo. Podés corregir el título, agrupar y actualizar el estado de cada consigna.</p><details><summary>Ver texto original</summary><pre>{pack.originalText}</pre></details>{pack.criteria.map((criterion,index)=><div className="detail criteria-edit-row" key={criterion.id}><span className="criteria-number">{index+1}</span>{criterion.retired?<><span>{criterion.title}</span><small>Retirada · historial conservado</small></>:<><input aria-label={"Editar consigna "+(index+1)} value={criterion.title} onChange={e=>updateSavedCriterion(pack.id,criterion.id,{title:e.target.value})}/><input aria-label={"Grupo de consigna "+(index+1)} value={criterion.group} onChange={e=>updateSavedCriterion(pack.id,criterion.id,{group:e.target.value})} placeholder="Grupo"/><select aria-label={"Estado de consigna "+(index+1)} value={criterion.status} onChange={e=>updateSavedCriterion(pack.id,criterion.id,{status:e.target.value as CriteriaPack["criteria"][number]["status"]})}><option value="not_started">Sin empezar</option><option value="in_progress">En progreso</option><option value="completed">Completada</option><option value="pending_validation">Pendiente de validar</option></select><input aria-label={"Notas de consigna "+(index+1)} value={criterion.notes} onChange={e=>updateSavedCriterion(pack.id,criterion.id,{notes:e.target.value})} placeholder="Notas"/></>}</div>)}</details>}):<p className="storage-note">Todavía no hay paquetes importados. La lista oficial no se completa automáticamente.</p>}
+          </div>
+        </div>}
         {activeChallenge?.status==="active"&&challengeTab==="active"&&<><div className="challenge-toolbar"><div><h2>{activeChallenge.name}</h2><p>{activeChallenge.kind==="annual"?"Desafío anual "+activeChallenge.year:"Desafío permanente"} · Organizá tus misiones. Las asignaciones son manuales y MAL se consulta en modo de solo lectura.</p></div><div className="toolbar-actions"><button className="secondary" onClick={()=>setShowCategoryForm(v=>!v)}>＋ Categoría</button><button className="primary" onClick={()=>setShowMissionForm(v=>!v)} disabled={!categories.length}>＋ Nueva misión</button></div></div>
         <div className="mission-filters"><input value={missionSearch} onChange={e=>setMissionSearch(e.target.value)} placeholder="Buscar misión, anime o MAL ID"/><select aria-label="Filtrar misiones por categoría" value={missionCategoryFilter} onChange={e=>setMissionCategoryFilter(e.target.value)}><option value="all">Todas las categorías</option>{categories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}</select><select aria-label="Filtrar misiones por estado" value={missionStatusFilter} onChange={e=>setMissionStatusFilter(e.target.value)}><option value="all">Todos los estados</option><option value="unassigned">Sin asignar</option><option value="in_progress">En progreso</option><option value="completed">Completadas</option></select><div><button className={missionViewMode==="cards"?"active-view":"view-choice"} onClick={()=>setMissionViewMode("cards")}>Tarjetas</button><button className={missionViewMode==="list"?"active-view":"view-choice"} onClick={()=>setMissionViewMode("list")}>Lista</button></div></div>
         {showCategoryForm&&<div className="form-panel"><h3>Nueva categoría personalizada</h3><div className="inline-form"><input value={categoryName} onChange={e=>setCategoryName(e.target.value)} placeholder="Nombre de la categoría" onKeyDown={e=>e.key==="Enter"&&addCategory()}/><button className="primary" onClick={addCategory}>Crear categoría</button></div><p>Las categorías oficiales no se modifican ni se inventan. Esta categoría será personal.</p></div>}
