@@ -303,7 +303,7 @@ export default function App() {
         const oldCriterion=previous.find(criterion=>criterion.id==="90s-"+item.criterionId);
         return {
           id:"90s-"+item.criterionId,order:index,sourceText:source.title,title:source.title,group:source.group,
-          difficulty:["easy"],validationMode:"manual" as const,automaticRule:null,
+          difficulty:["easy" as const],validationMode:"manual" as const,automaticRule:null,
           manualInstructions:source.detail??"",status:"completed" as const,validationResult:null,
           assignedAnimeIds:[item.animeId],
           notes:oldCriterion?.notes||"Completada antes de cargar el progreso en la aplicación.",
