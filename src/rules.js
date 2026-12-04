@@ -11,7 +11,7 @@ function testGroup(group, entry, dateData) {
     let actual;
     if (item.field === "title") actual = entry.node?.title;
     if (item.field === "titleEnglish") actual = entry.node?.alternative_titles?.en;
-    if (item.field === "animeType") actual = entry.node?.type ?? entry.node?.media_type;
+    if (item.field === "animeType") actual = entry.node?.media_type ?? entry.node?.type;
     if (item.field === "animeYear") {
       const rawDate = entry.node?.start_date;
       const year = Number(String(rawDate ?? "").slice(0, 4));
