@@ -111,9 +111,10 @@
 .criteria-progress-stats>div{display:grid;gap:3px;padding:9px 7px;border:1px solid #393345;border-radius:8px;background:#100f16;text-align:center}
 .criteria-progress-stats strong{font-size:16px;font-variant-numeric:tabular-nums}
 .criteria-progress-stats small{font-size:9px;color:var(--muted)}
-.criteria-progress-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:end;gap:9px}
+.criteria-progress-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;align-items:end;gap:9px}
 .criteria-progress-filters label{display:grid;gap:5px;font-size:10px;color:#bdb4ca}
 .criteria-progress-filters select{width:100%;min-width:0;background:#100f16;border:1px solid #393345;border-radius:8px;padding:9px;color:#f3f0fa;font:11px "DM Sans"}
+.criteria-progress-filters input{width:100%;min-width:0;background:#100f16;border:1px solid #393345;border-radius:8px;padding:9px;color:#f3f0fa;font:11px "DM Sans"}
 .criteria-filtered-list{display:grid;gap:10px}
 @media(max-width:720px){.criteria-progress-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.criteria-progress-filters{grid-template-columns:1fr 1fr}.criteria-progress-filters button{grid-column:1/-1}}
 
