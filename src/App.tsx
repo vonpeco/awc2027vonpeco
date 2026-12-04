@@ -283,6 +283,11 @@ export default function App() {
     });
   }, [storageReady, criteriaPacks, entries, externalEntries]);
   useEffect(() => { if(storageReady&&syncCode&&!loading) void syncCloud(); }, [storageReady,syncCode,loading]);
+  useEffect(() => {
+    if(!storageReady||!storageWritable||!syncCode||!isOnline||loading||cloudVersion<=0||cloudBusy||cloudConflict)return;
+    const timer=window.setTimeout(()=>{void syncCloud();},1500);
+    return ()=>window.clearTimeout(timer);
+  },[storageReady,storageWritable,syncCode,isOnline,loading,cloudVersion,cloudBusy,cloudConflict,allCategories,allMissions,challenges,activeChallengeId,criteriaPacks,externalEntries,entries,ruleTemplates,activityLog,dateOverrides,profiles,activeProfileId,commands]);
   const stats = useMemo(() => {
     const states = entries.map(x => x.list_status?.status);
     return { total:entries.length, completed:states.filter(x=>x==="completed").length, watching:states.filter(x=>x==="watching").length, onHold:states.filter(x=>x==="on_hold").length, dropped:states.filter(x=>x==="dropped").length, planned:states.filter(x=>x==="plan_to_watch").length };
@@ -927,7 +932,7 @@ export default function App() {
           <div className="criteria-difficulty-tabs" role="group" aria-label="Paquete por dificultad">
             {([{id:"easy",label:"Easy",count:15},{id:"medium",label:"Medium",count:25},{id:"hard",label:"Hard",count:35}] as const).map(level=><button type="button" key={level.id} className={criteriaDifficultyDraft===level.id?"active-view":"view-choice"} onClick={()=>{setCriteriaDifficultyDraft(level.id);}}><b>{level.label}</b><small>{level.count} series</small></button>)}
           </div>
-          {criteriaDifficultyDraft==="easy"&&<div className="criteria-pack-actions"><button type="button" className="secondary" onClick={importCompletedNinetiesEasy}>＋ Cargar mis 15 Easy completados</button><small>Importa tus 15 consignas y sus IDs de MAL. No modifica tu Anime List.</small></div>}
+          {criteriaDifficultyDraft==="easy"&&(()=>{const imported=[{criterionId:1,animeId:633},{criterionId:2,animeId:160},{criterionId:3,animeId:43},{criterionId:4,animeId:164},{criterionId:5,animeId:404},{criterionId:6,animeId:207},{criterionId:32,animeId:666},{criterionId:33,animeId:33},{criterionId:34,animeId:1674},{criterionId:37,animeId:81},{criterionId:38,animeId:975},{criterionId:46,animeId:1777},{criterionId:47,animeId:320},{criterionId:48,animeId:155},{criterionId:50,animeId:201}];const pack=criteriaPacks.find(item=>item.challengeId===activeChallengeId&&item.title==="90's Decade — Easy");const loaded=imported.every(item=>pack?.criteria.some(criterion=>criterion.id==="90s-"+item.criterionId&&criterion.assignedAnimeIds.includes(item.animeId)&&criterion.status==="completed"));return <div className="criteria-pack-actions"><button type="button" className="secondary" onClick={importCompletedNinetiesEasy} disabled={loaded}>{loaded?"✓ Easy ya cargado (15/15)":"＋ Cargar mis 15 Easy completados"}</button><small>{loaded?"Las 15 consignas y sus anime ya están guardados. No hace falta volver a cargarlos.":"Importa tus 15 consignas y sus IDs de MAL. No modifica tu Anime List."}</small></div>})()}
           <p className="storage-note">Estás editando el paquete <b>90's Decade — {criteriaDifficultyDraft==="easy"?"Easy":criteriaDifficultyDraft==="medium"?"Medium":"Hard"}</b>. Los anime asignados a otro paquete quedan bloqueados para evitar repeticiones.</p>
           {(()=>{const level=NINETIES_DIFFICULTIES.find(item=>item.id===criteriaDifficultyDraft)!;const pack=criteriaPacks.find(item=>item.challengeId===activeChallengeId&&item.title==="90's Decade — "+level.label);const selected=new Set((pack?.criteria??[]).map(item=>Number(item.id.replace("90s-",""))));return <div className="official-criteria-selector">
             <div className="criteria-progress-heading"><b>Elegí las consignas para {level.label}</b><strong>{selected.size} / {level.target}</strong></div>
