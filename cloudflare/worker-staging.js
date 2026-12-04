@@ -4,7 +4,7 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 
 function isAllowedOrigin(origin) {
-  return ALLOWED_ORIGINS.has(origin) || /^https:\/\/awc2027vonpeco-preview(?:-[a-z0-9-]+)?\\.vercel\\.app$/.test(origin);
+  return ALLOWED_ORIGINS.has(origin) || /^https:\/\/awc2027vonpeco-preview(?:-[a-z0-9-]+)?\.vercel\.app$/.test(origin);
 }
 
 function cors(origin) {
@@ -189,7 +189,7 @@ export default {
       return new Response(null, { status: 204, headers: cors(origin) });
     }
 
-    if (url.pathname !== "/api/workspace") {
+    if (url.pathname === "/api/publication") {\n      try { return await handlePublication(request, env, url, origin); }\n      catch { return json({ error: "No se pudo acceder a la publicación." }, 500, origin); }\n    }\n    if (url.pathname !== "/api/workspace") {
       return json({ error: "Ruta no encontrada." }, 404, origin);
     }
 
