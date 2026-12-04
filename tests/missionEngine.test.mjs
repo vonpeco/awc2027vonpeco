@@ -1,0 +1,87 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { calculateMissionProgress, calculateObjectiveProgress, checkAnimeReuse } from "../src/missionEngine.js";
+
+const entries = [
+  { node: { id: 1, title: "Movie A" }, list_status: { status: "completed", num_episodes_watched: 1 } },
+  { node: { id: 2, title: "OVA B" }, list_status: { status: "completed", num_episodes_watched: 4 } },
+  { node: { id: 3, title: "Series C" }, list_status: { status: "watching", num_episodes_watched: 6 } }
+];
+const mission = { id: "m1", categoryId: "easy", assignedAnimeIds: [1, 2, 3] };
+
+test("cumulative anime objectives count unique assigned anime", () => {
+  const result = calculateObjectiveProgress({ id: "o1", targetCount: 2, unit: "anime" }, mission, entries);
+  assert.equal(result.currentCount, 3);
+  assert.equal(result.completed, true);
+  assert.equal(result.percent, 100);
+});
+
+test("objectives can count only completed anime", () => {
+  const result = calculateObjectiveProgress({ id: "o1", targetCount: 3, unit: "anime", scope: "completed" }, mission, entries);
+  assert.equal(result.currentCount, 2);
+  assert.equal(result.remaining, 1);
+  assert.equal(result.completed, false);
+});
+
+test("episode objectives sum watched episodes and cap their progress", () => {
+  const result = calculateObjectiveProgress({ id: "o1", targetCount: 10, unit: "episodes" }, mission, entries);
+  assert.equal(result.currentCount, 11);
+  assert.equal(result.percent, 100);
+  assert.equal(result.completed, true);
+});
+
+test("criteria count only matching anime and keep unknown data pending", () => {
+  const criteria = { id: "g1", combinator: "AND", conditions: [{ id: "c1", field: "title", operator: "contains", value: "movie" }] };
+  const result = calculateObjectiveProgress({ id: "o1", targetCount: 2, unit: "anime", criteria }, { ...mission, assignedAnimeIds: [1, 2, 99] }, entries);
+  assert.deepEqual(result.matchedAnimeIds, [1]);
+  assert.deepEqual(result.unknownAnimeIds, [99]);
+  assert.equal(result.completed, false);
+});
+
+test("mission progress aggregates all cumulative objectives", () => {
+  const result = calculateMissionProgress({
+    ...mission,
+    objectives: [
+      { id: "a", targetCount: 2, unit: "anime" },
+      { id: "b", targetCount: 12, unit: "episodes" }
+    ]
+  }, entries);
+  assert.equal(result.totalObjectives, 2);
+  assert.equal(result.completedObjectives, 2);
+  assert.equal(result.completed, true);
+  assert.equal(result.percent, 100);
+});
+
+test("legacy missions without objectives remain incomplete in the objective engine", () => {
+  const result = calculateMissionProgress(mission, entries);
+  assert.equal(result.totalObjectives, 0);
+  assert.equal(result.completed, false);
+});
+
+test("legacy reuse behavior remains unrestricted by default", () => {
+  const target = { id: "m2", categoryId: "hard" };
+  const existing = [{ id: "m1", categoryId: "easy", assignedAnimeIds: [1] }];
+  assert.equal(checkAnimeReuse({ animeId: 1, targetMission: target, missions: existing }).allowed, true);
+});
+
+test("unique-per-challenge policy blocks all cross-mission reuse", () => {
+  const result = checkAnimeReuse({
+    animeId: 1, targetMission: { id: "m2", categoryId: "hard" },
+    missions: [{ id: "m1", categoryId: "easy", assignedAnimeIds: [1] }],
+    policy: { mode: "unique_per_challenge" }
+  });
+  assert.equal(result.allowed, false);
+});
+
+test("same-category policy allows reuse within a category but blocks across categories", () => {
+  const missions = [{ id: "m1", categoryId: "easy", assignedAnimeIds: [1] }];
+  assert.equal(checkAnimeReuse({ animeId: 1, targetMission: { id: "m2", categoryId: "easy" }, missions, policy: { mode: "same_category_only" } }).allowed, true);
+  assert.equal(checkAnimeReuse({ animeId: 1, targetMission: { id: "m3", categoryId: "hard" }, missions, policy: { mode: "same_category_only" } }).allowed, false);
+});
+
+test("custom reuse policy permits only explicitly allowed category pairs", () => {
+  const missions = [{ id: "m1", categoryId: "easy", assignedAnimeIds: [1] }];
+  const policy = { mode: "custom", allowedCategoryPairs: [["easy", "medium"]] };
+  assert.equal(checkAnimeReuse({ animeId: 1, targetMission: { id: "m2", categoryId: "medium" }, missions, policy }).allowed, true);
+  assert.equal(checkAnimeReuse({ animeId: 1, targetMission: { id: "m3", categoryId: "hard" }, missions, policy }).allowed, false);
+});
