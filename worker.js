@@ -3,6 +3,7 @@ const ALLOWED_ORIGINS = new Set([
   "https://awc2027vonpeco-preview-git-feature-react-b64334-madcapsoru-5271.vercel.app"
 ]);
 const MAL_API = "https://api.myanimelist.net/v2";
+const ANIME_METADATA_FIELDS = "alternative_titles,start_date,end_date,mean,rank,popularity,num_list_users,num_scoring_users,nsfw,media_type,status,genres,num_episodes,start_season,broadcast,source,average_episode_duration,rating,studios";
 
 function cors(origin) {
   return {
@@ -122,13 +123,13 @@ export default {
       if (!user || !/^[A-Za-z0-9_-]{1,30}$/.test(user)) return json({ error: "Usuario de MAL inválido." }, 400, origin);
       const offset = Math.max(0, Number.parseInt(incoming.searchParams.get("offset") || "0", 10) || 0);
       endpoint = new URL(MAL_API + "/users/" + encodeURIComponent(user) + "/animelist");
-      endpoint.searchParams.set("fields", "list_status");
+      endpoint.searchParams.set("fields", "list_status," + ANIME_METADATA_FIELDS);
       endpoint.searchParams.set("limit", "1000");
       endpoint.searchParams.set("offset", String(offset));
     } else if (/^\/api\/anime\/\d+$/.test(incoming.pathname)) {
       const id = incoming.pathname.split("/").pop();
       endpoint = new URL(MAL_API + "/anime/" + id);
-      endpoint.searchParams.set("fields", "id,title,main_picture");
+      endpoint.searchParams.set("fields", ANIME_METADATA_FIELDS);
     } else if (incoming.pathname === "/api/search") {
       const q = (incoming.searchParams.get("q") || "").trim();
       if (!q) return json({ error: "Falta el término de búsqueda." }, 400, origin);
