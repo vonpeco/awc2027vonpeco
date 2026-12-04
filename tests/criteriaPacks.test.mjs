@@ -41,6 +41,24 @@ test("re-import keeps matching progress and retires removed criteria", () => {
   assert.equal(merged.criteria[2].retired, true);
 });
 
+test("criterion validation results survive normalization and re-import", () => {
+  const result = { ruleId: "criterion-a", status: "passed", message: "All metadata matched", checkedAt: "2026-12-04T00:00:00.000Z" };
+  const oldPack = createCriteriaPack({
+    id: "validated-pack",
+    title: "90s",
+    criteria: [{ id: "criterion-a", title: "Released in 1994", validationMode: "automatic",
+      automaticRule: { id: "rule-a", combinator: "AND", conditions: [{ id: "condition-a", field: "animeYear", operator: "equals", value: "1994" }] },
+      assignedAnimeIds: [30], status: "completed", validationMode: "automatic", difficulty: ["hard"], validationResult: result }]
+  });
+  assert.deepEqual(oldPack.criteria[0].validationResult, result);
+  const incoming = createCriteriaPack({ title: "90s updated", criteria: [{ id: "criterion-a", title: "Released in 1994, updated wording" }] });
+  const merged = mergeCriteriaPack(oldPack, incoming);
+  assert.deepEqual(merged.criteria[0].validationResult, result);
+  assert.deepEqual(merged.criteria[0].assignedAnimeIds, [30]);
+  assert.equal(merged.criteria[0].validationMode, "automatic");
+  assert.deepEqual(merged.criteria[0].difficulty, ["hard"]);
+});
+
 test("automatic validation requires an explicit rule", () => {
   assert.throws(() => classifyCriterionValidation("automatic", null), /necesita una regla/);
   assert.deepEqual(classifyCriterionValidation("manual", null), { validationMode: "manual", automaticRule: null });

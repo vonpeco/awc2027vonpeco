@@ -91,6 +91,7 @@ function normalizeCriterion(item = {}, index = 0) {
     automaticRule: item.automaticRule ? clone(item.automaticRule) : null,
     manualInstructions: String(item.manualInstructions ?? ""),
     status,
+    validationResult: item.validationResult && typeof item.validationResult === "object" ? clone(item.validationResult) : null,
     assignedAnimeIds: Array.isArray(item.assignedAnimeIds) ? [...new Set(item.assignedAnimeIds.filter(Number.isFinite))] : [],
     notes: String(item.notes ?? ""),
     evidenceIds: Array.isArray(item.evidenceIds) ? [...new Set(item.evidenceIds.filter(value => typeof value === "string"))] : []
@@ -120,6 +121,9 @@ export function mergeCriteriaPack(existingPack, importedPack) {
       ...clone(fresh),
       order: index,
       status: old.status ?? fresh.status,
+      validationMode: old.validationMode ?? fresh.validationMode,
+      difficulty: clone(old.difficulty ?? fresh.difficulty),
+      validationResult: clone(old.validationResult ?? fresh.validationResult ?? null),
       assignedAnimeIds: clone(old.assignedAnimeIds ?? fresh.assignedAnimeIds),
       notes: old.notes ?? fresh.notes,
       evidenceIds: clone(old.evidenceIds ?? fresh.evidenceIds),

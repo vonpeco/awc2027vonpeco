@@ -142,6 +142,7 @@ export interface CriteriaPack {
     automaticRule: RuleGroup | null;
     manualInstructions: string;
     status: "not_started" | "in_progress" | "completed" | "pending_validation";
+    validationResult?: ValidationResult | null;
     assignedAnimeIds: number[];
     notes: string;
     evidenceIds: string[];
