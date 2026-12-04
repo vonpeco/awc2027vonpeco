@@ -132,3 +132,23 @@
 .criteria-coverage-list b{font-size:11px;overflow-wrap:anywhere}
 .criteria-coverage-list small{font-size:9px;color:var(--muted)}
 @media(max-width:720px){.criteria-coverage-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.criteria-coverage-list>div{align-items:flex-start;flex-direction:column}}
+
+/* Searchable MyAnimeList assignment picker for each imported criterion. */
+.criteria-anime-picker{display:grid;gap:8px;padding:10px;border:1px solid #393345;border-radius:9px;background:#121019}
+.criteria-anime-picker-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.criteria-anime-picker-heading label{font-size:10px;color:#bdb4ca;font-weight:600}
+.criteria-anime-picker-body{display:grid;gap:8px}
+.criteria-anime-picker-body>input,.criteria-assignment-manual input{width:100%;min-width:0;background:#100f16;border:1px solid #393345;border-radius:8px;padding:9px;color:#f3f0fa;font:11px "DM Sans"}
+.criteria-anime-selected{display:flex;flex-wrap:wrap;gap:6px}
+.criteria-anime-selected>span{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:5px 8px;border:1px solid #51456b;border-radius:99px;background:#211b2d;color:#e6dcfa;font-size:10px}
+.criteria-anime-selected>span button{border:0;background:transparent;color:#e6dcfa;font-size:15px;line-height:1;cursor:pointer}
+.criteria-anime-selected>small,.criteria-anime-picker-body>small{font-size:9px;color:var(--muted)}
+.criteria-anime-results{display:grid;gap:5px;max-height:240px;overflow:auto}
+.criteria-anime-option{display:flex;align-items:center;gap:9px;padding:7px;border:1px solid #302b3a;border-radius:8px;background:#100f16;cursor:pointer}
+.criteria-anime-option.selected{border-color:#8b75d7;background:#211b2d}
+.criteria-anime-option input{accent-color:#a78bfa}
+.criteria-anime-option img{width:30px;height:42px;object-fit:cover;border-radius:4px}
+.criteria-anime-option span{display:grid;gap:3px;min-width:0}
+.criteria-anime-option b{font-size:10px;overflow-wrap:anywhere}
+.criteria-anime-option small{font-size:9px;color:var(--muted)}
+.criteria-assignment-manual{display:grid;gap:5px;font-size:9px;color:var(--muted)}
