@@ -3,6 +3,6 @@ import react from "@vitejs/plugin-react";
 
 const env = (globalThis as any).process?.env ?? {};
 const isVercel = Boolean(env.VERCEL);
-const isGitHubPages = Boolean(env.GITHUB_ACTIONS);
+const pagesBase = env.VITE_BASE_PATH || "/";
 
-export default defineConfig({ plugins: [react()], base: isVercel ? "/" : isGitHubPages ? "/vonpeco-challenges/" : "/" });
+export default defineConfig({ plugins: [react()], base: isVercel ? "/" : pagesBase });
