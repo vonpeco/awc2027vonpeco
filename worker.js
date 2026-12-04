@@ -3,7 +3,7 @@ const ALLOWED_ORIGINS = new Set([
   "https://awc2027vonpeco-preview-git-feature-react-b64334-madcapsoru-5271.vercel.app"
 ]);
 const MAL_API = "https://api.myanimelist.net/v2";
-const ANIME_METADATA_FIELDS = "alternative_titles,start_date,end_date,mean,rank,popularity,num_list_users,num_scoring_users,nsfw,media_type,status,genres,num_episodes,start_season,broadcast,source,average_episode_duration,rating,studios";
+const ANIME_METADATA_FIELDS = "id,title,main_picture,alternative_titles,start_date,end_date,mean,rank,popularity,num_list_users,num_scoring_users,nsfw,media_type,status,genres,num_episodes,start_season,broadcast,source,average_episode_duration,rating,studios";
 
 function cors(origin) {
   return {
