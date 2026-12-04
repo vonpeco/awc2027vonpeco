@@ -829,7 +829,7 @@ export default function App() {
             <p className="storage-note">Podés elegir cualquiera de las 51 consignas. Cada dificultad guarda su propia selección y progreso.</p>
             <div className="official-criteria-list">{NINETIES_CRITERIA.map(item=><label className={selected.has(item.id)?"official-criterion selected":"official-criterion"} key={item.id}>
               <input type="checkbox" checked={selected.has(item.id)} onChange={()=>toggleOfficialCriterion(item.id)} disabled={!selected.has(item.id)&&selected.size>=level.target}/>
-              <span className="official-criterion-number">{item.id+1}</span><span className="official-criterion-copy"><b>{item.title}</b>{item.detail&&<small>{item.detail}</small>}</span>
+              <span className="official-criterion-number">{item.id}</span><span className="official-criterion-copy"><b>{item.title}</b>{item.detail&&<small>{item.detail}</small>}</span>
             </label>)}</div>
             {selected.size===level.target&&<p className="storage-note">Meta de {level.target} consignas alcanzada.</p>}
           </div>})()}
