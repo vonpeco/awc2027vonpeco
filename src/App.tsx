@@ -276,6 +276,50 @@ export default function App() {
       return existing?old.map(item=>item.id===existing.id?pack:item):[...old,pack];
     });
   }
+  function importCompletedNinetiesEasy() {
+    const title="90's Decade — Easy";
+    const imported=[
+      {criterionId:1,animeId:633},{criterionId:2,animeId:160},
+      {criterionId:3,animeId:43},{criterionId:4,animeId:164},
+      {criterionId:5,animeId:404},{criterionId:6,animeId:207},
+      {criterionId:32,animeId:666},{criterionId:33,animeId:33},
+      {criterionId:34,animeId:1674},{criterionId:37,animeId:81},
+      {criterionId:38,animeId:975},{criterionId:46,animeId:1777},
+      {criterionId:47,animeId:320},{criterionId:48,animeId:155},
+      {criterionId:50,animeId:201}
+    ];
+    setCriteriaPacks(old=>{
+      const existing=old.find(pack=>pack.challengeId===activeChallengeId&&pack.title===title);
+      const otherAssignments=old.filter(pack=>pack.challengeId===activeChallengeId&&pack.id!==existing?.id).flatMap(pack=>pack.criteria.flatMap(criterion=>criterion.assignedAnimeIds));
+      const conflicts=imported.filter(item=>otherAssignments.includes(item.animeId));
+      if(conflicts.length){
+        setNotice("No se pudo importar: hay anime de Easy ya asignados en otro paquete (MAL ID "+conflicts.map(item=>item.animeId).join(", ")+").");
+        return old;
+      }
+      const previous=existing?.criteria??[];
+      const importedIds=new Set(imported.map(item=>"90s-"+item.criterionId));
+      const criteria=[
+        ...imported.map((item,index)=>{
+          const source=NINETIES_CRITERIA.find(criterion=>criterion.id===item.criterionId)!;
+          const oldCriterion=previous.find(criterion=>criterion.id==="90s-"+item.criterionId);
+          return {
+            id:"90s-"+item.criterionId,order:index,sourceText:source.title,title:source.title,group:source.group,
+            difficulty:["easy"],validationMode:"manual" as const,automaticRule:null,
+            manualInstructions:source.detail??"",status:"completed" as const,validationResult:null,
+            assignedAnimeIds:[item.animeId],
+            notes:oldCriterion?.notes||"Completada antes de cargar el progreso en la aplicación.",
+            evidenceIds:oldCriterion?.evidenceIds??[]
+          };
+        }),
+        ...previous.filter(criterion=>!importedIds.has(criterion.id))
+      ];
+      const pack={id:existing?.id??"90s-easy",challengeId:activeChallengeId,title,source:"official_90s_catalog",
+        originalText:imported.map(item=>NINETIES_CRITERIA.find(criterion=>criterion.id===item.criterionId)!.title).join("\\n"),
+        criteria,createdAt:existing?.createdAt??new Date().toISOString(),updatedAt:new Date().toISOString()};
+      return existing?old.map(packItem=>packItem.id===existing.id?pack:packItem):[...old,pack];
+    });
+    setCriteriaDifficultyDraft("easy");
+  }
   function setCriterionAnimeIdsManually(packId:string,criterionId:string,value:string) {
     const pack=criteriaPacks.find(item=>item.id===packId);
     if(!pack)return;
@@ -822,6 +866,7 @@ export default function App() {
           <div className="criteria-difficulty-tabs" role="group" aria-label="Paquete por dificultad">
             {([{id:"easy",label:"Easy",count:15},{id:"medium",label:"Medium",count:25},{id:"hard",label:"Hard",count:35}] as const).map(level=><button type="button" key={level.id} className={criteriaDifficultyDraft===level.id?"active-view":"view-choice"} onClick={()=>{setCriteriaDifficultyDraft(level.id);}}><b>{level.label}</b><small>{level.count} series</small></button>)}
           </div>
+          {criteriaDifficultyDraft==="easy"&&<div className="criteria-pack-actions"><button type="button" className="secondary" onClick={importCompletedNinetiesEasy}>＋ Cargar mis 15 Easy completados</button><small>Importa tus 15 consignas y sus IDs de MAL. No modifica tu Anime List.</small></div>}
           <p className="storage-note">Estás editando el paquete <b>90's Decade — {criteriaDifficultyDraft==="easy"?"Easy":criteriaDifficultyDraft==="medium"?"Medium":"Hard"}</b>. Los anime asignados a otro paquete quedan bloqueados para evitar repeticiones.</p>
           {(()=>{const level=NINETIES_DIFFICULTIES.find(item=>item.id===criteriaDifficultyDraft)!;const pack=criteriaPacks.find(item=>item.challengeId===activeChallengeId&&item.title==="90's Decade — "+level.label);const selected=new Set((pack?.criteria??[]).map(item=>Number(item.id.replace("90s-",""))));return <div className="official-criteria-selector">
             <div className="criteria-progress-heading"><b>Elegí las consignas para {level.label}</b><strong>{selected.size} / {level.target}</strong></div>
