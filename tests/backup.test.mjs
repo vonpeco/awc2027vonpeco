@@ -187,3 +187,16 @@ test("validates real ISO calendar dates, including leap days",async()=>{
   assert.equal(isValidDateOnly(null),true);
   assert.equal(isValidDateOnly(undefined),true);
 });
+
+test("validates persisted challenge reuse policies",()=>{
+  const validPolicy=valid();
+  validPolicy.challenges=[{id:"c2027",name:"AWC 2027",kind:"annual",year:2027,status:"active",reusePolicy:{mode:"same_category_only"}}];
+  validPolicy.activeChallengeId="c2027";
+  validPolicy.categories[0].challengeId="c2027";
+  validPolicy.missions[0].challengeId="c2027";
+  assert.equal(validateBackup(validPolicy,checks).ok,true);
+  const invalidPolicy=valid();
+  invalidPolicy.challenges=[{id:"c2027",name:"AWC 2027",kind:"annual",year:2027,status:"active",reusePolicy:{mode:"unknown"}}];
+  invalidPolicy.activeChallengeId="c2027";
+  assert.equal(validateBackup(invalidPolicy,checks).ok,false);
+});
