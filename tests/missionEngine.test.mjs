@@ -86,3 +86,17 @@ test("custom reuse policy permits only explicitly allowed category pairs", () =>
   assert.equal(checkAnimeReuse({ animeId: 1, targetMission: { id: "m2", categoryId: "medium" }, missions, policy }).allowed, true);
   assert.equal(checkAnimeReuse({ animeId: 1, targetMission: { id: "m3", categoryId: "hard" }, missions, policy }).allowed, false);
 });
+
+test("anime format criteria count only entries with matching MAL type", () => {
+  const typedEntries = [
+    { node: { id: 11, title: "Movie", type: "Movie" }, list_status: { num_episodes_watched: 1 } },
+    { node: { id: 12, title: "Series", type: "TV" }, list_status: { num_episodes_watched: 3 } },
+    { node: { id: 13, title: "Unknown format" }, list_status: { num_episodes_watched: 1 } }
+  ];
+  const criteria = { id: "format", combinator: "AND", conditions: [{ id: "type", field: "animeType", operator: "equals", value: "Movie" }] };
+  const result = calculateObjectiveProgress({ id: "movies", targetCount: 2, unit: "anime", criteria }, { ...mission, assignedAnimeIds: [11, 12, 13] }, typedEntries);
+  assert.deepEqual(result.matchedAnimeIds, [11]);
+  assert.deepEqual(result.unknownAnimeIds, [13]);
+  assert.equal(result.currentCount, 1);
+  assert.equal(result.completed, false);
+});
