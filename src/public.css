@@ -1,0 +1,39 @@
+.public-shell{max-width:1120px;margin:0 auto;padding:28px 28px 64px;color:#eceaf1;min-height:100vh}
+.public-header{height:42px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #282532;color:#777184;font-size:10px;letter-spacing:1.6px}
+.public-wordmark{color:#eeeaf6;text-decoration:none;font-weight:700;letter-spacing:2px}
+.public-intro{padding:46px 0 28px}
+.public-eyebrow{font-size:10px;letter-spacing:2px;color:#a58aff;margin:0 0 10px}
+.public-intro h1{font:600 clamp(28px,5vw,42px)/1.1 "Space Grotesk",sans-serif;margin:0;letter-spacing:-1.2px}
+.public-subtitle{color:#928ba3;font-size:13px;margin:12px 0 0}
+.public-challenge-tabs,.public-filters{display:flex;gap:8px;overflow-x:auto;padding:0 0 12px}
+.public-challenge-tabs button,.public-filters button{white-space:nowrap;background:transparent;border:1px solid #302b3b;border-radius:5px;color:#a9a3b5;padding:8px 12px;font-size:11px}
+.public-challenge-tabs button.active,.public-filters button.active{border-color:#a58aff;color:#d5c9ff;background:#211b30}
+.public-challenge-heading{display:flex;align-items:flex-start;justify-content:space-between;padding:24px 0 12px}
+.public-challenge-heading h2{font:600 22px "Space Grotesk",sans-serif;margin:0}
+.public-challenge-heading p{color:#928ba3;font-size:12px;margin:7px 0 0}
+.public-challenge-heading>span{color:#928ba3;font-size:12px}
+.public-progress{display:flex;gap:20px;border-top:1px solid #282532;border-bottom:1px solid #282532;padding:12px 0;margin-bottom:16px;color:#928ba3;font-size:9px;letter-spacing:1px}
+.public-filters{margin-bottom:26px}
+.public-category{margin:26px 0 34px}
+.public-category h3{font:600 14px "Space Grotesk",sans-serif;margin:0 0 16px;color:#c9c3d4}
+.public-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 18px}
+.public-item{min-width:0}
+.public-poster{position:relative;aspect-ratio:3/4.25;background:#17151e;overflow:hidden}
+.public-poster img{display:block;width:100%;height:100%;object-fit:cover}
+.public-no-poster{height:100%;display:grid;place-items:center;color:#605a6b;font-size:10px;letter-spacing:1px}
+.public-anime-count{position:absolute;right:7px;top:7px;background:#111018e8;color:#eee;padding:4px 7px;font-size:10px}
+.public-criterion-number{font-size:11px;line-height:1.45;color:#c6c0d0;margin:9px 0 5px}
+.public-anime-title{display:block;color:#f0edf5;text-decoration:none;font-size:13px;line-height:1.4;margin-top:3px;overflow-wrap:anywhere}
+.public-anime-title:hover{color:#c8b7ff}
+.public-unassigned{display:block;color:#777184;font-size:11px;margin-top:3px}
+.public-status{display:inline-block;margin-top:8px;font-size:9px;letter-spacing:.4px;color:#9a93a7}
+.public-status.completed{color:#6ed6a8}
+.public-status.in_progress{color:#bca8ff}
+.public-status.pending_validation{color:#e4bb72}
+.public-footer{border-top:1px solid #282532;margin-top:46px;padding-top:16px;color:#6e687b;font-size:10px}
+.public-state{max-width:700px;margin:15vh auto;padding:24px;color:#eeeaf6}
+.public-state h1{font:600 28px "Space Grotesk",sans-serif}
+.public-state p{color:#928ba3}
+.public-empty{color:#928ba3;font-size:12px}
+@media(min-width:760px){.public-shell{padding-top:38px}.public-grid{gap:32px 24px}.public-poster{aspect-ratio:3/4.2}.public-item{max-width:100%}}
+@media(max-width:480px){.public-shell{padding:18px 16px 44px}.public-intro{padding:34px 0 22px}.public-progress{gap:12px;font-size:8px}.public-grid{gap:24px 12px}.public-anime-title{font-size:12px}}
