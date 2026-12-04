@@ -29,7 +29,8 @@ const statusLabel: Record<PublicCriterion["status"], string> = {
 };
 
 export default function PublicPage() {
-  const slug = window.location.pathname.split("/").filter(Boolean)[1] || "";
+  const appPath = window.location.pathname.startsWith(import.meta.env.BASE_URL) ? "/" + window.location.pathname.slice(import.meta.env.BASE_URL.length) : window.location.pathname;
+  const slug = appPath.split("/").filter(Boolean)[1] || "";
   const [publication, setPublication] = useState<Publication | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -75,7 +76,7 @@ export default function PublicPage() {
 
   return <main className="public-shell">
     <header className="public-header">
-      <a className="public-wordmark" href="/"> <span className="public-mark">V</span> VONPECO <i>CHALLENGES</i></a>
+      <a className="public-wordmark" href={import.meta.env.BASE_URL}> <span className="public-mark">V</span> VONPECO <i>CHALLENGES</i></a>
       <span className="public-header-note">PUBLIC COLLECTION <b>✦</b></span>
     </header>
 
