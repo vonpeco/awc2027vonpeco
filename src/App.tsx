@@ -822,7 +822,7 @@ export default function App() {
             <li>Easy permite series que se hayan empezado antes de la fecha de inicio del challenge.</li>
           </ul></div>
           <div className="criteria-difficulty-tabs" role="group" aria-label="Paquete por dificultad">
-            {([{id:"easy",label:"Easy",count:15},{id:"medium",label:"Medium",count:25},{id:"hard",label:"Hard",count:35}] as const).map(level=><button type="button" key={level.id} className={criteriaDifficultyDraft===level.id?"active-view":"view-choice"} onClick={()=>{setCriteriaDifficultyDraft(level.id);setCriteriaPackTitleDraft("90's Decade — "+level.label);setCriteriaPreview(null);}}><b>{level.label}</b><small>{level.count} series</small></button>)}
+            {([{id:"easy",label:"Easy",count:15},{id:"medium",label:"Medium",count:25},{id:"hard",label:"Hard",count:35}] as const).map(level=><button type="button" key={level.id} className={criteriaDifficultyDraft===level.id?"active-view":"view-choice"} onClick={()=>{setCriteriaDifficultyDraft(level.id);setCriteriaPackTitleDraft("90's Decade — "+level.label);setCriteriaSourceDraft("");setCriteriaPreview(null);}}><b>{level.label}</b><small>{level.count} series</small></button>)}
           </div>
           <p className="storage-note">Estás editando el paquete <b>90's Decade — {criteriaDifficultyDraft==="easy"?"Easy":criteriaDifficultyDraft==="medium"?"Medium":"Hard"}</b>. Los anime asignados a otro paquete quedan bloqueados para evitar repeticiones.</p>
           <label>Texto de las consignas de {criteriaDifficultyDraft==="easy"?"Easy":criteriaDifficultyDraft==="medium"?"Medium":"Hard"}</label>
