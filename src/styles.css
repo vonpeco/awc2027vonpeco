@@ -159,3 +159,15 @@
 .criteria-pack-actions{display:flex;justify-content:flex-end;margin:8px 0 12px}
 .criteria-pack-actions button{border-color:#75434d;color:#ffb8c0}
 .criteria-pack-actions button:hover{background:#321d25;border-color:#b85d6b}
+
+/* Clear, independent Easy / Medium / Hard packages for the 90s challenge. */
+.criteria-general-rules{padding:14px 16px;border:1px solid #393345;border-radius:10px;background:#15131d}
+.criteria-general-rules h3{margin:0 0 8px;font:600 13px "Space Grotesk";color:#d8ccf5}
+.criteria-general-rules ul{margin:0;padding-left:19px;display:grid;gap:6px}
+.criteria-general-rules li{font-size:11px;line-height:1.5;color:#c7c0d1}
+.criteria-difficulty-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.criteria-difficulty-tabs button{display:grid;gap:4px;justify-items:center;padding:12px 8px;border:1px solid #393345;border-radius:10px;background:#171520;color:#aaa2b6;cursor:pointer}
+.criteria-difficulty-tabs button.active-view{border-color:#8b75d7;background:#302547;color:#e6dcfa}
+.criteria-difficulty-tabs button b{font:600 13px "Space Grotesk"}
+.criteria-difficulty-tabs button small{font:10px "DM Sans";color:inherit}
+@media(max-width:520px){.criteria-difficulty-tabs{gap:6px}.criteria-difficulty-tabs button{padding:10px 4px}}
