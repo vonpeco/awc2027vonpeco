@@ -46,3 +46,18 @@ test("automatic validation requires an explicit rule", () => {
   assert.deepEqual(classifyCriterionValidation("manual", null), { validationMode: "manual", automaticRule: null });
   assert.equal(classifyCriterionValidation("mixed", { id: "r" }).validationMode, "mixed");
 });
+
+
+test("re-import preserves progress when criterion wording changes in place", () => {
+  const oldPack = createCriteriaPack({
+    id: "stable-pack", title: "90s",
+    criteria: [{ id: "criterion-01-old-slug", order: 0, sourceText: "Old official wording", title: "Old official wording",
+      status: "completed", assignedAnimeIds: [5114], notes: "already watched", evidenceIds: ["proof"] }]
+  });
+  const incoming = parseCriteriaText("Updated official wording", { title: "90s" });
+  const merged = mergeCriteriaPack(oldPack, incoming);
+  assert.equal(merged.criteria[0].title, "Updated official wording");
+  assert.equal(merged.criteria[0].status, "completed");
+  assert.deepEqual(merged.criteria[0].assignedAnimeIds, [5114]);
+  assert.equal(merged.criteria[0].notes, "already watched");
+});
