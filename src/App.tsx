@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Challenge, Mission, ValidationRule, ValidationResult, RuleCondition, RuleGroup, RuleOperator } from "./types";
+import type { Challenge, Mission, ValidationRule, ValidationResult, RuleCondition, RuleGroup, RuleOperator, CriteriaPack } from "./types";
 import { createSyncCode, decryptWorkspace, deriveWorkspaceAuthKey, encryptWorkspace, hashWorkspaceSnapshot, parseSyncCode, signWorkspaceUpdate, type CloudWorkspaceRecord } from "./cloudSync.js";
 import { decideCloudSync } from "./syncPolicy.js";
 import { evaluateAutomaticRule as evaluateAutomaticRuleCore, evaluateMixedRule as evaluateMixedRuleCore, isValidRuleNumericValue } from "./rules.js";
@@ -23,7 +23,6 @@ type CommandAction = "navigate"|"sync"|"new-mission"|"new-category"|"backup"|"co
 type CommandProfile = { id:string; name:string; description?:string };
 type QuickCommand = { id:string; name:string; action:CommandAction; target?:Section; scope:"global"|"profile"; profileId?:string; favorite:boolean; payload?:string };
 type CloudConflict = { version:number; record:CloudWorkspaceRecord };
-type CriteriaPack = { id:string; challengeId:string; title:string; source?:string; originalText:string; criteria:any[]; createdAt:string; updatedAt:string };
 const sections: {name:Section;icon:string}[] = [{name:"Dashboard",icon:"⌂"},{name:"Config",icon:"⚙"},{name:"Challenges",icon:"▦"},{name:"Stats",icon:"◷"},{name:"Import",icon:"⇧"},{name:"Settings",icon:"☷"}];
 const workerUrl = window.location.hostname === "awc2027vonpeco-preview-git-feature-react-b64334-madcapsoru-5271.vercel.app" ? "https://mal-awc2027-staging.madcapsoru.workers.dev" : "https://mal-awc2027.madcapsoru.workers.dev";
 const cloudWorkerUrl = "https://awc2027-sync-staging.madcapsoru.workers.dev";
