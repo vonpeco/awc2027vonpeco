@@ -32,3 +32,16 @@ The MAL read-only service remains separate at `https://mal-awc2027.madcapsoru.wo
 - The Worker cannot merge or inspect workspace contents; conflict resolution is performed in the browser.
 - D1 conditional inserts and updates provide atomic version checks, so simultaneous writes cannot silently overwrite one another. D1 limits an individual row value to 2 MB; the Worker therefore caps the encrypted base64 payload below that limit. Test concurrent writes and conflict handling in a staging database before production.
 - The current development branch points cloud sync to the isolated staging Worker. Production cloud sync requires a separate production Worker/database, a deliberate endpoint change, fresh staging verification, and explicit release approval. Never merge or deploy staging configuration to production without that approval.
+
+
+## Public challenge publication (staging only)
+
+The read-only public gallery uses the same dedicated staging Worker and D1 database, but stores a separate, intentionally public snapshot. It never exposes the encrypted workspace record, MAL credentials, sync code, or administrative controls.
+
+1. Apply `migrations/0002_create_awc_publications.sql` to `awc2027-workspaces-staging` after migration 0001.
+2. Deploy the latest `cloudflare/worker-staging.js` to `awc2027-sync-staging` only.
+3. In the app, first synchronize the encrypted workspace so the Worker has its authorization verifier.
+4. In Settings → Página pública, choose a URL slug and explicitly publish. The browser sends only a sanitized snapshot and signs the request with the existing workspace authorization key.
+5. The public page is available at `/share/<slug>` and supports GET-only visitor access. Updates require a new explicit publish action.
+
+The public snapshot is stored separately from the encrypted workspace. Do not deploy this Worker or migration to production without explicit release approval.
