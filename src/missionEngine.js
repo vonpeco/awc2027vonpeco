@@ -18,7 +18,8 @@ export function calculateObjectiveProgress(objective, mission, availableEntries 
   for (const animeId of animeIds) {
     const entry = entries.get(animeId);
     if (!entry?.node) {
-      unknownAnimeIds.push(animeId);
+      if (objective.unit === "anime" && objective.scope !== "completed" && !objective.criteria) matchedAnimeIds.push(animeId);
+      else unknownAnimeIds.push(animeId);
       continue;
     }
     if (objective.scope === "completed" && entry.list_status?.status === undefined) { unknownAnimeIds.push(animeId); continue; }
