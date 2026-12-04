@@ -70,7 +70,8 @@ async function handlePublication(request, env, url, origin) {
   if (!result) return json({ error: "Ese enlace público ya pertenece a otro espacio." }, 409, origin);
   return json({ ok: true, slug, updatedAt }, 200, origin);
 }
-\nfunction hexToBytes(hex) {
+
+function hexToBytes(hex) {
   return Uint8Array.from(hex.match(/.{2}/g) || [], part => Number.parseInt(part, 16));
 }
 
