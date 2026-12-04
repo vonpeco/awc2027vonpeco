@@ -111,7 +111,8 @@ export default function App() {
   const [allMissions,setAllMissions] = useState<Mission[]>([]);
   const [challenges,setChallenges] = useState<Challenge[]>([]);
   const [criteriaPacks,setCriteriaPacks] = useState<CriteriaPack[]>([]);
-  const [criteriaPackTitleDraft,setCriteriaPackTitleDraft] = useState("90's Decade · 52 consignas");
+  const [criteriaPackTitleDraft,setCriteriaPackTitleDraft] = useState("90's Decade — Easy");
+  const [criteriaDifficultyDraft,setCriteriaDifficultyDraft] = useState<"easy"|"medium"|"hard">("easy");
   const [criteriaSourceDraft,setCriteriaSourceDraft] = useState("");
   const [criteriaPreview,setCriteriaPreview] = useState<CriteriaPack|null>(null);
   const [criteriaFiltersByPack,setCriteriaFiltersByPack] = useState<Record<string,{difficulty:"all"|"easy"|"medium"|"hard";group:string;status:"all"|"not_started"|"in_progress"|"completed"|"pending_validation";search:string}>>({});
@@ -267,6 +268,7 @@ export default function App() {
     const criterion=pack?.criteria.find(item=>item.id===criterionId);
     if(!criterion)return;
     const assigned=criterion.assignedAnimeIds.includes(animeId);
+    if(!assigned){const usedElsewhere=criteriaPacks.some(otherPack=>otherPack.criteria.some(otherCriterion=>!(otherPack.id===packId&&otherCriterion.id===criterionId)&&otherCriterion.assignedAnimeIds.includes(animeId)));if(usedElsewhere){setNotice("Este anime ya está asignado a otra consigna del challenge. No se puede repetir entre dificultades.");return;}}
     updateSavedCriterion(packId,criterionId,{assignedAnimeIds:assigned?criterion.assignedAnimeIds.filter(id=>id!==animeId):[...criterion.assignedAnimeIds,animeId]});
   }
   function criteriaAnimeOptions(query:string) {
@@ -293,7 +295,7 @@ export default function App() {
   function previewCriteriaImport() {
     try {
       if(!criteriaSourceDraft.trim())throw new Error("Pegá primero el texto de las consignas.");
-      const parsed=parseCriteriaText(criteriaSourceDraft,{title:criteriaPackTitleDraft,challengeId:activeChallengeId,source:"user_import"});
+      const parsed=parseCriteriaText(criteriaSourceDraft,{title:criteriaPackTitleDraft,challengeId:activeChallengeId,source:"user_import",difficulty:criteriaDifficultyDraft});
       if(!parsed.criteria.length)throw new Error("No encontré consignas separadas por líneas.");
       setCriteriaPreview(parsed);
       setNotice("Vista previa lista. Revisá los textos antes de guardarlos.");
@@ -306,7 +308,7 @@ export default function App() {
     if(!criteriaPreview||!criteriaPreview.criteria.length)return;
     const title=criteriaPackTitleDraft.trim();
     if(!title){setNotice("El paquete necesita un título.");return;}
-    const candidate={...criteriaPreview,title,challengeId:activeChallengeId,updatedAt:new Date().toISOString()};
+    const candidate={...criteriaPreview,title,challengeId:activeChallengeId,criteria:criteriaPreview.criteria.map(item=>({...item,difficulty:[criteriaDifficultyDraft]})),updatedAt:new Date().toISOString()};
     const existing=criteriaPacks.find(pack=>pack.challengeId===activeChallengeId&&pack.title.toLowerCase()===title.toLowerCase());
     const saved=existing?mergeCriteriaPack(existing,candidate):candidate;
     setCriteriaPacks(old=>existing?old.map(pack=>pack.id===existing.id?saved:pack):[...old,saved]);
