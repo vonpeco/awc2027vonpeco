@@ -256,7 +256,7 @@ export default function App() {
   useEffect(() => { if (storageReady) void loadAnime(); }, [storageReady]);
   useEffect(() => {
     if (!storageReady) return;
-    const knownIds = new Set([...entries, ...externalEntries].map(entry => entry.node?.id).filter((id): id is number => Number.isInteger(id)));
+    const knownIds = new Set([...entries, ...externalEntries].map(entry => entry.node?.id).filter((id): id is number => typeof id === "number" && Number.isInteger(id)));
     const missingIds = [...new Set(criteriaPacks.flatMap(pack => pack.criteria.flatMap(criterion => criterion.assignedAnimeIds)))]
       .filter(id => !knownIds.has(id) && !animeMetadataLookups.current.has(id));
     if (!missingIds.length) return;
