@@ -2,9 +2,8 @@ name: Browser end-to-end checks
 
 on:
   push:
-    branches: ["feature/react-foundation"]
+    branches: ["feature/**"]
   pull_request:
-    branches: ["main"]
 
 jobs:
   browser-e2e:
