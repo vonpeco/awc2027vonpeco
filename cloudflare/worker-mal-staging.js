@@ -3,9 +3,14 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 const MAL_API = "https://api.myanimelist.net/v2";
 
+function isAllowedOrigin(origin) {
+  return ALLOWED_ORIGINS.has(origin) ||
+    /^https:\/\/awc2027vonpeco-preview(?:-[a-z0-9-]+)?\.vercel\.app$/.test(origin);
+}
+
 function cors(origin) {
   return {
-    ...(ALLOWED_ORIGINS.has(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
+    ...(isAllowedOrigin(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
     "Access-Control-Allow-Methods": "GET, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Max-Age": "86400",
@@ -35,7 +40,7 @@ export default {
     if (request.method !== "GET") {
       return json({ error: "Method not allowed" }, 405, origin);
     }
-    if (!ALLOWED_ORIGINS.has(origin)) {
+    if (!isAllowedOrigin(origin)) {
       return json({ error: "Origin not allowed" }, 403, origin);
     }
     if (!env.MAL_CLIENT_ID) {
