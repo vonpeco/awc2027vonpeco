@@ -257,7 +257,7 @@ export default function App() {
       setChallengeNameDraft("");setShowChallengeForm(false);addActivity("challenge","Desafío creado",challenge.name,{challengeId:challenge.id});setNotice("Desafío creado. Sus categorías y misiones empiezan vacías.");
     } catch (error) { setNotice(error instanceof Error ? error.message : "No se pudo crear el desafío."); }
   }
-  function selectChallenge(id:string) { setActiveChallengeId(id);setChallengeTab("active");setMissionSearch("");setMissionCategoryFilter("all");setMissionStatusFilter("all");setShowMissionForm(false);setShowCategoryForm(false); }
+  function selectChallenge(id:string) { setActiveChallengeId(id);setChallengeTab("active");setMissionSearch("");setMissionCategoryFilter("all");setMissionStatusFilter("all");setShowMissionForm(false);setShowCategoryForm(false);setEditingMissionId(null);setRuleEditor(null);setCommentEditor(null);setDateEditor(null);setMalIdEditor(null); }
   function archiveCurrentChallenge(id:string) {
     const remaining=challenges.filter(item=>item.id!==id&&item.status==="active");
     if(!remaining.length){setNotice("Necesitás conservar al menos un desafío activo.");return;}
