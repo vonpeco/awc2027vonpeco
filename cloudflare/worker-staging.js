@@ -3,9 +3,13 @@ const ALLOWED_ORIGINS = new Set([
   "https://awc2027vonpeco-preview-git-feature-react-b64334-madcapsoru-5271.vercel.app"
 ]);
 
+function isAllowedOrigin(origin) {
+  return ALLOWED_ORIGINS.has(origin) || /^https:\/\/awc2027vonpeco-preview(?:-[a-z0-9-]+)?\\.vercel\\.app$/.test(origin);
+}
+
 function cors(origin) {
   return {
-    ...(ALLOWED_ORIGINS.has(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
+    ...(isAllowedOrigin(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
     "Access-Control-Allow-Methods": "GET, PUT, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Max-Age": "86400",
@@ -24,7 +28,49 @@ function json(data, status, origin) {
   });
 }
 
-function hexToBytes(hex) {
+
+async function handlePublication(request, env, url, origin) {
+  if (!env.AWC_DB) return json({ error: "Falta configurar el binding D1 AWC_DB." }, 503, origin);
+  if (request.method === "GET") {
+    const slug = url.searchParams.get("slug") || "";
+    if (!/^[a-z0-9-]{3,48}$/.test(slug)) return json({ error: "Identificador público inválido." }, 400, origin);
+    const row = await env.AWC_DB.prepare(
+      "SELECT payload, updated_at FROM awc_publications WHERE slug = ?"
+    ).bind(slug).first();
+    if (!row) return json({ error: "Esta publicación no existe o no está disponible." }, 404, origin);
+    try {
+      return json({ publication: JSON.parse(row.payload), updatedAt: row.updated_at }, 200, origin);
+    } catch {
+      return json({ error: "La publicación guardada no es válida." }, 500, origin);
+    }
+  }
+  if (request.method !== "PUT") return json({ error: "Method not allowed" }, 405, origin);
+  const id = url.searchParams.get("id") || "";
+  if (!/^[a-f0-9]{32}$/.test(id)) return json({ error: "Identificador de sincronización inválido." }, 400, origin);
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "El cuerpo no es JSON válido." }, 400, origin); }
+  const slug = body?.slug || "";
+  const updatedAt = body?.updatedAt || "";
+  const payload = body?.publication;
+  if (!/^[a-z0-9-]{3,48}$/.test(slug) || typeof updatedAt !== "string" ||
+      !payload || typeof payload !== "object" || !Array.isArray(payload.challenges)) {
+    return json({ error: "La publicación está incompleta." }, 400, origin);
+  }
+  const serialized = JSON.stringify(payload);
+  if (serialized.length > 500000) return json({ error: "La publicación supera el tamaño permitido." }, 413, origin);
+  const workspace = await env.AWC_DB.prepare(
+    "SELECT auth_key FROM awc_workspaces WHERE id = ?"
+  ).bind(id).first();
+  if (!workspace) return json({ error: "No existe un espacio sincronizado para autorizar esta publicación." }, 404, origin);
+  const expected = await signUpdate(workspace.auth_key, 0, updatedAt, slug, serialized);
+  if (!safeEqual(body.auth, expected)) return json({ error: "La autorización de publicación no es válida." }, 403, origin);
+  const result = await env.AWC_DB.prepare(
+    "INSERT INTO awc_publications (slug, workspace_id, updated_at, payload) VALUES (?, ?, ?, ?) ON CONFLICT(slug) DO UPDATE SET workspace_id = excluded.workspace_id, updated_at = excluded.updated_at, payload = excluded.payload WHERE awc_publications.workspace_id = excluded.workspace_id RETURNING slug"
+  ).bind(slug, id, updatedAt, serialized).first();
+  if (!result) return json({ error: "Ese enlace público ya pertenece a otro espacio." }, 409, origin);
+  return json({ ok: true, slug, updatedAt }, 200, origin);
+}
+\nfunction hexToBytes(hex) {
   return Uint8Array.from(hex.match(/.{2}/g) || [], part => Number.parseInt(part, 16));
 }
 
