@@ -3,6 +3,8 @@ export interface ChallengeStatsFilters {
   missionId?: string;
   from?: string;
   to?: string;
+  availableEntries?: any[];
+  dateData?: Record<string, any>;
 }
 export function calculateChallengeStats(
   missions: any[],
@@ -10,7 +12,8 @@ export function calculateChallengeStats(
   filters?: ChallengeStatsFilters
 ): {
   assignedUnique: number; assignedTotal: number; missionComplete: number;
-  missionInProgress: number; missionUnassigned: number; passed: number;
-  pending: number; failed: number; automatic: number; manual: number;
-  mixed: number; activity: any[];
+  missionInProgress: number; missionUnassigned: number;
+  objectiveTotal: number; objectiveComplete: number; objectivePending: number;
+  passed: number; pending: number; failed: number; automatic: number;
+  manual: number; mixed: number; activity: any[];
 };
