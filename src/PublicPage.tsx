@@ -66,59 +66,80 @@ export default function PublicPage() {
   const visibleCriteria = criteria.filter(item => selectedDifficulty === "all" || item.status === selectedDifficulty);
   const completed = criteria.filter(item => item.status === "completed").length;
   const started = criteria.filter(item => item.status === "in_progress").length;
+  const pending = criteria.filter(item => item.status === "pending_validation").length;
+  const assigned = criteria.reduce((total, item) => total + item.anime.length, 0);
+  const progress = criteria.length ? Math.round(completed / criteria.length * 100) : 0;
 
   if (loading) return <main className="public-state">Cargando challenge…</main>;
   if (error || !publication) return <main className="public-state"><h1>Challenge no disponible</h1><p>{error || "Esta publicación no existe o todavía no fue publicada."}</p></main>;
 
   return <main className="public-shell">
     <header className="public-header">
-      <a className="public-wordmark" href="/">ANIME CHALLENGES</a>
-      <span>PUBLIC COLLECTION</span>
+      <a className="public-wordmark" href="/"> <span className="public-mark">V</span> VONPECO <i>CHALLENGES</i></a>
+      <span className="public-header-note">PUBLIC COLLECTION <b>✦</b></span>
     </header>
-    <section className="public-intro">
-      <p className="public-eyebrow">CHALLENGE COLLECTION</p>
-      <h1>{publication.title || "Anime Challenges"}</h1>
-      <p className="public-subtitle">Una colección de desafíos y progreso.</p>
+
+    <section className="public-hero">
+      <div className="public-hero-copy">
+        <p className="public-eyebrow">YOUR ANIME JOURNEY · {new Date().getFullYear()}</p>
+        <h1>{publication.title || "Anime Challenges"}</h1>
+        <p className="public-subtitle">Una colección de desafíos, objetivos y anime por descubrir.</p>
+        <div className="public-hero-meta"><span><i/> PUBLIC PAGE</span><span>{publication.challenges.length} CHALLENGE{publication.challenges.length === 1 ? "" : "S"}</span></div>
+      </div>
+      <div className="public-hero-art" aria-hidden="true"><span>V</span><i>✦</i></div>
+      <div className="public-hero-footer"><span>VONPECO'S COLLECTION</span><span>ANIME · COMMUNITY · CHALLENGES</span></div>
     </section>
+
     {publication.challenges.length > 1 && <nav className="public-challenge-tabs" aria-label="Challenges">
       {publication.challenges.map(item => <button key={item.id} className={selectedChallenge === item.id ? "active" : ""} onClick={() => setSelectedChallenge(item.id)}>{item.name}</button>)}
     </nav>}
+
     {challenge && <>
       <section className="public-challenge-heading">
-        <div><h2>{challenge.name}</h2>{challenge.description && <p>{challenge.description}</p>}</div>
-        {challenge.year && <span>{challenge.year}</span>}
+        <div><p className="public-section-kicker">CURRENT CHALLENGE</p><h2>{challenge.name}</h2>{challenge.description && <p className="public-challenge-description">{challenge.description}</p>}</div>
+        {challenge.year && <span className="public-year">{challenge.year}</span>}
       </section>
-      <div className="public-progress">
-        <span>{completed} FINALIZADOS</span><span>{started} EN CURSO</span><span>{criteria.length} CONSIGNAS</span>
-      </div>
+
+      <section className="public-stats" aria-label="Challenge progress">
+        <article className="public-stat public-stat-featured"><span className="public-stat-label">PROGRESS</span><strong>{progress}<small>%</small></strong><div className="public-progress-track"><i style={{width: progress + "%"}}/></div></article>
+        <article className="public-stat"><span className="public-stat-label">CRITERIA</span><strong>{criteria.length}</strong><small>total</small></article>
+        <article className="public-stat"><span className="public-stat-label">COMPLETED</span><strong>{completed}</strong><small>finished</small></article>
+        <article className="public-stat"><span className="public-stat-label">IN PROGRESS</span><strong>{started + pending}</strong><small>{pending} pending validation</small></article>
+        <article className="public-stat"><span className="public-stat-label">ANIME ASSIGNED</span><strong>{assigned}</strong><small>in this challenge</small></article>
+      </section>
+
+      <div className="public-list-heading"><div><p className="public-section-kicker">THE LINEUP</p><h2>Challenge criteria</h2></div><span>{visibleCriteria.length} SHOWN</span></div>
       <div className="public-filters" aria-label="Filtrar estado">
         {[["all", "Todas"], ["not_started", "Sin empezar"], ["in_progress", "Empezadas"], ["completed", "Finalizadas"], ["pending_validation", "Pendientes"]].map(([value, label]) =>
           <button key={value} className={selectedDifficulty === value ? "active" : ""} onClick={() => setSelectedDifficulty(value)}>{label}</button>
         )}
       </div>
+
       {challenge.categories.map(category => {
         const items = visibleCriteria.filter(item => item.categoryName === category.name);
         if (!items.length) return null;
         return <section className="public-category" key={category.id}>
-          <h3>{category.name}</h3>
+          <div className="public-category-heading"><h3>{category.name}</h3><span>{items.length} CRITERIA</span></div>
           <div className="public-grid">
             {items.map(item => <article className="public-item" key={item.id}>
               <div className="public-poster">
                 {item.anime[0]?.posterUrl
                   ? <img src={item.anime[0].posterUrl} alt={item.anime[0].title} loading="lazy"/>
                   : <div className="public-no-poster">NO IMAGE</div>}
-                {item.anime.length > 1 && <span className="public-anime-count">{item.anime.length}</span>}
+                {item.anime.length > 1 && <span className="public-anime-count">+{item.anime.length - 1}</span>}
               </div>
-              <p className="public-criterion-number">{String(item.order).padStart(2, "0")} · {item.title}</p>
-              {item.anime.map(anime => <a className="public-anime-title" href={"https://myanimelist.net/anime/" + anime.id} target="_blank" rel="noreferrer" key={anime.id}>{anime.title}</a>)}
-              {!item.anime.length && <span className="public-unassigned">Sin anime asignado</span>}
-              <span className={"public-status " + item.status}>{statusLabel[item.status]}</span>
+              <div className="public-item-content">
+                <p className="public-criterion-number"><span>{String(item.order).padStart(2, "0")}</span> {item.title}</p>
+                <div className="public-anime-list">{item.anime.map(anime => <a className="public-anime-title" href={"https://myanimelist.net/anime/" + anime.id} target="_blank" rel="noreferrer" key={anime.id}>{anime.title}<span>↗</span></a>)}</div>
+                {!item.anime.length && <span className="public-unassigned">Sin anime asignado</span>}
+                <span className={"public-status " + item.status}><i/>{statusLabel[item.status]}</span>
+              </div>
             </article>)}
           </div>
         </section>;
       })}
       {!visibleCriteria.length && <p className="public-empty">No hay consignas para este estado.</p>}
     </>}
-    <footer className="public-footer">Actualizado {publication.updatedAt ? new Date(publication.updatedAt).toLocaleDateString("es-AR") : "recientemente"}</footer>
+    <footer className="public-footer"><span>VONPECO · ANIME CHALLENGES</span><span>Actualizado {publication.updatedAt ? new Date(publication.updatedAt).toLocaleDateString("es-AR") : "recientemente"}</span></footer>
   </main>;
 }
