@@ -11,7 +11,6 @@ import { validateOfficialPack } from "./officialPack.js";
 import { createRuleTemplateSnapshot, hasLinkedTemplateDrift } from "./templates.js";
 import { archiveChallenge, createChallengeRecord, migrateWorkspaceChallenges, restoreChallenge } from "./challenges.js";
 import { calculateMissionProgress, calculateObjectiveProgress, checkAnimeReuse } from "./missionEngine.js";
-import { parseCriteriaText, mergeCriteriaPack } from "./criteriaPacks.js";
 import { NINETIES_CRITERIA, NINETIES_DIFFICULTIES } from "./ninetyCriteria";
 
 type Entry = { node?: { id: number; title: string; type?: string; media_type?: string; alternative_titles?: { en?: string; ja?: string; synonyms?: string[] }; status?: string; rating?: string; nsfw?: string; rank?: number; num_scoring_users?: number; average_episode_duration?: number; start_date?: string; start_season?: { year?: number; season?: string }; num_episodes?: number; genres?: Array<{name?:string}>; studios?: Array<{name?:string}>; source?: string; mean?: number; num_list_users?: number; popularity?: number; main_picture?: { medium?: string } }; list_status?: { status?: string; score?: number; num_episodes_watched?: number; start_date?: string | null; finish_date?: string | null; updated_at?: string }; };
@@ -112,10 +111,7 @@ export default function App() {
   const [allMissions,setAllMissions] = useState<Mission[]>([]);
   const [challenges,setChallenges] = useState<Challenge[]>([]);
   const [criteriaPacks,setCriteriaPacks] = useState<CriteriaPack[]>([]);
-  const [criteriaPackTitleDraft,setCriteriaPackTitleDraft] = useState("90's Decade — Easy");
   const [criteriaDifficultyDraft,setCriteriaDifficultyDraft] = useState<"easy"|"medium"|"hard">("easy");
-  const [criteriaSourceDraft,setCriteriaSourceDraft] = useState("");
-  const [criteriaPreview,setCriteriaPreview] = useState<CriteriaPack|null>(null);
   const [criteriaFiltersByPack,setCriteriaFiltersByPack] = useState<Record<string,{difficulty:"all"|"easy"|"medium"|"hard";group:string;status:"all"|"not_started"|"in_progress"|"completed"|"pending_validation";search:string}>>({});
   const [criteriaAnimePickerOpen,setCriteriaAnimePickerOpen] = useState<string|null>(null);
   const [criteriaAnimeSearch,setCriteriaAnimeSearch] = useState<Record<string,string>>({});
@@ -283,7 +279,7 @@ export default function App() {
   function toggleCriterionAnime(packId:string,criterionId:string,animeId:number) {
     const pack=criteriaPacks.find(item=>item.id===packId);
     const criterion=pack?.criteria.find(item=>item.id===criterionId);
-    if(!criterion)return;
+    if(!pack||!criterion)return;
     const assigned=criterion.assignedAnimeIds.includes(animeId);
     if(!assigned){const usedElsewhere=criteriaPacks.some(otherPack=>otherPack.challengeId===pack.challengeId&&otherPack.criteria.some(otherCriterion=>!(otherPack.id===packId&&otherCriterion.id===criterionId)&&otherCriterion.assignedAnimeIds.includes(animeId)));if(usedElsewhere){setNotice("Este anime ya está asignado a otra consigna del challenge. No se puede repetir entre dificultades.");return;}}
     updateSavedCriterion(packId,criterionId,{assignedAnimeIds:assigned?criterion.assignedAnimeIds.filter(id=>id!==animeId):[...criterion.assignedAnimeIds,animeId]});
@@ -308,30 +304,6 @@ export default function App() {
   function isMissionComplete(mission:Mission) {
     if(mission.objectives?.length)return calculateMissionProgress(mission,[...entries,...externalEntries],dateOverrides).completed;
     return mission.requirements.length>0&&mission.requirements.every(rule=>mission.validationResults?.find(result=>result.ruleId===rule.id)?.status==="passed");
-  }
-  function previewCriteriaImport() {
-    try {
-      if(!criteriaSourceDraft.trim())throw new Error("Pegá primero el texto de las consignas.");
-      const parsed=parseCriteriaText(criteriaSourceDraft,{title:criteriaPackTitleDraft,challengeId:activeChallengeId,source:"user_import",difficulty:criteriaDifficultyDraft});
-      if(!parsed.criteria.length)throw new Error("No encontré consignas separadas por líneas.");
-      setCriteriaPreview(parsed);
-      setNotice("Vista previa lista. Revisá los textos antes de guardarlos.");
-    } catch(error) {
-      setCriteriaPreview(null);
-      setNotice(error instanceof Error?error.message:"No se pudo interpretar el texto.");
-    }
-  }
-  function saveCriteriaImport() {
-    if(!criteriaPreview||!criteriaPreview.criteria.length)return;
-    const title=criteriaPackTitleDraft.trim();
-    if(!title){setNotice("El paquete necesita un título.");return;}
-    const candidate={...criteriaPreview,title,challengeId:activeChallengeId,criteria:criteriaPreview.criteria.map(item=>({...item,difficulty:[criteriaDifficultyDraft]})),updatedAt:new Date().toISOString()};
-    const existing=criteriaPacks.find(pack=>pack.challengeId===activeChallengeId&&pack.title.toLowerCase()===title.toLowerCase());
-    const saved=existing?mergeCriteriaPack(existing,candidate):candidate;
-    setCriteriaPacks(old=>existing?old.map(pack=>pack.id===existing.id?saved:pack):[...old,saved]);
-    setCriteriaPreview(null);setCriteriaSourceDraft("");
-    addActivity("challenge","Paquete de consignas importado",title+" · "+saved.criteria.length+" consignas",{challengeId:activeChallengeId});
-    setNotice(existing?"Paquete actualizado. Se conservó el progreso de las consignas coincidentes.":"Paquete guardado. Las consignas quedaron listas para revisar.");
   }
   function deleteCriteriaPack(packId:string) {
     const pack=criteriaPacks.find(item=>item.id===packId);
@@ -840,7 +812,7 @@ export default function App() {
             <li>Easy permite series que se hayan empezado antes de la fecha de inicio del challenge.</li>
           </ul></div>
           <div className="criteria-difficulty-tabs" role="group" aria-label="Paquete por dificultad">
-            {([{id:"easy",label:"Easy",count:15},{id:"medium",label:"Medium",count:25},{id:"hard",label:"Hard",count:35}] as const).map(level=><button type="button" key={level.id} className={criteriaDifficultyDraft===level.id?"active-view":"view-choice"} onClick={()=>{setCriteriaDifficultyDraft(level.id);setCriteriaPackTitleDraft("90's Decade — "+level.label);setCriteriaSourceDraft("");setCriteriaPreview(null);}}><b>{level.label}</b><small>{level.count} series</small></button>)}
+            {([{id:"easy",label:"Easy",count:15},{id:"medium",label:"Medium",count:25},{id:"hard",label:"Hard",count:35}] as const).map(level=><button type="button" key={level.id} className={criteriaDifficultyDraft===level.id?"active-view":"view-choice"} onClick={()=>{setCriteriaDifficultyDraft(level.id);}}><b>{level.label}</b><small>{level.count} series</small></button>)}
           </div>
           <p className="storage-note">Estás editando el paquete <b>90's Decade — {criteriaDifficultyDraft==="easy"?"Easy":criteriaDifficultyDraft==="medium"?"Medium":"Hard"}</b>. Los anime asignados a otro paquete quedan bloqueados para evitar repeticiones.</p>
           {(()=>{const level=NINETIES_DIFFICULTIES.find(item=>item.id===criteriaDifficultyDraft)!;const pack=criteriaPacks.find(item=>item.challengeId===activeChallengeId&&item.title==="90's Decade — "+level.label);const selected=new Set((pack?.criteria??[]).map(item=>Number(item.id.replace("90s-",""))));return <div className="official-criteria-selector">
