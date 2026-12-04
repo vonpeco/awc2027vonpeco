@@ -129,6 +129,25 @@ test("restores older valid backups with omitted optional collections", async () 
   assert.equal(restored.commands,undefined);
 });
 
+test("validates challenge references and backup challenge round-trips",async()=>{
+  const {createBackupPayload,restoreBackupPayload}=await import("../src/backup.js");
+  const data=valid();
+  data.challenges=[{id:"c2027",name:"AWC 2027",kind:"annual",year:2027,status:"active"}];
+  data.activeChallengeId="c2027";
+  data.categories[0].challengeId="c2027";
+  data.missions[0].challengeId="c2027";
+  assert.equal(validateBackup(data,checks).ok,true);
+  const invalid=valid();
+  invalid.challenges=[{id:"c2027",name:"AWC 2027",kind:"annual",year:2027,status:"active"}];
+  invalid.categories[0].challengeId="missing";
+  assert.equal(validateBackup(invalid,checks).ok,false);
+  const payload=createBackupPayload({categories:data.categories,missions:data.missions,challenges:data.challenges,activeChallengeId:"c2027",externalEntries:[]});
+  const restored=restoreBackupPayload(payload);
+  assert.equal(restored.challenges[0].id,"c2027");
+  assert.equal(restored.activeChallengeId,"c2027");
+  assert.equal(restored.missions[0].challengeId,"c2027");
+});
+
 test("rejects missions with duplicate or invalid anime assignments",()=>{
   const duplicate=stored();duplicate.missions[0].assignedAnimeIds=[5114,5114];
   assert.equal(validateStoredWorkspace(duplicate,checks).ok,false);
