@@ -1,7 +1,7 @@
 import type { CriteriaPack } from "./types";
 
 type Prompt = { title: string; group: string; note?: string };
-const prompts: Prompt[] = [
+const promptRows: Array<[string, string, string?]> = [
 ["Watch a 90's TV Series","Format"],["Watch a second 90's TV Series","Format"],["Watch a 90's Movie","Format"],["Watch a second 90's Movie","Format"],["Watch a 90's OVA","Format"],["Watch a second 90's OVA","Format"],["Watch a 90's Special","Format"],["Watch a second 90's Special","Format"],["Watch a 90's prequel/sequel","Related anime"],["Watch an anime related to another 90's series","Related anime","Can be a Side Story, Alternative Version/Setting, Summary, etc; Excludes Sequels/Prequels."],
 ["Watch a 90's and Action anime","Genre / theme"],["Watch a 90's and Adventure anime","Genre / theme"],["Watch a 90's and Comedy anime","Genre / theme"],["Watch a 90's and Drama anime","Genre / theme"],["Watch a 90's and Fantasy anime","Genre / theme"],["Watch a 90's and Historical anime","Genre / theme"],["Watch a 90's and Mecha anime","Genre / theme"],["Watch a 90's and Mystery anime","Genre / theme"],["Watch a 90's and Romance anime","Genre / theme"],["Watch a 90's and School anime","Genre / theme"],["Watch a 90's and Sci-Fi anime","Genre / theme"],["Watch a 90's and Slice of Life anime","Genre / theme"],["Watch a 90's and Supernatural anime","Genre / theme"],["Watch a 90's anime with another genre, theme, or demographic not listed above","Genre / theme","Must be listed on the anime page on MAL."],
 ["Watch a 90's anime that started airing in Winter","Season","Began airing during January, February or March."],["Watch a 90's anime that started airing in Spring","Season","Began airing during April, May or June."],["Watch a 90's anime that started airing in Summer","Season","Began airing during July, August or September."],["Watch a 90's anime that started airing in Fall","Season","Began airing during October, November or December."],
@@ -12,7 +12,8 @@ const prompts: Prompt[] = [
 ["Watch a 90's anime rated 6.50 or higher","MAL score"],["Watch a 90's anime rated lower than 6.50","MAL score"],
 ["Watch a 90's anime rated G, PG or PG-13","Content rating",'Rating is "G - All Ages", "PG - Children" or "PG-13 - Teens 13 or older".'],["Watch a 90's anime rated R, R+ or Rx","Content rating",'Rating is "R - 17+ (violence & profanity)", "R+ - Mild Nudity" or "Rx - Hentai".'],
 ["Watch a 90's anime with a non-alphanumeric character in the main title","Title","Non-alphanumeric characters means any character other than letters, numbers and blank spaces."],["Watch a 90's anime with a non-Japanese main title","Title","Must not contain any Japanese word in the main title listed on MAL. Any other language can be used: English, Korean, Chinese and so on. Made up words can't be used."],["Watch a 90's anime where the first letter of the main title matches the first letter of your username","Title / username","If your username starts with something other than a letter, you may skip that character up to your first letter."],["Watch a 90's anime where the first letter of the main title matches the last letter of your username","Title / username","If your username ends with something other than a letter, you may skip that character up to your last letter."]
-].map(([title,group,note])=>({title,group,note}));
+];
+const prompts: Prompt[] = promptRows.map(([title,group,note])=>({title,group,note}));
 
 export const OFFICIAL_90S_RULES = {
   eligibility: "Only use anime that began airing in the 1990's: 1990–1999. A series only needs to have started airing in one of those years; it may have ended in a later year.",
