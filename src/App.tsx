@@ -144,7 +144,6 @@ export default function App() {
   const [criteriaSourceDraft,setCriteriaSourceDraft] = useState("");
   const [modeRulesDrafts,setModeRulesDrafts] = useState<Record<string,string>>({});
   const [modeRulesPreview,setModeRulesPreview] = useState<ModeRuleInterpretation|null>(null);
-  const modeRulesDraft=modeRulesDrafts[activeChallengeId]??activeChallenge?.originalRulesText??"";
 
   const [criteriaPreview,setCriteriaPreview] = useState<CriteriaPack|null>(null);
   const [criteriaManualDrafts,setCriteriaManualDrafts] = useState<Record<string,{title:string;group:string}>>({});
@@ -196,6 +195,7 @@ export default function App() {
   const categories = useMemo(() => allCategories.filter(item => item.challengeId === activeChallengeId), [allCategories, activeChallengeId]);
   const missions = useMemo(() => allMissions.filter(item => item.challengeId === activeChallengeId), [allMissions, activeChallengeId]);
   const activeChallenge = challenges.find(item => item.id === activeChallengeId);
+  const modeRulesDraft=modeRulesDrafts[activeChallengeId]??activeChallenge?.originalRulesText??"";
   const archivedChallenges = challenges.filter(item => item.status !== "active");
   const activeChallenges = challenges.filter(item => item.status === "active");
   function addActivity(type:ActivityEntry["type"],title:string,detail:string,extra:Partial<ActivityEntry>={}) { setActivityLog(old=>[{id:crypto.randomUUID(),challengeId:extra.challengeId??activeChallengeId,type,kind:type,title,detail,at:new Date().toISOString(),...extra},...old].slice(0,1000)); }
