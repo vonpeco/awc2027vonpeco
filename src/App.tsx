@@ -12,7 +12,7 @@ import { createRuleTemplateSnapshot, hasLinkedTemplateDrift } from "./templates.
 import { archiveChallenge, createChallengeRecord, migrateWorkspaceChallenges, restoreChallenge } from "./challenges.js";
 import { calculateMissionProgress, calculateObjectiveProgress, checkAnimeReuse } from "./missionEngine.js";
 
-type Entry = { node?: { id: number; title: string; type?: string; start_date?: string; start_season?: { year?: number; season?: string }; num_episodes?: number; genres?: Array<{name?:string}>; studios?: Array<{name?:string}>; source?: string; mean?: number; num_list_users?: number; popularity?: number; main_picture?: { medium?: string } }; list_status?: { status?: string; score?: number; num_episodes_watched?: number; start_date?: string | null; finish_date?: string | null; updated_at?: string }; };
+type Entry = { node?: { id: number; title: string; type?: string; media_type?: string; start_date?: string; start_season?: { year?: number; season?: string }; num_episodes?: number; genres?: Array<{name?:string}>; studios?: Array<{name?:string}>; source?: string; mean?: number; num_list_users?: number; popularity?: number; main_picture?: { medium?: string } }; list_status?: { status?: string; score?: number; num_episodes_watched?: number; start_date?: string | null; finish_date?: string | null; updated_at?: string }; };
 type Section = "Dashboard" | "Config" | "Challenges" | "Stats" | "Import" | "Settings";
 type Category = { id: string; challengeId?: string; name: string; kind: "official"|"custom"; order: number; description?: string };
 type RuleTemplate = { id:string; name:string; rule:ValidationRule; createdAt:string };
