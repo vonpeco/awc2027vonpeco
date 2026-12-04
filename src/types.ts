@@ -137,6 +137,7 @@ export interface CriteriaPack {
     sourceText: string;
     title: string;
     group: string;
+    /** @deprecated Legacy backup field. Difficulty belongs to the challenge mode, not an individual criterion. */
     difficulty: Array<"easy" | "medium" | "hard">;
     validationMode: "automatic" | "manual" | "mixed";
     automaticRule: RuleGroup | null;
