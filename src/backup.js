@@ -12,6 +12,7 @@ function validateWorkspaceRelations(data, checks) {
   const categories = data.categories ?? [];
   const missions = data.missions ?? [];
   const templates = data.ruleTemplates ?? [];
+  const criteriaPacks = data.criteriaPacks ?? [];
   const profiles = data.profiles ?? [];
   const commands = data.commands ?? [];
   const validReusePolicy = policy => !!policy && typeof policy === "object" &&
@@ -20,13 +21,27 @@ function validateWorkspaceRelations(data, checks) {
       Array.isArray(policy.allowedCategoryPairs) && policy.allowedCategoryPairs.every(pair =>
         Array.isArray(pair) && pair.length === 2 && pair.every(id => typeof id === "string" && id.trim().length > 0)));
 
+  const invalidCriteriaPacks = data.criteriaPacks !== undefined && (
+    !Array.isArray(data.criteriaPacks) || new Set(criteriaPacks.map(item => item?.id)).size !== criteriaPacks.length ||
+    criteriaPacks.some(pack => !pack || typeof pack.id !== "string" || !pack.id || typeof pack.challengeId !== "string" ||
+      !challenges.some(challenge => challenge.id === pack.challengeId) || typeof pack.title !== "string" || !pack.title.trim() ||
+      typeof pack.originalText !== "string" || typeof pack.createdAt !== "string" || typeof pack.updatedAt !== "string" ||
+      !Array.isArray(pack.criteria) || new Set(pack.criteria.map(item => item?.id)).size !== pack.criteria.length ||
+      pack.criteria.some(item => !item || typeof item.id !== "string" || !item.id || typeof item.title !== "string" ||
+        typeof item.sourceText !== "string" || !["automatic", "manual", "mixed"].includes(item.validationMode) ||
+        !Array.isArray(item.difficulty) || item.difficulty.some(value => !["easy", "medium", "hard"].includes(value)) ||
+        !Array.isArray(item.assignedAnimeIds) || item.assignedAnimeIds.some(id => !Number.isInteger(id) || id <= 0) ||
+        !Array.isArray(item.evidenceIds) || item.evidenceIds.some(id => typeof id !== "string") ||
+        !["not_started", "in_progress", "completed", "pending_validation"].includes(item.status)))
+  );
+
   const invalidChallenges = data.challenges !== undefined && (
     !Array.isArray(data.challenges) || !unique(challenges) || challenges.some(item => {
       if (!item || typeof item.id !== "string" || !item.id || typeof item.name !== "string" || !item.name.trim() || !["annual", "permanent"].includes(item.kind) || !["active", "completed", "abandoned", "archived"].includes(item.status)) return true;
       return item.reusePolicy !== undefined && !validReusePolicy(item.reusePolicy);
     })
   );
-  if (invalidChallenges ||
+  if (invalidCriteriaPacks || invalidChallenges ||
       (data.activeChallengeId !== undefined && !challenges.some(item => item.id === data.activeChallengeId)) ||
       !unique(categories) || !unique(missions) ||
       categories.some(category => category.challengeId !== undefined && !challenges.some(challenge => challenge.id === category.challengeId)) ||
@@ -161,6 +176,7 @@ export function createBackupPayload(workspace, metadata = {}) {
     profiles: cloneJson(workspace.profiles ?? []),
     activeProfileId: workspace.activeProfileId,
     commands: cloneJson(workspace.commands ?? []),
+    criteriaPacks: cloneJson(workspace.criteriaPacks ?? []),
     challenges: cloneJson(workspace.challenges ?? []),
     activeChallengeId: workspace.activeChallengeId
   };
@@ -179,6 +195,7 @@ export function restoreBackupPayload(data) {
     profiles: Array.isArray(data.profiles) && data.profiles.length ? cloneJson(data.profiles) : undefined,
     activeProfileId: typeof data.activeProfileId === "string" ? data.activeProfileId : undefined,
     commands: Array.isArray(data.commands) ? cloneJson(data.commands).map(command => command.id === "cmd-sync" && command.name === "Sincronizar MAL" ? { ...command, name: "Actualizar MAL (solo lectura)" } : command) : undefined,
+    criteriaPacks: cloneJson(data.criteriaPacks ?? []),
     challenges: cloneJson(data.challenges ?? []),
     activeChallengeId: data.activeChallengeId
   };
