@@ -136,7 +136,7 @@ export default {
       endpoint = new URL(MAL_API + "/anime");
       endpoint.searchParams.set("q", q);
       endpoint.searchParams.set("limit", "1");
-      endpoint.searchParams.set("fields", "id,title,main_picture");
+      endpoint.searchParams.set("fields", ANIME_METADATA_FIELDS);
     } else {
       return json({ error: "Ruta no encontrada." }, 404, origin);
     }
