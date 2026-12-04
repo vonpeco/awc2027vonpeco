@@ -20,7 +20,10 @@ type PublicChallenge = {
 };
 type Publication = { title?: string; updatedAt?: string; challenges: PublicChallenge[] };
 
-const API = "https://awc2027-sync-staging.madcapsoru.workers.dev";
+const isPreviewHost = window.location.hostname.startsWith("awc2027vonpeco-preview-") || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+const API = isPreviewHost
+  ? "https://awc2027-sync-staging.madcapsoru.workers.dev"
+  : "https://vonpeco-challenges-sync.madcapsoru.workers.dev";
 const statusLabel: Record<PublicCriterion["status"], string> = {
   not_started: "Sin empezar",
   in_progress: "Empezado",
