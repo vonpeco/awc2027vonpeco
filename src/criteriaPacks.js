@@ -107,12 +107,13 @@ export function mergeCriteriaPack(existingPack, importedPack) {
   if (!existingPack || !Array.isArray(existingPack.criteria)) throw new Error("Paquete existente inválido.");
   if (!importedPack || !Array.isArray(importedPack.criteria)) throw new Error("Paquete importado inválido.");
   const oldById = new Map(existingPack.criteria.map(item => [item.id, item]));
+  const hasStableIdMatch = importedPack.criteria.some(item => oldById.has(item.id));
   const usedOldIds = new Set();
   const merged = importedPack.criteria.map((fresh, index) => {
     let old = oldById.get(fresh.id);
     if (!old) old = existingPack.criteria.find(item => !usedOldIds.has(item.id) && item.sourceText === fresh.sourceText);
     // If wording changed but the list length stayed the same, retain progress by position.
-    if (!old && existingPack.criteria.length === importedPack.criteria.length) {
+    if (!old && !hasStableIdMatch && existingPack.criteria.length === importedPack.criteria.length) {
       old = existingPack.criteria.find(item => !usedOldIds.has(item.id) && item.order === index);
     }
     if (!old) return { ...clone(fresh), order: index };
