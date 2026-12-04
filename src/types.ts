@@ -17,6 +17,14 @@ export interface AnimeRecord {
   lastSyncedAt?: string;
 }
 
+export type ReusePolicyMode = "unrestricted" | "unique_per_challenge" | "same_category_only" | "custom";
+
+export interface ReusePolicy {
+  mode: ReusePolicyMode;
+  /** Category pairs that may share anime when mode is custom. */
+  allowedCategoryPairs?: Array<[string, string]>;
+}
+
 export interface Challenge {
   id: string;
   name: string;
@@ -30,6 +38,7 @@ export interface Challenge {
   originalRulesText?: string;
   startDate?: string;
   endDate?: string;
+  reusePolicy?: ReusePolicy;
 }
 
 export interface ChallengeCategory {
@@ -41,6 +50,16 @@ export interface ChallengeCategory {
   description?: string;
 }
 
+export interface MissionObjective {
+  id: string;
+  name: string;
+  description?: string;
+  targetCount: number;
+  unit: "anime" | "episodes";
+  scope?: "assigned" | "completed";
+  criteria?: RuleGroup;
+}
+
 export interface Mission {
   id: string;
   challengeId: string;
@@ -50,6 +69,7 @@ export interface Mission {
   title: string;
   description: string;
   requirements: ValidationRule[];
+  objectives?: MissionObjective[];
   validationResults?: ValidationResult[];
   assignedAnimeIds: number[];
   assignmentHistory?: Array<{ animeId: number; action: "assigned" | "removed"; at: string; relatedMissionIds?: string[] }>;
