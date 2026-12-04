@@ -43,7 +43,7 @@ test("mission progress aggregates all cumulative objectives", () => {
     ...mission,
     objectives: [
       { id: "a", targetCount: 2, unit: "anime" },
-      { id: "b", targetCount: 12, unit: "episodes" }
+      { id: "b", targetCount: 10, unit: "episodes" }
     ]
   }, entries);
   assert.equal(result.totalObjectives, 2);
