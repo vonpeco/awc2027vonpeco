@@ -143,6 +143,7 @@
 .criteria-anime-selected{display:flex;flex-wrap:wrap;gap:6px}
 .criteria-anime-selected>span{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:5px 8px;border:1px solid #51456b;border-radius:99px;background:#211b2d;color:#e6dcfa;font-size:10px}
 .criteria-anime-selected>span button{border:0;background:transparent;color:#e6dcfa;font-size:15px;line-height:1;cursor:pointer}
+.criteria-anime-selected-item img{width:25px;height:35px;object-fit:cover;border-radius:4px;flex:0 0 auto}.criteria-anime-selected-item b{min-width:0;overflow-wrap:anywhere;font-size:10px;font-weight:600}
 .criteria-anime-selected>small,.criteria-anime-picker-body>small{font-size:9px;color:var(--muted)}
 .criteria-anime-results{display:grid;gap:5px;max-height:240px;overflow:auto}
 .criteria-anime-option{display:flex;align-items:center;gap:9px;padding:7px;border:1px solid #302b3a;border-radius:8px;background:#100f16;cursor:pointer}
