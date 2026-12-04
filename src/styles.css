@@ -171,3 +171,17 @@
 .criteria-difficulty-tabs button b{font:600 13px "Space Grotesk"}
 .criteria-difficulty-tabs button small{font:10px "DM Sans";color:inherit}
 @media(max-width:520px){.criteria-difficulty-tabs{gap:6px}.criteria-difficulty-tabs button{padding:10px 4px}}
+
+
+/* Official 90s catalog selection */
+.official-criteria-selector{display:grid;gap:12px}
+.official-criteria-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.official-criterion{display:grid;grid-template-columns:18px 24px minmax(0,1fr);align-items:start;gap:9px;padding:11px;border:1px solid #393345;border-radius:9px;background:#171520;cursor:pointer}
+.official-criterion.selected{border-color:#8b75d7;background:#282139}
+.official-criterion input{margin:2px 0 0;accent-color:#9a83e8}
+.official-criterion-number{font:600 11px "Space Grotesk";color:#a99acb}
+.official-criterion-copy{display:grid;gap:4px;min-width:0}
+.official-criterion-copy b{font:500 12px "DM Sans";line-height:1.45;color:#e2dce9}
+.official-criterion-copy small{font:11px "DM Sans";line-height:1.45;color:#aaa1b5}
+.official-criterion input:disabled{opacity:.45}
+@media(max-width:680px){.official-criteria-list{grid-template-columns:1fr}}
