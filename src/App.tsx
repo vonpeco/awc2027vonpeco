@@ -26,7 +26,9 @@ type CloudConflict = { version:number; record:CloudWorkspaceRecord };
 const sections: {name:Section;icon:string}[] = [{name:"Dashboard",icon:"⌂"},{name:"Config",icon:"⚙"},{name:"Challenges",icon:"▦"},{name:"Stats",icon:"◷"},{name:"Import",icon:"⇧"},{name:"Settings",icon:"☷"}];
 const isPreviewHost = window.location.hostname.startsWith("awc2027vonpeco-preview-");
 const workerUrl = isPreviewHost || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" ? "https://mal-awc2027-staging.madcapsoru.workers.dev" : "https://mal-awc2027.madcapsoru.workers.dev";
-const cloudWorkerUrl = "https://awc2027-sync-staging.madcapsoru.workers.dev";
+const cloudWorkerUrl = isPreviewHost || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
+  ? "https://awc2027-sync-staging.madcapsoru.workers.dev"
+  : "https://vonpeco-challenges-sync.madcapsoru.workers.dev";
 const storageKey = "awc2027-vonpeco-workspace-v1";
 function isRecord(value:unknown):value is Record<string,any>{return typeof value==="object"&&value!==null&&!Array.isArray(value);}
 function isEntry(value:unknown):boolean{return isRecord(value)&&isRecord(value.node)&&Number.isInteger(value.node.id)&&value.node.id>0&&typeof value.node.title==="string";}
