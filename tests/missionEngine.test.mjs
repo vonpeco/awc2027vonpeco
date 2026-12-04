@@ -16,6 +16,7 @@ test("cumulative anime objectives count unique assigned anime", () => {
   assert.equal(result.percent, 100);
 });
 
+test("simple anime-count objectives include manually assigned anime without a cached MAL entry", () => { const result = calculateObjectiveProgress({ id: "o1", targetCount: 2, unit: "anime" }, { ...mission, assignedAnimeIds: [1, 404] }, entries); assert.equal(result.currentCount, 2); assert.deepEqual(result.unknownAnimeIds, []); assert.equal(result.completed, true); });
 test("objectives can count only completed anime", () => {
   const result = calculateObjectiveProgress({ id: "o1", targetCount: 3, unit: "anime", scope: "completed" }, mission, entries);
   assert.equal(result.currentCount, 2);
