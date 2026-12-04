@@ -121,6 +121,8 @@ export function mergeCriteriaPack(existingPack, importedPack) {
       ...clone(fresh),
       order: index,
       status: old.status ?? fresh.status,
+      validationMode: old.validationMode ?? fresh.validationMode,
+      difficulty: clone(old.difficulty ?? fresh.difficulty),
       validationResult: clone(old.validationResult ?? fresh.validationResult ?? null),
       assignedAnimeIds: clone(old.assignedAnimeIds ?? fresh.assignedAnimeIds),
       notes: old.notes ?? fresh.notes,
