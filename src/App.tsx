@@ -37,6 +37,36 @@ function isValidationResult(value:unknown):boolean{return isRecord(value)&&typeo
 function isMission(value:unknown):boolean{return isRecord(value)&&typeof value.id==="string"&&!!value.id.trim()&&(value.challengeId===undefined||typeof value.challengeId==="string")&&typeof value.categoryId==="string"&&!!value.categoryId.trim()&&typeof value.title==="string"&&typeof value.description==="string"&&Array.isArray(value.requirements)&&value.requirements.every(isValidationRule)&&(value.objectives===undefined||Array.isArray(value.objectives)&&value.objectives.every((objective:any)=>isRecord(objective)&&typeof objective.id==="string"&&Number.isInteger(objective.targetCount)&&objective.targetCount>0&&["anime","episodes"].includes(objective.unit)&&["assigned","completed"].includes(objective.scope??"assigned")&&(objective.criteria===undefined||isRuleGroup(objective.criteria))))&&Array.isArray(value.assignedAnimeIds)&&value.assignedAnimeIds.every((id:unknown)=>Number.isInteger(id)&&Number(id)>0)&&new Set(value.assignedAnimeIds).size===value.assignedAnimeIds.length&&["unassigned","in_progress","completed","pending_validation","needs_attention"].includes(value.status)&&(value.validationResults===undefined||Array.isArray(value.validationResults)&&value.validationResults.every(isValidationResult)&&new Set(value.validationResults.map((item:any)=>item.ruleId)).size===value.validationResults.length&&value.validationResults.every((item:any)=>value.requirements.some((rule:any)=>rule.id===item.ruleId)))&&(value.assignmentHistory===undefined||Array.isArray(value.assignmentHistory)&&value.assignmentHistory.every((item:any)=>isRecord(item)&&Number.isInteger(item.animeId)&&item.animeId>0&&["assigned","removed"].includes(item.action)&&typeof item.at==="string"&&!Number.isNaN(Date.parse(item.at))));}
 function isRuleTemplate(value:unknown):boolean{return isRecord(value)&&typeof value.id==="string"&&typeof value.name==="string"&&isValidationRule(value.rule)&&typeof value.createdAt==="string";}
 function isCriteriaPack(value:unknown):boolean{return isRecord(value)&&typeof value.id==="string"&&typeof value.challengeId==="string"&&typeof value.title==="string"&&typeof value.originalText==="string"&&Array.isArray(value.criteria)&&value.criteria.every((item:unknown)=>isRecord(item)&&typeof item.id==="string"&&typeof item.title==="string"&&typeof item.sourceText==="string"&&["automatic","manual","mixed"].includes(item.validationMode)&&Array.isArray(item.difficulty)&&Array.isArray(item.assignedAnimeIds)&&item.assignedAnimeIds.every((id:unknown)=>Number.isInteger(id)&&Number(id)>0)&&(item.validationResult===undefined||item.validationResult===null||isValidationResult(item.validationResult))&&Array.isArray(item.evidenceIds))&&typeof value.createdAt==="string"&&typeof value.updatedAt==="string";}
+
+type DifficultyMode = "easy" | "medium" | "hard";
+type ModeRuleInterpretation = { modes:Array<{mode:DifficultyMode;label:string;target:number|null;excerpt:string}>; reviewLines:string[] };
+function interpretModeRules(source:string):ModeRuleInterpretation {
+  const lines=source.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+  const labels:Record<DifficultyMode,string>={easy:"Easy",medium:"Medium",hard:"Hard"};
+  const modes:ModeRuleInterpretation["modes"]=[];
+  const reviewLines:string[]=[];
+  const seen=new Set<DifficultyMode>();
+  for(let i=0;i<lines.length;i++){
+    const line=lines[i];
+    const match=line.match(/\b(easy|medium|hard)\b/i);
+    if(!match)continue;
+    const mode=match[1].toLowerCase() as DifficultyMode;
+    if(seen.has(mode)){reviewLines.push(line);continue;}
+    seen.add(mode);
+    const context=[line];
+    for(let j=i+1;j<Math.min(lines.length,i+3);j++){
+      if(/\b(easy|medium|hard)\b/i.test(lines[j]))break;
+      context.push(lines[j]);
+    }
+    const excerpt=context.join(" ");
+    const numbers=[...excerpt.matchAll(/\b(\d{1,3})\b/g)].map(item=>Number(item[1]));
+    const target=numbers.find(value=>value>0&&value<=200)??null;
+    modes.push({mode,label:labels[mode],target,excerpt});
+    if(target===null)reviewLines.push(line);
+  }
+  if(!modes.length&&source.trim())reviewLines.push(...lines.slice(0,8));
+  return {modes,reviewLines:[...new Set(reviewLines)]};
+}
 function isDateOverride(value:unknown):boolean{return isRecord(value)&&["startDateOriginal","finishDateOriginal","startDateEdited","finishDateEdited"].every(key=>isValidDateOnly(value[key]));}
 function isActivityEntry(value:unknown):boolean{return isRecord(value)&&typeof value.id==="string"&&(value.challengeId===undefined||typeof value.challengeId==="string")&&["mission","category","assignment","validation","backup","official","template","date","command","challenge"].includes(value.type)&&typeof value.title==="string"&&typeof value.detail==="string"&&typeof value.at==="string";}
 function isCommandProfile(value:unknown):boolean{return isRecord(value)&&typeof value.id==="string"&&typeof value.name==="string";}
@@ -112,6 +142,10 @@ export default function App() {
   const [criteriaPacks,setCriteriaPacks] = useState<CriteriaPack[]>([]);
   const [criteriaPackTitleDraft,setCriteriaPackTitleDraft] = useState("90's Decade · 52 consignas");
   const [criteriaSourceDraft,setCriteriaSourceDraft] = useState("");
+  const [modeRulesDrafts,setModeRulesDrafts] = useState<Record<string,string>>({});
+  const [modeRulesPreview,setModeRulesPreview] = useState<ModeRuleInterpretation|null>(null);
+  const modeRulesDraft=modeRulesDrafts[activeChallengeId]??activeChallenge?.originalRulesText??"";
+
   const [criteriaPreview,setCriteriaPreview] = useState<CriteriaPack|null>(null);
   const [criteriaManualDrafts,setCriteriaManualDrafts] = useState<Record<string,{title:string;group:string}>>({});
   const [criteriaFiltersByPack,setCriteriaFiltersByPack] = useState<Record<string,{group:string;status:"all"|"not_started"|"in_progress"|"completed"|"pending_validation";search:string}>>({});
@@ -289,6 +323,19 @@ export default function App() {
   function isMissionComplete(mission:Mission) {
     if(mission.objectives?.length)return calculateMissionProgress(mission,[...entries,...externalEntries],dateOverrides).completed;
     return mission.requirements.length>0&&mission.requirements.every(rule=>mission.validationResults?.find(result=>result.ruleId===rule.id)?.status==="passed");
+  }
+
+  function previewModeRules() {
+    if(!modeRulesDraft.trim()){setModeRulesPreview(null);setNotice("Pegá primero las reglas de las modalidades.");return;}
+    setModeRulesPreview(interpretModeRules(modeRulesDraft));
+    setNotice("Interpretación preliminar lista. Revisá los objetivos detectados antes de guardar.");
+  }
+  function saveModeRules() {
+    if(!activeChallenge||!modeRulesDraft.trim()){setNotice("No hay reglas para guardar.");return;}
+    setChallenges(old=>old.map(item=>item.id===activeChallenge.id?{...item,originalRulesText:modeRulesDraft,updatedAt:new Date().toISOString()}:item));
+    setModeRulesDrafts(old=>({...old,[activeChallenge.id]:modeRulesDraft}));
+    addActivity("challenge","Reglas de modalidades guardadas",activeChallenge.name,{challengeId:activeChallenge.id});
+    setNotice("Reglas originales guardadas. La interpretación se puede revisar cuando quieras.");
   }
   function previewCriteriaImport() {
     try {
@@ -828,7 +875,20 @@ export default function App() {
         {criteriaPacks.some(pack=>pack.challengeId===activeChallengeId&&pack.criteria.some(item=>!item.retired))&&(()=>{const packs=criteriaPacks.filter(pack=>pack.challengeId===activeChallengeId);const all=packs.flatMap(pack=>pack.criteria.filter(item=>!item.retired).map(item=>({...item,packTitle:pack.title,packId:pack.id})));const assigned=all.filter(item=>item.assignedAnimeIds.length>0);const unassigned=all.filter(item=>item.assignedAnimeIds.length===0);const configured=all.filter(item=>item.validationMode!=="manual"&&!!item.automaticRule&&hasRuleCondition(item.automaticRule));const manual=all.filter(item=>item.validationMode==="manual");const completed=all.filter(item=>item.status==="completed").length;const inProgress=all.filter(item=>item.status==="in_progress").length;const pending=all.filter(item=>item.status==="pending_validation").length;return <div className="panel criteria-coverage-panel"><div className="panel-head"><div><h2>Panorama de consignas</h2><p>Resumen de todos los paquetes importados para este desafío.</p></div><span className="tag">{all.length} activas</span></div><div className="criteria-coverage-grid"><div><strong>{assigned.length}</strong><small>Con anime asignado</small></div><div><strong>{unassigned.length}</strong><small>Sin anime asignado</small></div><div><strong>{configured.length}</strong><small>Con regla automática</small></div><div><strong>{manual.length}</strong><small>Validación manual</small></div><div><strong>{completed}</strong><small>Completadas</small></div><div><strong>{inProgress}</strong><small>En progreso</small></div><div><strong>{pending}</strong><small>Pendientes de validar</small></div></div><details className="criteria-coverage-details"><summary>Ver las {unassigned.length} consignas que todavía necesitan anime</summary>{unassigned.length?<div className="criteria-coverage-list">{unassigned.map(item=><div key={item.packId+":"+item.id}><span><b>{item.title}</b><small>{item.packTitle}{item.group?" · "+item.group:""}</small></span></div>)}</div>:<p className="storage-note">Todas las consignas activas tienen al menos un anime asignado.</p>}</details><p className="storage-note">Se cuentan únicamente consignas activas de paquetes importados. Las retiradas se conservan en el historial y no entran en este resumen.</p></div>})()}
         {activeChallenge?.id==="90s-decade"&&challengeTab==="active"&&<div className="panel import-panel criteria-pack-panel">
           <div className="panel-head"><div><h2>Consignas de la 90's Decade</h2><p>Armá tu lista común de consignas y elegí libremente cuáles completar en cada modalidad. El texto original se conserva si importás una lista.</p></div><span className="tag online">{criteriaPacks.filter(pack=>pack.challengeId===activeChallengeId).length} paquetes</span></div>
-          <label>Título del paquete</label>
+          
+<div className="criteria-mode-rules">
+  <div className="section-title"><div><h3>Reglas de las modalidades</h3><p>Pegá acá las reglas oficiales cuando las tengas. Se interpretan en ese momento, sin cantidades precargadas.</p></div></div>
+  <label htmlFor="mode-rules-source">Texto original de las reglas</label>
+  <textarea id="mode-rules-source" rows={6} value={modeRulesDraft} onChange={e=>{setModeRulesDrafts(old=>({...old,[activeChallengeId]:e.target.value}));setModeRulesPreview(null);}} placeholder={"Pegá las reglas completas de Easy, Medium y Hard.\nPodés incluir las cantidades y condiciones tal como aparecen en el challenge."}/>
+  <div className="import-actions"><button className="secondary" onClick={previewModeRules} disabled={!modeRulesDraft.trim()}>Interpretar reglas</button><button className="primary" onClick={saveModeRules} disabled={!modeRulesDraft.trim()}>Guardar reglas</button></div>
+  {modeRulesPreview&&<div className="criteria-rules-preview">
+    <b>Interpretación preliminar</b>
+    {modeRulesPreview.modes.length?modeRulesPreview.modes.map(item=><div className="detail" key={item.mode}><span><b>{item.label}</b><small>{item.target===null?"Objetivo no detectado con seguridad":item.target+" consignas requeridas"}</small></span><span className="tag">{item.target===null?"Revisar":"Detectado"}</span></div>):<p className="storage-note">No pude identificar las modalidades. El texto original sigue disponible para revisión.</p>}
+    {modeRulesPreview.reviewLines.length>0&&<div className="storage-note"><b>Necesita revisión manual</b><ul>{modeRulesPreview.reviewLines.map((line,index)=><li key={index}>{line}</li>)}</ul></div>}
+    <small>Esta primera interpretación detecta nombres de modalidades y cantidades explícitas. No aplica reglas ni modifica el progreso; las condiciones que no pueda reconocer quedan para revisión.</small>
+  </div>}
+</div>
+<label>Título del paquete</label>
           <input value={criteriaPackTitleDraft} onChange={e=>setCriteriaPackTitleDraft(e.target.value)} placeholder="Ej. 90's Decade · consignas oficiales"/>
           <label>Texto de las consignas</label>
           <textarea rows={7} value={criteriaSourceDraft} onChange={e=>setCriteriaSourceDraft(e.target.value)} placeholder={"Pegá acá la lista oficial, una consigna por línea.\nPodés incluir numeración o viñetas."}/>
