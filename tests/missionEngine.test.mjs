@@ -116,3 +116,13 @@ test("anime metadata conditions support 90s-era filters and list-valued genres/s
   assert.equal(evaluateAutomaticRule(rule, [77], [metadata]).status, "passed");
   assert.equal(evaluateAutomaticRule(rule, [78], [{ node: { id: 78, title: "No metadata" } }]).status, "pending");
 });
+
+
+test("MAL media_type metadata is used for automatic format rules", async () => {
+  const { evaluateAutomaticRule } = await import("../src/rules.js");
+  const entry = { node: { id: 91, title: "OVA", media_type: "ova" } };
+  const rule = { id: "format", name: "OVA", mode: "automatic", logic: { id: "g", combinator: "AND", conditions: [
+    { id: "c", field: "animeType", operator: "equals", value: "ova" }
+  ] } };
+  assert.equal(evaluateAutomaticRule(rule, [91], [entry]).status, "passed");
+});
