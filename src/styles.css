@@ -72,3 +72,20 @@
 
 /* High-contrast keyboard focus for keyboard and switch users. */
 :focus-visible{outline:2px solid #c5b2ff;outline-offset:3px}
+
+/* Editable difficulty and validation settings for imported criteria. */
+
+.criteria-edit-main{display:grid;gap:9px;min-width:0;flex:1}
+.criteria-settings{display:grid;gap:10px;padding:11px;border:1px solid #393345;border-radius:9px;background:#121019}
+.criteria-setting-field{display:grid;gap:6px;min-width:0}
+.criteria-setting-field>label{font-size:10px;color:#bdb4ca;font-weight:600}
+.criteria-setting-field select,.criteria-setting-field textarea{width:100%;min-width:0;background:#100f16;border:1px solid #393345;border-radius:8px;padding:9px;color:#f3f0fa;font:11px "DM Sans"}
+.criteria-difficulty-options{display:flex;flex-wrap:wrap;gap:12px}
+.criteria-difficulty-options label{display:inline-flex;align-items:center;gap:5px;font-size:10px;color:#d5cedf}
+.criteria-difficulty-options input{accent-color:#a78bfa}
+.criteria-setting-field small{font-size:9px;line-height:1.5;color:var(--muted)}
+.criteria-settings .rule-tree-group{padding:8px;background:#171520;border-radius:8px}
+.criteria-settings .rule-condition-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.criteria-settings .rule-condition-row input{grid-column:1/-1}
+.criteria-preview-row,.criteria-saved-row{align-items:flex-start}
+@media(max-width:720px){.criteria-edit-main{width:100%}.criteria-settings .rule-condition-row{grid-template-columns:1fr}.criteria-settings .rule-condition-row input{grid-column:auto}}
