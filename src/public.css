@@ -135,3 +135,82 @@
   .public-item{min-height:90px}
   .public-poster{flex-basis:52px;width:52px}
 }
+
+
+/* MAL Interest Stack-inspired public gallery */
+.public-shell{max-width:1180px;padding:18px 26px 40px}
+.public-header{border-bottom:1px solid #292929;color:#888}
+.public-wordmark{letter-spacing:1px}
+.public-mark{border-radius:3px;box-shadow:none}
+.public-hero{min-height:0;margin:22px 0 16px;padding:24px 26px 20px;border:1px solid #333;border-radius:4px;background:#151515}
+.public-hero-copy{max-width:760px}
+.public-eyebrow,.public-section-kicker{color:#aaa;font-size:9px;letter-spacing:1.4px}
+.public-hero h1{font-size:clamp(24px,3vw,32px);letter-spacing:-.5px}
+.public-subtitle{color:#aaa;font-size:12px}
+.public-hero-meta{margin-top:13px;color:#888}
+.public-hero-art,.public-hero-footer{display:none}
+.public-challenge-tabs{gap:0;border-bottom:1px solid #333;margin:0 0 8px;padding:0}
+.public-challenge-tabs button{padding:10px 15px;border:0;border-radius:0;background:transparent;color:#999;font-size:11px}
+.public-challenge-tabs button.active,.public-filters button.active{background:transparent;border:0;border-bottom:2px solid #aaa;color:#fff}
+.public-challenge-heading{padding:19px 0 12px}
+.public-challenge-heading h2{font-size:19px}
+.public-year{border-radius:3px;background:#202020;border-color:#444;color:#ddd}
+.public-stats{display:flex;gap:0;margin:4px 0 24px;border:1px solid #333;border-radius:3px;background:#151515}
+.public-stat,.public-stat-featured{flex:1;min-width:0;min-height:0;padding:10px 13px;border:0;border-right:1px solid #333;border-radius:0;background:transparent}
+.public-stat:last-child{border-right:0}
+.public-stat-label{font-size:8px;color:#999}
+.public-stat strong{font-size:20px;color:#eee}
+.public-stat>small{color:#888}
+.public-progress-track{background:#333}
+.public-progress-track i{background:#aaa}
+.public-list-heading{margin-bottom:8px}
+.public-list-heading h2{font-size:16px}
+.public-list-heading>span,.public-category-heading>span{color:#888}
+.public-filters{gap:0;border-bottom:1px solid #333;margin-bottom:18px;padding-bottom:0}
+.public-filters button{padding:9px 13px;border:0;border-radius:0;background:transparent;color:#999;font-size:10px}
+.public-category{margin:22px 0 28px}
+.public-category-heading{border:0;margin-bottom:12px;padding:0}
+.public-category-heading h3{font-size:13px;color:#eee}
+.public-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:20px 15px}
+.public-item{display:flex;min-width:0;min-height:0;flex-direction:column;gap:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;transition:opacity .15s}
+.public-item:hover{border:0;transform:none;opacity:.88}
+.public-poster{flex:0 0 auto;width:100%;aspect-ratio:3/4.25;border-radius:2px;background:#202020;box-shadow:0 1px 3px #0008}
+.public-poster img{object-fit:cover}
+.public-no-poster{font-size:9px}
+.public-anime-count{border-radius:2px;background:#111e;color:#fff}
+.public-item-content{width:100%;padding-top:7px}
+.public-criterion-number{margin:0 0 4px;color:#eee;font-size:11px;line-height:1.35;font-weight:600}
+.public-criterion-number span{color:#999;font-size:9px}
+.public-anime-list{margin-top:3px}
+.public-anime-title{display:block;margin-top:2px;color:#aaa;font-size:10px;line-height:1.35}
+.public-anime-title span{display:none}
+.public-anime-title:hover{color:#fff;text-decoration:underline}
+.public-unassigned{font-size:9px;color:#777}
+.public-status{margin-top:5px;padding-top:0;color:#999;font-size:8px;letter-spacing:0}
+.public-status i{width:5px;height:5px}
+.public-status.completed{color:#a7cbb5}
+.public-status.completed i{background:#79b58f}
+.public-status.in_progress{color:#c6b98e}
+.public-status.in_progress i{background:#b7a36d}
+.public-status.pending_validation{color:#d3aa80}
+.public-status.pending_validation i{background:#c28b52}
+.public-footer{border-color:#333;color:#888}
+@media(max-width:900px){.public-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 13px}.public-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:620px){
+ .public-shell{padding:12px 13px 28px}
+ .public-hero{margin:14px 0;padding:18px 16px}
+ .public-hero h1{max-width:none;font-size:24px}
+ .public-subtitle{max-width:none}
+ .public-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:17px 10px}
+ .public-item{display:flex;padding:0}
+ .public-poster{width:100%;flex:0 0 auto;aspect-ratio:3/4.25}
+ .public-item-content{padding-top:6px}
+ .public-criterion-number{font-size:10px;min-height:0}
+ .public-anime-title{font-size:9px}
+ .public-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+ .public-stat{padding:8px 9px;border-bottom:1px solid #333}
+ .public-stat:nth-child(3){border-right:0}
+ .public-stat:nth-child(4),.public-stat:nth-child(5){border-bottom:0}
+ .public-challenge-tabs button,.public-filters button{padding:9px 10px}
+}
+@media(max-width:380px){.public-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
