@@ -126,3 +126,23 @@ test("MAL media_type metadata is used for automatic format rules", async () => {
   ] } };
   assert.equal(evaluateAutomaticRule(rule, [91], [entry]).status, "passed");
 });
+
+
+test("advanced MAL metadata supports rank, duration, content rating and English title", async () => {
+  const { evaluateAutomaticRule } = await import("../src/rules.js");
+  const entry = { node: {
+    id: 92, title: "Original Title", alternative_titles: { en: "English Title" },
+    status: "finished_airing", rating: "pg_13", nsfw: "white", rank: 420,
+    num_scoring_users: 18000, average_episode_duration: 1440
+  } };
+  const rule = { id: "metadata", name: "Metadata", mode: "automatic", logic: { id: "g", combinator: "AND", conditions: [
+    { id: "a", field: "titleEnglish", operator: "contains", value: "english" },
+    { id: "b", field: "animeStatus", operator: "equals", value: "finished_airing" },
+    { id: "c", field: "contentRating", operator: "equals", value: "pg_13" },
+    { id: "d", field: "nsfw", operator: "equals", value: "white" },
+    { id: "e", field: "malRank", operator: "less_than", value: 500 },
+    { id: "f", field: "malScoringUsers", operator: "greater_than", value: 10000 },
+    { id: "g", field: "averageDurationMinutes", operator: "equals", value: 24 }
+  ] } };
+  assert.equal(evaluateAutomaticRule(rule, [92], [entry]).status, "passed");
+});
