@@ -15,3 +15,14 @@ The rule engine maps MAL's `media_type` field to the format condition and reads 
 Missing values remain pending/unknown. The application does not infer a missing format, year, genre, or studio.
 
 This change updates source code only. It does not deploy or alter any running Cloudflare Worker. The deployment target and staging verification must be confirmed separately before rollout.
+
+
+## Importing challenge criteria safely
+
+The criteria-pack foundation stores a challenge's source text separately from its editable criteria. Pasted text is preserved verbatim in `originalText`; each non-empty line becomes an editable criterion with its source wording retained in `sourceText`.
+
+Imported criteria default to **manual validation**. They are not assigned automatic MAL rules based on guessed interpretations. A criterion can later be configured as automatic or mixed only when an explicit rule is supplied. The record supports difficulty applicability, grouping, anime assignments, notes, evidence references, and progress status.
+
+When an updated source is imported, matching criterion IDs retain progress, notes, anime assignments, and evidence. Criteria no longer present in the new import are marked retired and kept in the pack rather than silently deleted. This provides a safe basis for updating a challenge without losing history.
+
+This is reusable data/import infrastructure. It does not yet seed the 90's Decade's 52 official prompts or add a criteria-import screen. The exact official wording must be supplied before those prompts are populated.
