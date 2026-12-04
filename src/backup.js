@@ -24,7 +24,7 @@ function validateWorkspaceRelations(data, checks) {
   const invalidCriteriaPacks = data.criteriaPacks !== undefined && (
     !Array.isArray(data.criteriaPacks) || new Set(criteriaPacks.map(item => item?.id)).size !== criteriaPacks.length ||
     criteriaPacks.some(pack => !pack || typeof pack.id !== "string" || !pack.id || typeof pack.challengeId !== "string" ||
-      !challenges.some(challenge => challenge.id === pack.challengeId) || typeof pack.title !== "string" || !pack.title.trim() ||
+      (!Array.isArray(challenges) || !challenges.some(challenge => challenge.id === pack.challengeId)) || typeof pack.title !== "string" || !pack.title.trim() ||
       typeof pack.originalText !== "string" || typeof pack.createdAt !== "string" || typeof pack.updatedAt !== "string" ||
       !Array.isArray(pack.criteria) || new Set(pack.criteria.map(item => item?.id)).size !== pack.criteria.length ||
       pack.criteria.some(item => !item || typeof item.id !== "string" || !item.id || typeof item.title !== "string" ||
