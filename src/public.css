@@ -71,3 +71,67 @@
 @media(max-width:800px){.public-shell{padding:19px 18px 28px}.public-stats{grid-template-columns:repeat(4,minmax(0,1fr))}.public-stat-featured{grid-column:span 2}.public-grid{gap:8px}}
 @media(max-width:560px){.public-shell{padding:14px 12px 25px}.public-header{height:42px;font-size:8px}.public-wordmark{font-size:9px;gap:6px}.public-mark{width:25px;height:25px}.public-hero{min-height:180px;margin:15px 0;padding:23px 17px 41px}.public-hero h1{max-width:75%;font-size:27px}.public-subtitle{max-width:75%;font-size:10px;line-height:1.5}.public-hero-art{right:-40px;opacity:.55;transform:scale(.8) rotate(-13deg)}.public-hero-footer{padding:9px 17px;font-size:7px}.public-hero-meta{gap:10px;font-size:7px}.public-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:23px}.public-stat{min-height:78px;padding:10px}.public-stat-featured{grid-column:span 2}.public-stat strong{font-size:22px}.public-challenge-heading h2{font-size:18px}.public-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.public-item{min-height:0;display:block;padding:7px}.public-poster{width:100%;aspect-ratio:3/3.8;margin-bottom:7px}.public-criterion-number{font-size:9px;min-height:38px}.public-anime-title{font-size:10px}.public-status{font-size:7px;padding-top:9px}.public-footer{font-size:7px}}
 @media(max-width:360px){.public-grid{grid-template-columns:1fr}.public-item{display:flex;gap:10px}.public-poster{flex:0 0 66px;width:66px;margin:0}}
+
+
+/* Public challenge page — compact recap-inspired layout */
+.public-shell{max-width:1320px;padding:18px 24px 28px}
+.public-header{height:42px}
+.public-hero{min-height:132px;margin:16px 0 15px;padding:21px 24px 36px;border-radius:10px;background:linear-gradient(110deg,#1a1722,#121018 75%);border-color:#3c3150}
+.public-hero-art{width:96px;height:96px;right:9%;top:10px;opacity:.55}
+.public-hero-art:before{width:118px;height:48px}
+.public-hero-art span{width:58px;height:58px;border-radius:17px;font-size:29px}
+.public-hero h1{font-size:clamp(24px,3.2vw,32px)}
+.public-subtitle{margin-top:7px}
+.public-hero-meta{margin-top:12px}
+.public-hero-footer{padding:8px 24px}
+.public-challenge-heading{padding:16px 1px 10px}
+.public-challenge-heading h2{font-size:18px}
+.public-stats{gap:7px;margin-bottom:20px}
+.public-stat{min-height:74px;padding:10px 12px;border-radius:8px;background:#14121a;border-color:#302a3a}
+.public-stat-featured{background:#211a2e;border-color:#4a3b63}
+.public-stat strong{font-size:22px;margin-top:4px}
+.public-list-heading{margin-bottom:9px}
+.public-grid{gap:7px}
+.public-item{min-height:108px;gap:9px;padding:7px;border-radius:7px;background:#14121a;border-color:#302a3a}
+.public-poster{flex-basis:58px;width:58px;aspect-ratio:3/4.1;border-radius:4px}
+.public-criterion-number{font-size:9px;margin-bottom:4px}
+.public-anime-title{font-size:10px}
+.public-status{font-size:7px;padding-top:5px}
+.public-category{margin:18px 0 23px}
+.public-category-heading{padding-bottom:7px;margin-bottom:8px}
+.public-category-heading h3{font-size:11px}
+.public-footer{margin-top:26px}
+@media(max-width:800px){
+  .public-shell{padding:15px 16px 24px}
+  .public-stats{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .public-stat-featured{grid-column:auto}
+  .public-stat{padding:9px 8px}
+  .public-stat-label{font-size:7px;letter-spacing:.7px}
+  .public-stat strong{font-size:19px}
+  .public-stat>small{font-size:8px}
+}
+@media(max-width:560px){
+  .public-shell{padding:11px 10px 20px}
+  .public-hero{min-height:145px;margin:12px 0;padding:19px 14px 35px}
+  .public-hero h1{max-width:78%;font-size:24px}
+  .public-hero-art{right:-17px;top:17px;width:85px;height:85px;opacity:.32}
+  .public-hero-footer{padding:8px 14px}
+  .public-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .public-stat-featured{grid-column:span 2}
+  .public-stat{min-height:66px;padding:8px 9px}
+  .public-stat strong{font-size:20px}
+  .public-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .public-item{display:flex;min-height:94px;gap:7px;padding:6px}
+  .public-poster{flex:0 0 43px;width:43px;aspect-ratio:3/4.1;margin:0}
+  .public-item-content{min-width:0}
+  .public-criterion-number{font-size:8px;line-height:1.35;min-height:0}
+  .public-anime-title{font-size:9px;line-height:1.25}
+  .public-status{font-size:6px;letter-spacing:0;padding-top:5px}
+  .public-category{margin:15px 0 19px}
+  .public-footer{font-size:6px}
+}
+@media(max-width:360px){
+  .public-grid{grid-template-columns:1fr}
+  .public-item{min-height:90px}
+  .public-poster{flex-basis:52px;width:52px}
+}
