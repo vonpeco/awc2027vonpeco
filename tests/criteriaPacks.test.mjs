@@ -48,13 +48,15 @@ test("criterion validation results survive normalization and re-import", () => {
     title: "90s",
     criteria: [{ id: "criterion-a", title: "Released in 1994", validationMode: "automatic",
       automaticRule: { id: "rule-a", combinator: "AND", conditions: [{ id: "condition-a", field: "animeYear", operator: "equals", value: "1994" }] },
-      assignedAnimeIds: [30], status: "completed", validationResult: result }]
+      assignedAnimeIds: [30], status: "completed", validationMode: "automatic", difficulty: ["hard"], validationResult: result }]
   });
   assert.deepEqual(oldPack.criteria[0].validationResult, result);
   const incoming = createCriteriaPack({ title: "90s updated", criteria: [{ id: "criterion-a", title: "Released in 1994, updated wording" }] });
   const merged = mergeCriteriaPack(oldPack, incoming);
   assert.deepEqual(merged.criteria[0].validationResult, result);
   assert.deepEqual(merged.criteria[0].assignedAnimeIds, [30]);
+  assert.equal(merged.criteria[0].validationMode, "automatic");
+  assert.deepEqual(merged.criteria[0].difficulty, ["hard"]);
 });
 
 test("automatic validation requires an explicit rule", () => {
