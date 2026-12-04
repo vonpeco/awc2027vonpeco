@@ -816,6 +816,7 @@ export default function App() {
             <li>Solo anime que haya comenzado a emitirse entre 1990 y 1999.</li>
             <li>Duración total mínima: 15 minutos. Se permite cualquier formato.</li>
             <li>Un mismo anime no puede repetirse en ninguna otra consigna ni dificultad.</li>
+            <li>No hay segunda vuelta ni modalidad x2.</li>
             <li>La fecha de inicio del challenge es el día de publicación. Hay que registrar las fechas de inicio y finalización de cada anime.</li>
             <li>Se pueden usar series que sigan en emisión, pero deben estar terminadas para entregar el challenge.</li>
             <li>Las series ya completadas solo se permiten en Easy, en la primera participación.</li>
