@@ -1,3 +1,5 @@
+type NinetyCriterion = { id: number; title: string; group: string; detail?: string };
+
 export const NINETIES_CRITERIA = [
   {
     "id": 1,
@@ -270,6 +272,6 @@ export const NINETIES_CRITERIA = [
     "group": "Username",
     "detail": "If your username ends with something other than a letter, you may skip that character up to your last letter."
   }
-] as const;
+] satisfies readonly NinetyCriterion[];
 
 export const NINETIES_DIFFICULTIES = [{id:'easy',label:'Easy',target:15},{id:'medium',label:'Medium',target:25},{id:'hard',label:'Hard',target:35}] as const;
