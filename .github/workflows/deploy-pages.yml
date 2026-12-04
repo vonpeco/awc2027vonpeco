@@ -29,6 +29,8 @@ jobs:
       - name: Run tests
         run: npm test
       - name: Build app
+        env:
+          VITE_BASE_PATH: /vonpeco-challenges/
         run: npm run build
       - name: Prepare SPA fallback
         run: cp dist/index.html dist/404.html
