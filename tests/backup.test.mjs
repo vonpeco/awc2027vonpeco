@@ -91,6 +91,7 @@ test("backup export and restore preserve every workspace collection and nested f
   const workspace={
     challenges:[{id:"awc-2027",name:"Anime Challenge 2027",kind:"annual",year:2027,status:"active",createdAt:"2026-12-01T00:00:00.000Z",updatedAt:"2026-12-01T00:00:00.000Z"},{id:"90s-decade",name:"90's Decade",kind:"permanent",status:"active",createdAt:"2026-12-01T00:00:00.000Z",updatedAt:"2026-12-01T00:00:00.000Z"}],
     activeChallengeId:"awc-2027",
+    criteriaPacks:[],
     categories:[{id:"c1",challengeId:"awc-2027",name:"Official",kind:"official",order:2,description:"desc"}],
     missions:[{id:"m1",challengeId:"awc-2027",categoryId:"c1",title:"Mission",description:"Details",requirements:[{id:"r1",name:"Rule",mode:"mixed",logic:{id:"g1",combinator:"AND",conditions:[{id:"cond1",field:"title",operator:"contains",value:"alpha"}]}}],assignedAnimeIds:[5114],status:"in_progress",validationResults:[{ruleId:"r1",status:"pending",manualConfirmed:false,comment:"note"}],assignmentHistory:[{animeId:5114,action:"assigned",at:"2026-01-01T00:00:00.000Z"}],officialSnapshot:{categoryId:"c1",title:"Original",description:"",requirements:[]}}],
     externalEntries:[{node:{id:5114,title:"External"}}],
