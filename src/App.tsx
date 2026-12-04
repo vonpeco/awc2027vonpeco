@@ -157,6 +157,7 @@ export default function App() {
           isCommandProfile,isQuickCommand,sections
         });
         if(!validation.ok)throw new Error(validation.error);
+        if(!Array.isArray(parsed.challenges)||parsed.challenges.length===0)preserveRecoveryCopy(localStorage,storageKey,savedRaw);
         const migrated = migrateWorkspaceChallenges(parsed);
         setChallenges(migrated.challenges);
         setActiveChallengeId(migrated.activeChallengeId);
