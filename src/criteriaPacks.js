@@ -28,7 +28,7 @@ export function parseCriteriaText(sourceText, options = {}) {
     .filter(Boolean);
   const title = cleanText(options.title) || "Imported criteria";
   const criteria = lines.map((text, index) => ({
-    id: "criterion-" + String(index + 1).padStart(2, "0"),
+    id: makeId(text, index),
     order: index,
     sourceText: text,
     title: text,
