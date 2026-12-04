@@ -2,9 +2,8 @@ name: Build check
 
 on:
   push:
-    branches: ["feature/react-foundation"]
+    branches: ["feature/**"]
   pull_request:
-    branches: ["main"]
 
 jobs:
   build:
