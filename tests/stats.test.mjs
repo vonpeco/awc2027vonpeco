@@ -46,3 +46,20 @@ test("activity feed is capped at the latest 100 matching records",()=>{
   const items=Array.from({length:125},(_,i)=>activity(String(i),"assignment","m1","2026-01-01T00:00:00Z"));
   assert.equal(calculateChallengeStats([],items).activity.length,100);
 });
+
+test("counts cumulative objectives as mission completion",()=>{
+  const goal={id:"goal",name:"Two anime",targetCount:2,unit:"anime"};
+  const stats=calculateChallengeStats([{...mission("goal-mission",[1,2]),objectives:[goal]}],[],{availableEntries:[]});
+  assert.equal(stats.missionComplete,1);
+  assert.equal(stats.objectiveTotal,1);
+  assert.equal(stats.objectiveComplete,1);
+  assert.equal(stats.objectivePending,0);
+});
+
+test("keeps incomplete cumulative objectives in progress",()=>{
+  const goal={id:"goal",name:"Two anime",targetCount:2,unit:"anime"};
+  const stats=calculateChallengeStats([{...mission("goal-mission",[1]),objectives:[goal]}],[],{availableEntries:[]});
+  assert.equal(stats.missionComplete,0);
+  assert.equal(stats.missionInProgress,1);
+  assert.equal(stats.objectivePending,1);
+});
