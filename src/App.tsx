@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Mission, ValidationRule, ValidationResult, RuleCondition, RuleGroup, RuleOperator } from "./types";
+import type { Challenge, Mission, ValidationRule, ValidationResult, RuleCondition, RuleGroup, RuleOperator } from "./types";
 import { createSyncCode, decryptWorkspace, deriveWorkspaceAuthKey, encryptWorkspace, hashWorkspaceSnapshot, parseSyncCode, signWorkspaceUpdate, type CloudWorkspaceRecord } from "./cloudSync.js";
 import { decideCloudSync } from "./syncPolicy.js";
 import { evaluateAutomaticRule as evaluateAutomaticRuleCore, evaluateMixedRule as evaluateMixedRuleCore, isValidRuleNumericValue } from "./rules.js";
@@ -94,7 +94,7 @@ export default function App() {
   const [lastSync,setLastSync] = useState("");
   const [allCategories,setAllCategories] = useState<Category[]>([]);
   const [allMissions,setAllMissions] = useState<Mission[]>([]);
-  const [challenges,setChallenges] = useState<any[]>([]);
+  const [challenges,setChallenges] = useState<Challenge[]>([]);
   const [activeChallengeId,setActiveChallengeId] = useState("awc-2027");
   const [challengeTab,setChallengeTab] = useState<"active"|"archived">("active");
   const [showChallengeForm,setShowChallengeForm] = useState(false);
@@ -632,6 +632,7 @@ export default function App() {
   }
   async function importOfficialPack(file:File) {
     try {
+      if(activeChallenge?.kind!=="annual"||activeChallenge?.year!==2027){throw new Error("El paquete oficial AWC 2027 solo se puede importar dentro del desafío anual 2027.");}
       const pack=JSON.parse(await file.text());
       const validation=validateOfficialPack(pack,{
         isValidationRule,isRuleCondition,isRuleGroup
