@@ -149,7 +149,9 @@ export function createBackupPayload(workspace, metadata = {}) {
     dateOverrides: cloneJson(workspace.dateOverrides ?? {}),
     profiles: cloneJson(workspace.profiles ?? []),
     activeProfileId: workspace.activeProfileId,
-    commands: cloneJson(workspace.commands ?? [])
+    commands: cloneJson(workspace.commands ?? []),
+    challenges: cloneJson(workspace.challenges ?? []),
+    activeChallengeId: workspace.activeChallengeId
   };
 }
 
@@ -165,6 +167,8 @@ export function restoreBackupPayload(data) {
     dateOverrides: cloneJson(data.dateOverrides && typeof data.dateOverrides === "object" ? data.dateOverrides : {}),
     profiles: Array.isArray(data.profiles) && data.profiles.length ? cloneJson(data.profiles) : undefined,
     activeProfileId: typeof data.activeProfileId === "string" ? data.activeProfileId : undefined,
-    commands: Array.isArray(data.commands) ? cloneJson(data.commands).map(command => command.id === "cmd-sync" && command.name === "Sincronizar MAL" ? { ...command, name: "Actualizar MAL (solo lectura)" } : command) : undefined
+    commands: Array.isArray(data.commands) ? cloneJson(data.commands).map(command => command.id === "cmd-sync" && command.name === "Sincronizar MAL" ? { ...command, name: "Actualizar MAL (solo lectura)" } : command) : undefined,
+    challenges: cloneJson(data.challenges ?? []),
+    activeChallengeId: data.activeChallengeId
   };
 }
