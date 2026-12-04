@@ -155,6 +155,7 @@ export interface AppData {
   schemaVersion: 2;
   challenges: Challenge[];
   activeChallengeId: string;
+  criteriaPacks: CriteriaPack[];
   categories: ChallengeCategory[];
   missions: Mission[];
   anime: AnimeRecord[];
