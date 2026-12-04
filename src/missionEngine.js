@@ -7,7 +7,7 @@ const unique = values => [...new Set((values ?? []).filter(Number.isInteger))];
  * Missing MAL data is reported separately and never counted as a match.
  */
 export function calculateObjectiveProgress(objective, mission, availableEntries = [], dateData = {}) {
-  if (!objective || !Number.isInteger(objective.targetCount) || objective.targetCount < 1) {
+  if (!objective || !Number.isInteger(objective.targetCount) || objective.targetCount < 1 || !["anime", "episodes"].includes(objective.unit)) {
     throw new Error("El objetivo necesita una cantidad válida.");
   }
   const animeIds = unique(mission?.assignedAnimeIds);
@@ -21,7 +21,8 @@ export function calculateObjectiveProgress(objective, mission, availableEntries 
       unknownAnimeIds.push(animeId);
       continue;
     }
-    if (objective.scope === "completed" && entry.list_status?.status !== "completed") continue;
+    if (objective.scope === "completed" && entry.list_status?.status === undefined) { unknownAnimeIds.push(animeId); continue; }
+    if (objective.scope === "completed" && entry.list_status.status !== "completed") continue;
 
     if (objective.criteria) {
       const rule = { id: objective.id, name: objective.name ?? "Criterio del objetivo", mode: "automatic", logic: objective.criteria };
