@@ -240,7 +240,7 @@ export default function App() {
     return { total:entries.length, completed:states.filter(x=>x==="completed").length, watching:states.filter(x=>x==="watching").length, onHold:states.filter(x=>x==="on_hold").length, dropped:states.filter(x=>x==="dropped").length, planned:states.filter(x=>x==="plan_to_watch").length };
   },[entries]);
   const challengeActivityLog = useMemo(() => activityLog.filter(item => item.challengeId === activeChallengeId), [activityLog, activeChallengeId]);
-  const challengeStats = useMemo(() => calculateChallengeStats(missions,challengeActivityLog,{type:activityTypeFilter,missionId:activityMissionFilter,from:activityFrom,to:activityTo}),[missions,challengeActivityLog,activityTypeFilter,activityMissionFilter,activityFrom,activityTo]);
+  const challengeStats = useMemo(() => calculateChallengeStats(missions,challengeActivityLog,{type:activityTypeFilter,missionId:activityMissionFilter,from:activityFrom,to:activityTo,availableEntries:[...entries,...externalEntries],dateData:dateOverrides}),[missions,challengeActivityLog,activityTypeFilter,activityMissionFilter,activityFrom,activityTo,entries,externalEntries,dateOverrides]);
   function animeByIdSafe(id:number) { return [...entries,...externalEntries].find(e=>e.node?.id===id)?.node?.title; }
   const titles:Record<Section,string> = {Dashboard:"Tu challenge, a tu manera.",Config:"Configuración",Challenges:"Tus misiones",Stats:"Estadísticas",Import:"Importar y sincronizar",Settings:"Preferencias"};
   const filteredAnime = [...entries,...externalEntries.filter(external=>!entries.some(entry=>entry.node?.id===external.node?.id))].filter(e => (e.node?.title ?? "").toLowerCase().includes(animeSearch.toLowerCase()) || String(e.node?.id ?? "").includes(animeSearch)).slice(0,30);
