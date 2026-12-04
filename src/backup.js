@@ -8,14 +8,20 @@ export function isValidDateOnly(value) {
 
 function validateWorkspaceRelations(data, checks) {
   const unique = (items, key = "id") => new Set(items.map(item => item[key])).size === items.length;
+  const challenges = data.challenges ?? [];
   const categories = data.categories ?? [];
   const missions = data.missions ?? [];
   const templates = data.ruleTemplates ?? [];
   const profiles = data.profiles ?? [];
   const commands = data.commands ?? [];
 
-  if (!unique(categories) || !unique(missions) ||
-      missions.some(mission => !categories.some(category => category.id === mission.categoryId) ||
+  if ((data.challenges !== undefined && (!Array.isArray(data.challenges) || !unique(challenges) || challenges.some(item => !item || typeof item.id !== "string" || !item.id || typeof item.name !== "string" || !item.name.trim() || !["annual", "permanent"].includes(item.kind) || !["active", "completed", "abandoned", "archived"].includes(item.status)))) ||
+      (data.activeChallengeId !== undefined && !challenges.some(item => item.id === data.activeChallengeId)) ||
+      !unique(categories) || !unique(missions) ||
+      categories.some(category => category.challengeId !== undefined && !challenges.some(challenge => challenge.id === category.challengeId)) ||
+      missions.some(mission => !categories.some(category => category.id === mission.categoryId &&
+          (mission.challengeId === undefined || category.challengeId === undefined || category.challengeId === mission.challengeId)) ||
+        (mission.challengeId !== undefined && !challenges.some(challenge => challenge.id === mission.challengeId)) ||
         !unique(mission.requirements) ||
         (Array.isArray(mission.assignedAnimeIds) &&
           (mission.assignedAnimeIds.some(id => !Number.isInteger(id) || id <= 0) ||
@@ -143,7 +149,9 @@ export function createBackupPayload(workspace, metadata = {}) {
     dateOverrides: cloneJson(workspace.dateOverrides ?? {}),
     profiles: cloneJson(workspace.profiles ?? []),
     activeProfileId: workspace.activeProfileId,
-    commands: cloneJson(workspace.commands ?? [])
+    commands: cloneJson(workspace.commands ?? []),
+    challenges: cloneJson(workspace.challenges ?? []),
+    activeChallengeId: workspace.activeChallengeId
   };
 }
 
@@ -159,6 +167,8 @@ export function restoreBackupPayload(data) {
     dateOverrides: cloneJson(data.dateOverrides && typeof data.dateOverrides === "object" ? data.dateOverrides : {}),
     profiles: Array.isArray(data.profiles) && data.profiles.length ? cloneJson(data.profiles) : undefined,
     activeProfileId: typeof data.activeProfileId === "string" ? data.activeProfileId : undefined,
-    commands: Array.isArray(data.commands) ? cloneJson(data.commands).map(command => command.id === "cmd-sync" && command.name === "Sincronizar MAL" ? { ...command, name: "Actualizar MAL (solo lectura)" } : command) : undefined
+    commands: Array.isArray(data.commands) ? cloneJson(data.commands).map(command => command.id === "cmd-sync" && command.name === "Sincronizar MAL" ? { ...command, name: "Actualizar MAL (solo lectura)" } : command) : undefined,
+    challenges: cloneJson(data.challenges ?? []),
+    activeChallengeId: data.activeChallengeId
   };
 }

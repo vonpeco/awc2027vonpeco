@@ -17,7 +17,23 @@ export interface AnimeRecord {
   lastSyncedAt?: string;
 }
 
+export interface Challenge {
+  id: string;
+  name: string;
+  kind: "annual" | "permanent";
+  year?: number;
+  description?: string;
+  status: "active" | "completed" | "abandoned" | "archived";
+  createdAt: string;
+  updatedAt: string;
+  archivedAt?: string;
+  originalRulesText?: string;
+  startDate?: string;
+  endDate?: string;
+}
+
 export interface ChallengeCategory {
+  challengeId: string;
   id: string;
   name: string;
   kind: "official" | "custom";
@@ -27,6 +43,7 @@ export interface ChallengeCategory {
 
 export interface Mission {
   id: string;
+  challengeId: string;
   categoryId: string;
   isOfficial?: boolean;
   officialSnapshot?: { categoryId: string; title: string; description: string; requirements: ValidationRule[] };
@@ -89,7 +106,9 @@ export interface Evidence {
 }
 
 export interface AppData {
-  schemaVersion: 1;
+  schemaVersion: 2;
+  challenges: Challenge[];
+  activeChallengeId: string;
   categories: ChallengeCategory[];
   missions: Mission[];
   anime: AnimeRecord[];

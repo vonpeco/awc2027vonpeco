@@ -89,12 +89,14 @@ function storedWithDates() { const data=stored(); data.dateOverrides={"5114":{st
 test("backup export and restore preserve every workspace collection and nested field", async () => {
   const {createBackupPayload,restoreBackupPayload}=await import("../src/backup.js");
   const workspace={
-    categories:[{id:"c1",name:"Official",kind:"official",order:2,description:"desc"}],
-    missions:[{id:"m1",categoryId:"c1",title:"Mission",description:"Details",requirements:[{id:"r1",name:"Rule",mode:"mixed",logic:{id:"g1",combinator:"AND",conditions:[{id:"cond1",field:"title",operator:"contains",value:"alpha"}]}}],assignedAnimeIds:[5114],status:"in_progress",validationResults:[{ruleId:"r1",status:"pending",manualConfirmed:false,comment:"note"}],assignmentHistory:[{animeId:5114,action:"assigned",at:"2026-01-01T00:00:00.000Z"}],officialSnapshot:{categoryId:"c1",title:"Original",description:"",requirements:[]}}],
+    challenges:[{id:"awc-2027",name:"Anime Challenge 2027",kind:"annual",year:2027,status:"active",createdAt:"2026-12-01T00:00:00.000Z",updatedAt:"2026-12-01T00:00:00.000Z"},{id:"90s-decade",name:"90's Decade",kind:"permanent",status:"active",createdAt:"2026-12-01T00:00:00.000Z",updatedAt:"2026-12-01T00:00:00.000Z"}],
+    activeChallengeId:"awc-2027",
+    categories:[{id:"c1",challengeId:"awc-2027",name:"Official",kind:"official",order:2,description:"desc"}],
+    missions:[{id:"m1",challengeId:"awc-2027",categoryId:"c1",title:"Mission",description:"Details",requirements:[{id:"r1",name:"Rule",mode:"mixed",logic:{id:"g1",combinator:"AND",conditions:[{id:"cond1",field:"title",operator:"contains",value:"alpha"}]}}],assignedAnimeIds:[5114],status:"in_progress",validationResults:[{ruleId:"r1",status:"pending",manualConfirmed:false,comment:"note"}],assignmentHistory:[{animeId:5114,action:"assigned",at:"2026-01-01T00:00:00.000Z"}],officialSnapshot:{categoryId:"c1",title:"Original",description:"",requirements:[]}}],
     externalEntries:[{node:{id:5114,title:"External"}}],
     cachedEntries:[{node:{id:1,title:"Cached"},list_status:{status:"completed",score:9}}],
     ruleTemplates:[{id:"t1",name:"Template",rule:{id:"tr1",name:"Rule",mode:"manual"},createdAt:"2026-01-01T00:00:00.000Z"}],
-    activityLog:[{id:"a1",type:"assignment",title:"Assigned",detail:"Alpha",at:"2026-01-01T00:00:00.000Z",missionId:"m1",animeId:5114}],
+    activityLog:[{id:"a1",challengeId:"awc-2027",type:"assignment",title:"Assigned",detail:"Alpha",at:"2026-01-01T00:00:00.000Z",missionId:"m1",animeId:5114}],
     dateOverrides:{"5114":{startDateOriginal:"2020-01-01",finishDateOriginal:null,startDateEdited:"2025-03-01",finishDateEdited:"2025-03-02"}},
     profiles:[{id:"general",name:"General"},{id:"sakuga",name:"Sakuga",description:"Profile"}],
     activeProfileId:"sakuga",
@@ -103,7 +105,7 @@ test("backup export and restore preserve every workspace collection and nested f
   const backup=createBackupPayload(workspace,{exportedAt:"2026-12-02T00:00:00.000Z",username:"VonPeco"});
   assert.equal(validateBackup(backup,checks).ok,true);
   assert.deepEqual(restoreBackupPayload(JSON.parse(JSON.stringify(backup))),workspace);
-  assert.deepEqual(workspace.categories[0],{id:"c1",name:"Official",kind:"official",order:2,description:"desc"});
+  assert.deepEqual(workspace.categories[0],{id:"c1",challengeId:"awc-2027",name:"Official",kind:"official",order:2,description:"desc"});
 });
 
 test("backup builder does not share mutable references with live workspace", async () => {
@@ -125,6 +127,25 @@ test("restores older valid backups with omitted optional collections", async () 
   assert.deepEqual(restored.dateOverrides,{});
   assert.equal(restored.profiles,undefined);
   assert.equal(restored.commands,undefined);
+});
+
+test("validates challenge references and backup challenge round-trips",async()=>{
+  const {createBackupPayload,restoreBackupPayload}=await import("../src/backup.js");
+  const data=valid();
+  data.challenges=[{id:"c2027",name:"AWC 2027",kind:"annual",year:2027,status:"active"}];
+  data.activeChallengeId="c2027";
+  data.categories[0].challengeId="c2027";
+  data.missions[0].challengeId="c2027";
+  assert.equal(validateBackup(data,checks).ok,true);
+  const invalid=valid();
+  invalid.challenges=[{id:"c2027",name:"AWC 2027",kind:"annual",year:2027,status:"active"}];
+  invalid.categories[0].challengeId="missing";
+  assert.equal(validateBackup(invalid,checks).ok,false);
+  const payload=createBackupPayload({categories:data.categories,missions:data.missions,challenges:data.challenges,activeChallengeId:"c2027",externalEntries:[]});
+  const restored=restoreBackupPayload(payload);
+  assert.equal(restored.challenges[0].id,"c2027");
+  assert.equal(restored.activeChallengeId,"c2027");
+  assert.equal(restored.missions[0].challengeId,"c2027");
 });
 
 test("rejects missions with duplicate or invalid anime assignments",()=>{
