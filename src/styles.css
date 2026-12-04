@@ -164,3 +164,15 @@
 .criteria-manual-add input{width:100%;min-width:0;background:#100f16;border:1px solid #393345;border-radius:8px;padding:9px;color:#f3f0fa;font:11px "DM Sans"}
 .criteria-manual-add button{white-space:nowrap}
 @media(max-width:720px){.criteria-manual-add{grid-template-columns:minmax(0,1fr)}.criteria-manual-add h4{grid-column:auto}.criteria-manual-add button{width:100%}}
+
+
+/* 90s challenge mode-rules editor */
+.criteria-mode-rules{display:grid;gap:12px;margin:18px 0 22px;padding:18px;border:1px solid var(--line);border-radius:12px;background:#111019}
+.criteria-mode-rules .section-title{margin:0}
+.criteria-mode-rules textarea{width:100%;resize:vertical;background:#100f16;border:1px solid #393345;border-radius:8px;color:inherit;padding:11px;font:inherit;line-height:1.5}
+.criteria-rules-preview{display:grid;gap:10px;padding:14px;border:1px solid #393345;border-radius:9px;background:#171421}
+.criteria-rules-preview .detail{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.criteria-rules-preview .detail span:first-child{display:grid;gap:4px}
+.criteria-rules-preview .detail small,.criteria-rules-preview>small{color:var(--muted);font-size:11px}
+.criteria-rules-preview ul{margin:7px 0 0;padding-left:20px}
+@media(max-width:720px){.criteria-mode-rules{padding:13px}.criteria-rules-preview .detail{align-items:flex-start}}
