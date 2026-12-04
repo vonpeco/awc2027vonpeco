@@ -15,7 +15,7 @@ function validateWorkspaceRelations(data, checks) {
   const profiles = data.profiles ?? [];
   const commands = data.commands ?? [];
 
-  if ((data.challenges !== undefined && (!Array.isArray(data.challenges) || !unique(challenges) || challenges.some(item => !item || typeof item.id !== "string" || !item.id || typeof item.name !== "string" || !item.name.trim() || !["annual", "permanent"].includes(item.kind) || !["active", "completed", "abandoned", "archived"].includes(item.status)))) ||
+  if ((data.challenges !== undefined && (!Array.isArray(data.challenges) || !unique(challenges) || challenges.some(item => !item || typeof item.id !== "string" || !item.id || typeof item.name !== "string" || !item.name.trim() || !["annual", "permanent"].includes(item.kind) || !["active", "completed", "abandoned", "archived"].includes(item.status) || (item.reusePolicy !== undefined && (!item.reusePolicy || !["unrestricted", "unique_per_challenge", "same_category_only", "custom"].includes(item.reusePolicy.mode) || (item.reusePolicy.allowedCategoryPairs !== undefined && (!Array.isArray(item.reusePolicy.allowedCategoryPairs) || item.reusePolicy.allowedCategoryPairs.some(pair => !Array.isArray(pair) || pair.length !== 2 || pair.some(id => typeof id !== "string" || !id.trim()))))))))) ||
       (data.activeChallengeId !== undefined && !challenges.some(item => item.id === data.activeChallengeId)) ||
       !unique(categories) || !unique(missions) ||
       categories.some(category => category.challengeId !== undefined && !challenges.some(challenge => challenge.id === category.challengeId)) ||
