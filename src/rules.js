@@ -10,7 +10,20 @@ function testGroup(group, entry, dateData) {
     if (Array.isArray(item.conditions)) return testGroup(item, entry, dateData);
     let actual;
     if (item.field === "title") actual = entry.node?.title;
-    if (item.field === "animeType") actual = entry.node?.type;
+    if (item.field === "animeType") actual = entry.node?.type ?? entry.node?.media_type;
+    if (item.field === "animeYear") {
+      const rawDate = entry.node?.start_date;
+      const year = Number(String(rawDate ?? "").slice(0, 4));
+      actual = Number.isInteger(year) && year > 0 ? year : entry.node?.start_season?.year;
+    }
+    if (item.field === "animeSeason") actual = entry.node?.start_season?.season;
+    if (item.field === "episodeCount") actual = entry.node?.num_episodes;
+    if (item.field === "genre") actual = entry.node?.genres?.map(item => item?.name).filter(Boolean);
+    if (item.field === "studio") actual = entry.node?.studios?.map(item => item?.name).filter(Boolean);
+    if (item.field === "source") actual = entry.node?.source;
+    if (item.field === "malRating") actual = entry.node?.mean;
+    if (item.field === "malMembers") actual = entry.node?.num_list_users;
+    if (item.field === "malPopularity") actual = entry.node?.popularity;
     if (item.field === "malId") actual = entry.node?.id;
     if (item.field === "malStatus") actual = entry.list_status?.status;
     if (item.field === "malScore") actual = (entry.list_status?.score ?? 0) > 0 ? entry.list_status.score : undefined;
@@ -21,9 +34,10 @@ function testGroup(group, entry, dateData) {
     if (item.operator === "is_present") return actual !== undefined && actual !== null && actual !== "";
     if (actual === undefined || actual === null || actual === "") return null;
     const expected = String(item.value ?? "").toLowerCase();
-    const value = String(actual).toLowerCase();
-    if (item.operator === "contains") return value.includes(expected);
-    if (item.operator === "not_equals") return value !== expected;
+    const actualValues = Array.isArray(actual) ? actual.map(value => String(value).toLowerCase()) : [String(actual).toLowerCase()];
+    const value = actualValues.join(", ");
+    if (item.operator === "contains") return actualValues.some(value => value.includes(expected));
+    if (item.operator === "not_equals") return actualValues.every(value => value !== expected);
     if (item.operator === "greater_than") return Number(actual) > Number(item.value);
     if (item.operator === "less_than") return Number(actual) < Number(item.value);
     if (item.operator === "after") return String(actual) > String(item.value);
@@ -72,7 +86,7 @@ export function evaluateMixedRule(rule, animeIds, previous, availableEntries = [
 export function isValidRuleNumericValue(field, value) {
   const raw = String(value ?? "").trim();
   if (field === "malId") return /^\d+$/.test(raw) && Number(raw) > 0;
-  if (field === "malScore" || field === "episodesWatched") {
+  if (["malScore", "malRating", "episodesWatched", "animeYear", "episodeCount", "malMembers", "malPopularity"].includes(field)) {
     return raw.length > 0 && Number.isFinite(Number(raw)) && Number(raw) >= 0;
   }
   return true;
