@@ -188,15 +188,15 @@ test("staging workspace Worker independently enforces the canonical CORS origin"
 test("production workspace Worker allows only the canonical GitHub Pages origin",async()=>{
   const allowed=await productionWorker.fetch(new Request("https://production.test/api/workspace?id="+id,{
     headers:{Origin:"https://vonpeco.github.io"}
-  }),{AWC_DB:db});
+  }),{AWC_DB:makeDB()});
   assert.equal(allowed.headers.get("Access-Control-Allow-Origin"),"https://vonpeco.github.io");
   const denied=await productionWorker.fetch(new Request("https://production.test/api/workspace?id="+id,{
     headers:{Origin:"https://example.com"}
-  }),{AWC_DB:db});
+  }),{AWC_DB:makeDB()});
   assert.equal(denied.headers.get("Access-Control-Allow-Origin"),null);
   const preview=await productionWorker.fetch(new Request("https://production.test/api/workspace?id="+id,{
     headers:{Origin:"https://awc2027vonpeco-preview-abc.vercel.app"}
-  }),{AWC_DB:db});
+  }),{AWC_DB:makeDB()});
   assert.equal(preview.headers.get("Access-Control-Allow-Origin"),null);
 });
 
