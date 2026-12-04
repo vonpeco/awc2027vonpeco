@@ -8,14 +8,18 @@ export function isValidDateOnly(value) {
 
 function validateWorkspaceRelations(data, checks) {
   const unique = (items, key = "id") => new Set(items.map(item => item[key])).size === items.length;
+  const challenges = data.challenges ?? [];
   const categories = data.categories ?? [];
   const missions = data.missions ?? [];
   const templates = data.ruleTemplates ?? [];
   const profiles = data.profiles ?? [];
   const commands = data.commands ?? [];
 
-  if (!unique(categories) || !unique(missions) ||
+  if ((data.challenges !== undefined && (!Array.isArray(data.challenges) || !unique(challenges) || challenges.some(item => !item || typeof item.id !== "string" || !item.id || typeof item.name !== "string" || !item.name.trim() || !["annual", "permanent"].includes(item.kind) || !["active", "completed", "abandoned", "archived"].includes(item.status)))) ||
+      (data.activeChallengeId !== undefined && !challenges.some(item => item.id === data.activeChallengeId)) ||
+      !unique(categories) || !unique(missions) ||
       missions.some(mission => !categories.some(category => category.id === mission.categoryId) ||
+        (mission.challengeId !== undefined && !challenges.some(challenge => challenge.id === mission.challengeId)) ||
         !unique(mission.requirements) ||
         (Array.isArray(mission.assignedAnimeIds) &&
           (mission.assignedAnimeIds.some(id => !Number.isInteger(id) || id <= 0) ||
