@@ -61,7 +61,7 @@ export default function PublicPage() {
 
   const challenge = publication?.challenges.find(item => item.id === selectedChallenge);
   const criteria = useMemo(() => (challenge?.categories || []).flatMap(category =>
-    category.criteria.map(criterion => ({ ...criterion, categoryName: category.name }))
+    category.criteria.map(criterion => ({ ...criterion, categoryId: category.id, categoryName: category.name }))
   ), [challenge]);
   const visibleCriteria = criteria.filter(item => selectedDifficulty === "all" || item.status === selectedDifficulty);
   const completed = criteria.filter(item => item.status === "completed").length;
@@ -81,7 +81,7 @@ export default function PublicPage() {
 
     <section className="public-hero">
       <div className="public-hero-copy">
-        <p className="public-eyebrow">YOUR ANIME JOURNEY · {new Date().getFullYear()}</p>
+        <p className="public-eyebrow">ANIME CHALLENGES · PUBLIC COLLECTION</p>
         <h1>{publication.title || "Anime Challenges"}</h1>
         <p className="public-subtitle">Una colección de desafíos, objetivos y anime por descubrir.</p>
         <div className="public-hero-meta"><span><i/> PUBLIC PAGE</span><span>{publication.challenges.length} CHALLENGE{publication.challenges.length === 1 ? "" : "S"}</span></div>
@@ -91,7 +91,7 @@ export default function PublicPage() {
     </section>
 
     {publication.challenges.length > 1 && <nav className="public-challenge-tabs" aria-label="Challenges">
-      {publication.challenges.map(item => <button key={item.id} className={selectedChallenge === item.id ? "active" : ""} onClick={() => setSelectedChallenge(item.id)}>{item.name}</button>)}
+      {publication.challenges.map(item => <button key={item.id} type="button" aria-pressed={selectedChallenge === item.id} className={selectedChallenge === item.id ? "active" : ""} onClick={() => setSelectedChallenge(item.id)}>{item.name}</button>)}
     </nav>}
 
     {challenge && <>
@@ -111,12 +111,12 @@ export default function PublicPage() {
       <div className="public-list-heading"><div><p className="public-section-kicker">THE LINEUP</p><h2>Challenge criteria</h2></div><span>{visibleCriteria.length} SHOWN</span></div>
       <div className="public-filters" aria-label="Filtrar estado">
         {[["all", "Todas"], ["not_started", "Sin empezar"], ["in_progress", "Empezadas"], ["completed", "Finalizadas"], ["pending_validation", "Pendientes"]].map(([value, label]) =>
-          <button key={value} className={selectedDifficulty === value ? "active" : ""} onClick={() => setSelectedDifficulty(value)}>{label}</button>
+          <button key={value} type="button" aria-pressed={selectedDifficulty === value} className={selectedDifficulty === value ? "active" : ""} onClick={() => setSelectedDifficulty(value)}>{label}</button>
         )}
       </div>
 
       {challenge.categories.map(category => {
-        const items = visibleCriteria.filter(item => item.categoryName === category.name);
+        const items = visibleCriteria.filter(item => item.categoryId === category.id);
         if (!items.length) return null;
         return <section className="public-category" key={category.id}>
           <div className="public-category-heading"><h3>{category.name}</h3><span>{items.length} CRITERIA</span></div>
