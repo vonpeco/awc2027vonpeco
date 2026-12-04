@@ -254,23 +254,23 @@ export default function App() {
       const name = challengeNameDraft.trim();
       if (challenges.some(item => item.name.toLowerCase() === name.toLowerCase())) { setNotice("Ya existe un desafío con ese nombre."); return; }
       const challenge = createChallengeRecord({ name, kind: challengeKindDraft, year: challengeYearDraft });
-      setChallenges(old => [...old, challenge]);setActiveChallengeId(challenge.id);setChallengeTab("active");
+      setChallenges(old => [...old, challenge]);selectChallenge(challenge.id);
       setChallengeNameDraft("");setShowChallengeForm(false);addActivity("challenge","Desafío creado",challenge.name,{challengeId:challenge.id});setNotice("Desafío creado. Sus categorías y misiones empiezan vacías.");
     } catch (error) { setNotice(error instanceof Error ? error.message : "No se pudo crear el desafío."); }
   }
-  function selectChallenge(id:string) { setActiveChallengeId(id);setChallengeTab("active");setMissionSearch("");setMissionCategoryFilter("all");setMissionStatusFilter("all");setShowMissionForm(false);setShowCategoryForm(false);setEditingMissionId(null);setRuleEditor(null);setCommentEditor(null);setDateEditor(null);setMalIdEditor(null); }
+  function selectChallenge(id:string) { setActiveChallengeId(id);setChallengeTab("active");setMissionSearch("");setMissionCategoryFilter("all");setMissionStatusFilter("all");setActivityMissionFilter("all");setShowMissionForm(false);setShowCategoryForm(false);setEditingMissionId(null);setRuleEditor(null);setCommentEditor(null);setDateEditor(null);setMalIdEditor(null); }
   function archiveCurrentChallenge(id:string) {
     const remaining=challenges.filter(item=>item.id!==id&&item.status==="active");
     if(!remaining.length){setNotice("Necesitás conservar al menos un desafío activo.");return;}
     const challenge=challenges.find(item=>item.id===id);if(!challenge)return;
     if(!window.confirm("Archivar «"+challenge.name+"»? Sus misiones, asignaciones y resultados quedarán conservados y en solo lectura."))return;
     setChallenges(old=>archiveChallenge(old,id));
-    if(activeChallengeId===id)setActiveChallengeId(remaining[0].id);
+    if(activeChallengeId===id)selectChallenge(remaining[0].id);
     addActivity("challenge","Desafío archivado",challenge.name,{challengeId:id});setNotice("Desafío archivado. Sus datos siguen disponibles en el historial.");
   }
   function unarchiveChallenge(id:string) {
     const challenge=challenges.find(item=>item.id===id);if(!challenge)return;
-    setChallenges(old=>restoreChallenge(old,id));setActiveChallengeId(id);setChallengeTab("active");
+    setChallenges(old=>restoreChallenge(old,id));selectChallenge(id);
     addActivity("challenge","Desafío restaurado",challenge.name,{challengeId:id});setNotice("Desafío restaurado. Ya podés continuar editándolo.");
   }
   function addCategory() {
