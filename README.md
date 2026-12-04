@@ -4,9 +4,9 @@ Aplicación personal para organizar el Anime Watching Challenge 2027 con MyAnime
 
 ## Estado
 
-La implementación nueva vive en `feature/react-foundation` y el PR #1 sigue en borrador. No está publicada ni desplegada. La rama `main` y el Worker de producción no se modificaron.
+La implementación nueva vive en `feature/react-foundation`; la arquitectura multidesafío se está desarrollando en `feature/multi-challenge-architecture` como una rama separada para revisión. No está publicada ni desplegada. La rama `main` y el Worker de producción no se modificaron.
 
-La app incluye asignación manual, misiones y categorías, reglas automáticas/manuales/mixtas, grupos AND/OR, plantillas reutilizables, fechas editables, estadísticas, historial, respaldos, comandos rápidos y modo PWA/offline.
+La app incluye desafíos anuales y permanentes independientes, migración automática del espacio AWC 2027 existente, archivo e historial de desafíos, categorías y misiones por desafío, asignación manual, reglas automáticas/manuales/mixtas, grupos AND/OR, plantillas reutilizables, fechas editables, estadísticas, historial, respaldos, comandos rápidos y modo PWA/offline.
 
 La sincronización entre dispositivos está preparada con cifrado AES-GCM, autorización HMAC y control de versiones sobre Cloudflare D1. Para habilitarla falta crear la base D1, aplicar la migración y configurar el binding `AWC_DB`; ver [la guía de D1](docs/CLOUDFLARE-D1-SETUP.md).
 
