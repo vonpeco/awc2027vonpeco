@@ -189,7 +189,11 @@ export default {
       return new Response(null, { status: 204, headers: cors(origin) });
     }
 
-    if (url.pathname === "/api/publication") {\n      try { return await handlePublication(request, env, url, origin); }\n      catch { return json({ error: "No se pudo acceder a la publicación." }, 500, origin); }\n    }\n    if (url.pathname !== "/api/workspace") {
+    if (url.pathname === "/api/publication") {
+      try { return await handlePublication(request, env, url, origin); }
+      catch { return json({ error: "No se pudo acceder a la publicación." }, 500, origin); }
+    }
+    if (url.pathname !== "/api/workspace") {
       return json({ error: "Ruta no encontrada." }, 404, origin);
     }
 
