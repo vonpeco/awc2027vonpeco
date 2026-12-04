@@ -20,7 +20,13 @@ function validateWorkspaceRelations(data, checks) {
       Array.isArray(policy.allowedCategoryPairs) && policy.allowedCategoryPairs.every(pair =>
         Array.isArray(pair) && pair.length === 2 && pair.every(id => typeof id === "string" && id.trim().length > 0)));
 
-  if ((data.challenges !== undefined && (!Array.isArray(data.challenges) || !unique(challenges) || challenges.some(item => !item || typeof item.id !== "string" || !item.id || typeof item.name !== "string" || !item.name.trim() || !["annual", "permanent"].includes(item.kind) || !["active", "completed", "abandoned", "archived"].includes(item.status) || (item.reusePolicy !== undefined && !validReusePolicy(item.reusePolicy))))) ||
+  const invalidChallenges = data.challenges !== undefined && (
+    !Array.isArray(data.challenges) || !unique(challenges) || challenges.some(item => {
+      if (!item || typeof item.id !== "string" || !item.id || typeof item.name !== "string" || !item.name.trim() || !["annual", "permanent"].includes(item.kind) || !["active", "completed", "abandoned", "archived"].includes(item.status)) return true;
+      return item.reusePolicy !== undefined && !validReusePolicy(item.reusePolicy);
+    })
+  );
+  if (invalidChallenges ||
       (data.activeChallengeId !== undefined && !challenges.some(item => item.id === data.activeChallengeId)) ||
       !unique(categories) || !unique(missions) ||
       categories.some(category => category.challengeId !== undefined && !challenges.some(challenge => challenge.id === category.challengeId)) ||
