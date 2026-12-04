@@ -10,6 +10,7 @@ function testGroup(group, entry, dateData) {
     if (Array.isArray(item.conditions)) return testGroup(item, entry, dateData);
     let actual;
     if (item.field === "title") actual = entry.node?.title;
+    if (item.field === "titleEnglish") actual = entry.node?.alternative_titles?.en;
     if (item.field === "animeType") actual = entry.node?.type ?? entry.node?.media_type;
     if (item.field === "animeYear") {
       const rawDate = entry.node?.start_date;
@@ -17,6 +18,9 @@ function testGroup(group, entry, dateData) {
       actual = Number.isInteger(year) && year > 0 ? year : entry.node?.start_season?.year;
     }
     if (item.field === "animeSeason") actual = entry.node?.start_season?.season;
+    if (item.field === "animeStatus") actual = entry.node?.status;
+    if (item.field === "contentRating") actual = entry.node?.rating;
+    if (item.field === "nsfw") actual = entry.node?.nsfw;
     if (item.field === "episodeCount") actual = entry.node?.num_episodes;
     if (item.field === "genre") actual = entry.node?.genres?.map(item => item?.name).filter(Boolean);
     if (item.field === "studio") actual = entry.node?.studios?.map(item => item?.name).filter(Boolean);
@@ -24,6 +28,9 @@ function testGroup(group, entry, dateData) {
     if (item.field === "malRating") actual = entry.node?.mean;
     if (item.field === "malMembers") actual = entry.node?.num_list_users;
     if (item.field === "malPopularity") actual = entry.node?.popularity;
+    if (item.field === "malRank") actual = entry.node?.rank;
+    if (item.field === "malScoringUsers") actual = entry.node?.num_scoring_users;
+    if (item.field === "averageDurationMinutes") actual = Number.isFinite(entry.node?.average_episode_duration) ? entry.node.average_episode_duration / 60 : undefined;
     if (item.field === "malId") actual = entry.node?.id;
     if (item.field === "malStatus") actual = entry.list_status?.status;
     if (item.field === "malScore") actual = (entry.list_status?.score ?? 0) > 0 ? entry.list_status.score : undefined;
@@ -86,7 +93,7 @@ export function evaluateMixedRule(rule, animeIds, previous, availableEntries = [
 export function isValidRuleNumericValue(field, value) {
   const raw = String(value ?? "").trim();
   if (field === "malId") return /^\d+$/.test(raw) && Number(raw) > 0;
-  if (["malScore", "malRating", "episodesWatched", "animeYear", "episodeCount", "malMembers", "malPopularity"].includes(field)) {
+  if (["malScore", "malRating", "episodesWatched", "animeYear", "episodeCount", "malMembers", "malPopularity", "malRank", "malScoringUsers", "averageDurationMinutes"].includes(field)) {
     return raw.length > 0 && Number.isFinite(Number(raw)) && Number(raw) >= 0;
   }
   return true;
