@@ -335,7 +335,7 @@ export default function App() {
     if(!criterion||criterion.validationMode==="manual")return;
     if(!criterion.automaticRule){setNotice("Configurá una regla automática antes de comprobar esta consigna.");return;}
     const rule:ValidationRule={id:criterion.id,name:criterion.title,mode:criterion.validationMode,logic:criterion.automaticRule};
-    const previous=criterion.validationResult??undefined;
+    const previous=criterion.validationResult??{ruleId:criterion.id,status:"pending" as const};
     const result=criterion.validationMode==="mixed"
       ?evaluateMixedRuleCore(rule,criterion.assignedAnimeIds,{...previous,manualConfirmed:manualConfirmed??previous?.manualConfirmed??false},[...entries,...externalEntries],dateOverrides)
       :evaluateAutomaticRuleCore(rule,criterion.assignedAnimeIds,[...entries,...externalEntries],dateOverrides);
