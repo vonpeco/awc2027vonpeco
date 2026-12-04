@@ -1,6 +1,6 @@
-# AWC 2027 — VonPeco
+# VonPeco Challenges
 
-Aplicación personal para organizar el Anime Watching Challenge 2027 con MyAnimeList.
+Aplicación personal para organizar desafíos de anime y seguir el progreso en MyAnimeList.
 
 ## Estado
 
