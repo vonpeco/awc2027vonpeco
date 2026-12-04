@@ -531,7 +531,8 @@ export default function App() {
     const slug=publicSlugDraft.trim().toLowerCase();
     if(!code){setPublicStatus("Primero configurá la sincronización cifrada.");return;}
     if(!/^[a-z0-9-]{3,48}$/.test(slug)){setPublicStatus("Usá entre 3 y 48 caracteres: letras, números y guiones.");return;}
-    const animeById=new Map([...entries,...externalEntries].map(entry=>[entry.node?.id,entry]).filter(([id])=>typeof id==="number"));
+    const animeById=new Map<number,Entry>();
+    [...entries,...externalEntries].forEach(entry=>{const id=entry.node?.id;if(typeof id==="number")animeById.set(id,entry);});
     const publicChallenges=challenges.filter(challenge=>challenge.status!=="abandoned").map(challenge=>{
       const packs=criteriaPacks.filter(pack=>pack.challengeId===challenge.id);
       const categories=["easy","medium","hard"].map(level=>{
