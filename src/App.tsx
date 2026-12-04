@@ -288,37 +288,36 @@ export default function App() {
       {criterionId:47,animeId:320},{criterionId:48,animeId:155},
       {criterionId:50,animeId:201}
     ];
-    setCriteriaPacks(old=>{
-      const existing=old.find(pack=>pack.challengeId===activeChallengeId&&pack.title===title);
-      const otherAssignments=old.filter(pack=>pack.challengeId===activeChallengeId&&pack.id!==existing?.id).flatMap(pack=>pack.criteria.flatMap(criterion=>criterion.assignedAnimeIds));
-      const conflicts=imported.filter(item=>otherAssignments.includes(item.animeId));
-      if(conflicts.length){
-        setNotice("No se pudo importar: hay anime de Easy ya asignados en otro paquete (MAL ID "+conflicts.map(item=>item.animeId).join(", ")+").");
-        return old;
-      }
-      const previous=existing?.criteria??[];
-      const importedIds=new Set(imported.map(item=>"90s-"+item.criterionId));
-      const criteria=[
-        ...imported.map((item,index)=>{
-          const source=NINETIES_CRITERIA.find(criterion=>criterion.id===item.criterionId)!;
-          const oldCriterion=previous.find(criterion=>criterion.id==="90s-"+item.criterionId);
-          return {
-            id:"90s-"+item.criterionId,order:index,sourceText:source.title,title:source.title,group:source.group,
-            difficulty:["easy"],validationMode:"manual" as const,automaticRule:null,
-            manualInstructions:source.detail??"",status:"completed" as const,validationResult:null,
-            assignedAnimeIds:[item.animeId],
-            notes:oldCriterion?.notes||"Completada antes de cargar el progreso en la aplicación.",
-            evidenceIds:oldCriterion?.evidenceIds??[]
-          };
-        }),
-        ...previous.filter(criterion=>!importedIds.has(criterion.id))
-      ];
-      const pack={id:existing?.id??"90s-easy",challengeId:activeChallengeId,title,source:"official_90s_catalog",
-        originalText:imported.map(item=>NINETIES_CRITERIA.find(criterion=>criterion.id===item.criterionId)!.title).join("\\n"),
-        criteria,createdAt:existing?.createdAt??new Date().toISOString(),updatedAt:new Date().toISOString()};
-      return existing?old.map(packItem=>packItem.id===existing.id?pack:packItem):[...old,pack];
-    });
+    const existing=criteriaPacks.find(pack=>pack.challengeId===activeChallengeId&&pack.title===title);
+    const importedIds=new Set(imported.map(item=>"90s-"+item.criterionId));
+    const otherAssignments=criteriaPacks.filter(pack=>pack.challengeId===activeChallengeId).flatMap(pack=>pack.criteria.filter(criterion=>!(pack.id===existing?.id&&importedIds.has(criterion.id))).flatMap(criterion=>criterion.assignedAnimeIds));
+    const conflicts=imported.filter(item=>otherAssignments.includes(item.animeId));
+    if(conflicts.length){
+      setNotice("No se pudo importar: hay anime de Easy ya asignados en otra consigna (MAL ID "+conflicts.map(item=>item.animeId).join(", ")+").");
+      return;
+    }
+    const previous=existing?.criteria??[];
+    const criteria=[
+      ...imported.map((item,index)=>{
+        const source=NINETIES_CRITERIA.find(criterion=>criterion.id===item.criterionId)!;
+        const oldCriterion=previous.find(criterion=>criterion.id==="90s-"+item.criterionId);
+        return {
+          id:"90s-"+item.criterionId,order:index,sourceText:source.title,title:source.title,group:source.group,
+          difficulty:["easy"],validationMode:"manual" as const,automaticRule:null,
+          manualInstructions:source.detail??"",status:"completed" as const,validationResult:null,
+          assignedAnimeIds:[item.animeId],
+          notes:oldCriterion?.notes||"Completada antes de cargar el progreso en la aplicación.",
+          evidenceIds:oldCriterion?.evidenceIds??[]
+        };
+      }),
+      ...previous.filter(criterion=>!importedIds.has(criterion.id))
+    ];
+    const pack={id:existing?.id??"90s-easy",challengeId:activeChallengeId,title,source:"official_90s_catalog",
+      originalText:imported.map(item=>NINETIES_CRITERIA.find(criterion=>criterion.id===item.criterionId)!.title).join("\\n"),
+      criteria,createdAt:existing?.createdAt??new Date().toISOString(),updatedAt:new Date().toISOString()};
+    setCriteriaPacks(old=>existing?old.map(packItem=>packItem.id===existing.id?pack:packItem):[...old,pack]);
     setCriteriaDifficultyDraft("easy");
+    setNotice("Easy importado: 15 consignas completadas y 15 anime asignados. Tu Anime List de MAL no fue modificada.");
   }
   function setCriterionAnimeIdsManually(packId:string,criterionId:string,value:string) {
     const pack=criteriaPacks.find(item=>item.id===packId);
