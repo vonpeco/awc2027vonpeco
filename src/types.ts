@@ -106,7 +106,9 @@ export interface Evidence {
 }
 
 export interface AppData {
-  schemaVersion: 1;
+  schemaVersion: 2;
+  challenges: Challenge[];
+  activeChallengeId: string;
   categories: ChallengeCategory[];
   missions: Mission[];
   anime: AnimeRecord[];
