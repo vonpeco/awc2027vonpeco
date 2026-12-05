@@ -32,13 +32,14 @@
 .ask-compose .ask-compose-status:empty { margin:0; }
 .ask-compose textarea:focus-visible,.ask-compose-send:focus-visible { outline:2px solid #7844ae; outline-offset:2px; }
 
-/* Inverted palette for the question composer only. */
-.ask-public .ask-compose { background:#fff; color:#fff; }
-.ask-compose .ask-retro-bar,.ask-compose .ask-retro-body { background:#7844ae; color:#fff; }
-.ask-compose .ask-retro-bar { border-bottom-color:#fff; }
-.ask-compose .ask-retro-dots i { background:#fff; }
-.ask-compose h2,.ask-compose .ask-retro-body > p,.ask-compose-toolbar small { color:#fff; }
-.ask-compose textarea { background:#684099; border-color:#fff; color:#fff; }
-.ask-compose textarea::placeholder { color:#f1e6ff; }
-.ask-compose-send { background:#fff; color:#684099; }
-.ask-compose textarea:focus-visible,.ask-compose-send:focus-visible { outline-color:#fff; }
+/* Dark composer, independent of light answer cards. */
+.ask-public .ask-compose { background:#a575d9; color:#f5efff; }
+.ask-compose .ask-retro-bar,.ask-compose .ask-retro-body { background:#121016; color:#f5efff; }
+.ask-compose .ask-retro-bar { border-bottom-color:#a575d9; }
+.ask-compose .ask-retro-dots i { background:#a575d9; }
+.ask-compose h2 { color:#c8a6f2; }
+.ask-compose .ask-retro-body > p,.ask-compose-toolbar small { color:#e2d5ef; }
+.ask-compose textarea { background:#121016; border-color:#a575d9; color:#fff; }
+.ask-compose textarea::placeholder { color:#b8a7ca; }
+.ask-compose-send { background:#a575d9; color:#181020; }
+.ask-compose textarea:focus-visible,.ask-compose-send:focus-visible { outline-color:#c8a6f2; }
