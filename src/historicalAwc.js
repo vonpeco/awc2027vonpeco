@@ -33,7 +33,8 @@ export function parseHistoricalAwcBbcode(source) {
   if (!year) throw Error("No se encontró el año del challenge.");
   const listStart = raw.search(/Challenge List:\[\/b\]\s*\[list=1\]/i);
   if (listStart === -1) throw Error("No se encontró la lista de consignas en el BBCode.");
-  const list = raw.slice(listStart);
+  const listEnd = raw.indexOf("[/list][center]", listStart);
+  const list = raw.slice(listStart, listEnd === -1 ? undefined : listEnd);
   const criteria = [];
   const anime = [];
   const mainGroups = new Set();
@@ -44,7 +45,7 @@ export function parseHistoricalAwcBbcode(source) {
 
   function finish(end) {
     if (!current) return;
-    const block = list.slice(current.start, end).trim();
+    const block = list.slice(current.start, end).trim().replace(/\s*\[\/spoiler\]\s*$/i, "").trim();
     current = null;
     if (!block) return;
     const dates = block.match(/\[Started:\s*([^\]]+)\]\s*\[Finished:\s*([^\]]+)\]/i);
