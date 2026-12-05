@@ -3,3 +3,5 @@
 
 .mal-avatar-image{object-position:center 30%}
 @media(max-width:600px){.mal-logo-crop{width:60%;max-width:180px}}
+
+@media(min-width:601px){.mal-logo-crop{width:85%;margin:0 auto 0 0}.mal-banner-brand a{display:block;text-align:left}}
