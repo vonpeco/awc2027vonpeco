@@ -109,6 +109,7 @@ test("MyAnimeList proxy is strictly read-only and only forwards GET requests",as
     assert.equal(forwarded.length,1);
     assert.equal(forwarded[0].method,"GET");
     assert.match(forwarded[0].url,/^https:\/\/api\.myanimelist\.net\/v2\/users\/VonPeco\/animelist/);
+    assert.equal(new URL(forwarded[0].url).searchParams.get("nsfw"),"true","the MAL proxy must include NSFW entries just like the verified staging Worker");
     for(const path of ["/api/animelist?user=VonPeco","/api/anime/5114","/api/search?q=Gundam"]){
       for(const method of ["POST","PUT","PATCH","DELETE"]){
         const denied=await worker.fetch(new Request("https://worker.test"+path,{method}),{MAL_CLIENT_ID:"test-client-id"});
