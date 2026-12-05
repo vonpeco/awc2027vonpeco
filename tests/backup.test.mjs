@@ -92,6 +92,7 @@ test("backup export and restore preserve every workspace collection and nested f
     challenges:[{id:"awc-2027",name:"Anime Challenge 2027",kind:"annual",year:2027,status:"active",createdAt:"2026-12-01T00:00:00.000Z",updatedAt:"2026-12-01T00:00:00.000Z"},{id:"90s-decade",name:"90's Decade",kind:"permanent",status:"active",createdAt:"2026-12-01T00:00:00.000Z",updatedAt:"2026-12-01T00:00:00.000Z"}],
     activeChallengeId:"awc-2027",
     criteriaPacks:[],
+    feedPosts:[{id:"feed-1",text:"Private note",createdAt:"2026-12-01T00:00:00.000Z",visibility:"private",spoiler:true,animeId:5114,animeTitle:"Example",episode:2}],
     categories:[{id:"c1",challengeId:"awc-2027",name:"Official",kind:"official",order:2,description:"desc"}],
     missions:[{id:"m1",challengeId:"awc-2027",categoryId:"c1",title:"Mission",description:"Details",requirements:[{id:"r1",name:"Rule",mode:"mixed",logic:{id:"g1",combinator:"AND",conditions:[{id:"cond1",field:"title",operator:"contains",value:"alpha"}]}}],assignedAnimeIds:[5114],status:"in_progress",validationResults:[{ruleId:"r1",status:"pending",manualConfirmed:false,comment:"note"}],assignmentHistory:[{animeId:5114,action:"assigned",at:"2026-01-01T00:00:00.000Z"}],officialSnapshot:{categoryId:"c1",title:"Original",description:"",requirements:[]}}],
     externalEntries:[{node:{id:5114,title:"External"}}],
@@ -122,6 +123,7 @@ test("restores older valid backups with omitted optional collections", async () 
   const legacy={format:"awc2027-backup",version:1,categories:[{id:"c1",name:"Category"}],missions:[{id:"m1",categoryId:"c1",requirements:[{id:"r1"}]}],externalEntries:[]};
   assert.equal(validateBackup(legacy,checks).ok,true);
   const restored=restoreBackupPayload(legacy);
+  assert.deepEqual(restored.feedPosts,[]);
   assert.deepEqual(restored.cachedEntries,[]);
   assert.deepEqual(restored.ruleTemplates,[]);
   assert.deepEqual(restored.activityLog,[]);
@@ -234,3 +236,5 @@ test("rejects criteria packs that point to missing challenges or malformed crite
   malformed.criteriaPacks = [{ id: "p1", challengeId: "c1", title: "Pack", originalText: "", createdAt: "now", updatedAt: "now", criteria: [{ id: "x", title: "X", sourceText: "X", validationMode: "automatic", difficulty: [], assignedAnimeIds: [-1], evidenceIds: [], status: "not_started" }] }];
   assert.equal(validateBackup(malformed, checks).ok, false);
 });
+
+ test("feed projection excludes private posts and rejects invalid or duplicate posts",async()=>{const {publicFeed}=await import("../src/animeFeed.js");const a={id:"a",text:"secret",createdAt:"2026-12-01T00:00:00.000Z",visibility:"private",spoiler:false};const b={...a,id:"b",text:"public",visibility:"public"};assert.deepEqual(publicFeed([a,b]).map(p=>p.id),["b"]);const data=valid();data.feedPosts=[a,b];assert.equal(validateBackup(data,checks).ok,true);assert.equal(validateStoredWorkspace({...stored(),feedPosts:[a,a]},checks).ok,false);assert.equal(validateBackup({...data,feedPosts:[{...b,episode:-1}]},checks).ok,false);});
