@@ -42,6 +42,7 @@ export default function PublicPage() {
   const [error, setError] = useState("");
   const [selectedChallenge, setSelectedChallenge] = useState("");
   const [selectedDifficulty, setSelectedDifficulty] = useState("all");
+  const [selectedCategory,setSelectedCategory]=useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -70,7 +71,8 @@ export default function PublicPage() {
   const criteria = useMemo(() => (challenge?.categories || []).flatMap(category =>
     category.criteria.map(criterion => ({ ...criterion, categoryId: category.id, categoryName: category.name }))
   ), [challenge]);
-  const visibleCriteria = criteria.filter(item => selectedDifficulty === "all" || item.status === selectedDifficulty);
+  const currentCategory=challenge?.categories.find(c=>c.id===selectedCategory)??challenge?.categories[0];
+  const visibleCriteria = criteria.filter(item => item.categoryId===currentCategory?.id && (selectedDifficulty === "all" || item.status === selectedDifficulty));
   const completed = criteria.filter(item => item.status === "completed").length;
   const started = criteria.filter(item => item.status === "in_progress").length;
   const pending = criteria.filter(item => item.status === "pending_validation").length;
@@ -99,7 +101,7 @@ export default function PublicPage() {
     </section>
 
     {publication.challenges.length > 1 && <nav className="public-challenge-tabs" aria-label="Challenges">
-      {publication.challenges.map(item => <button key={item.id} type="button" aria-pressed={selectedChallenge === item.id} className={selectedChallenge === item.id ? "active" : ""} onClick={() => setSelectedChallenge(item.id)}>{item.name}</button>)}
+      {publication.challenges.map(item => <button key={item.id} type="button" aria-pressed={selectedChallenge === item.id} className={selectedChallenge === item.id ? "active" : ""} onClick={() => {setSelectedChallenge(item.id);setSelectedCategory("");setSelectedDifficulty("all");}}>{item.name}</button>)}
     </nav>}
 
     {challenge && <>
@@ -116,6 +118,7 @@ export default function PublicPage() {
         <article className="public-stat"><span className="public-stat-label">ANIME ASSIGNED</span><strong>{assigned}</strong><small>in this challenge</small></article>
       </section>
 
+      {(challenge.categories.length>1)&&<nav className="public-challenge-tabs" aria-label="Categorías">{challenge.categories.map(category=><button key={category.id} type="button" aria-pressed={currentCategory?.id===category.id} className={currentCategory?.id===category.id?"active":""} onClick={()=>setSelectedCategory(category.id)}>{category.name.split(":")[0]} · {category.criteria.filter(c=>c.status==="completed").length}/{category.criteria.length}</button>)}</nav>}
       <div className="public-list-heading"><div><p className="public-section-kicker">THE LINEUP</p><h2>Challenge criteria</h2></div><span>{visibleCriteria.length} SHOWN</span></div>
       <div className="public-filters" aria-label="Filtrar estado">
         {[["all", "Todas"], ["not_started", "Sin empezar"], ["in_progress", "Empezadas"], ["completed", "Finalizadas"], ["pending_validation", "Pendientes"]].map(([value, label]) =>
