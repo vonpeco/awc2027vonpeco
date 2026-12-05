@@ -954,8 +954,8 @@ export default function App() {
   const favoriteCommands=visibleCommands.filter(command=>command.favorite);
   return <div className="shell">
     {!isOnline&&<div className="offline-banner">Sin conexión. Tus datos guardados siguen disponibles; MAL y la nube necesitan internet.</div>}
-    <aside className="sidebar"><a className="brand" href="#home" onClick={e=>{e.preventDefault();setActive("Dashboard");}}><span className="brand-mark">P</span><span><b>VonPeco <i>Challenges</i></b><small>ANIME COLLECTION</small></span></a><div className="side-label">ESPACIO DE TRABAJO</div><nav>{sections.map(s=><button key={s.name} className={active===s.name?"nav active":"nav"} onClick={()=>setActive(s.name)}><span>{s.icon}</span>{s.name}</button>)}</nav><div className="profile"><div className="avatar">V</div><div><b>VonPeco</b><small>MyAnimeList</small></div><span className="online"/></div><small className="version">VONPECO CHALLENGES</small></aside>
-    <main><header className="topbar"><span>VonPeco Challenges <i>/</i> {active}</span><div className="sync"><span className={error?"dot warn":loading?"dot loading":"dot"}/>{error?"Conexión pendiente":loading?"Consultando MAL":"MAL · SOLO LECTURA"}<button onClick={()=>void loadAnime()} aria-label="Actualizar datos desde MAL en modo de solo lectura">↻</button></div></header>
+    <aside className="sidebar"><a className="brand" href="#home" onClick={e=>{e.preventDefault();setActive("Dashboard");}}><span className="brand-mark"><img src={import.meta.env.BASE_URL+"icon.svg"} alt="" width="36" height="36"/></span><span><b>yojohan<i>.</i></b><small>四畳半 · ANIME COLLECTION</small></span></a><div className="side-label">ESPACIO DE TRABAJO</div><nav>{sections.map(s=><button key={s.name} className={active===s.name?"nav active":"nav"} onClick={()=>setActive(s.name)}><span>{s.icon}</span>{s.name}</button>)}</nav><div className="profile"><div className="avatar">V</div><div><b>VonPeco</b><small>MyAnimeList</small></div><span className="online"/></div><small className="version">YOJOHAN.</small></aside>
+    <main><header className="topbar"><span>yojohan. <i>/</i> {active}</span><div className="sync"><span className={error?"dot warn":loading?"dot loading":"dot"}/>{error?"Conexión pendiente":loading?"Consultando MAL":"MAL · SOLO LECTURA"}<button onClick={()=>void loadAnime()} aria-label="Actualizar datos desde MAL en modo de solo lectura">↻</button></div></header>
       {!storageWritable&&storageReady&&<div className="notice">El guardado automático está pausado para proteger tus datos locales. No se sobrescribió el contenido que no pudo validarse. Podés recuperar el espacio importando un respaldo válido. <button onClick={()=>setActive("Import")}>Ir a respaldos</button></div>}
       <section className="heading"><div><small>ANIME WATCHING CHALLENGE · 2027</small><h1>{titles[active]}</h1><p>Un espacio personal para organizar y seguir tu recorrido anime.</p></div><span className="edition">● EDICIÓN 2027</span></section>
       {notice&&<div className="notice" role="status" aria-live="polite">{notice}<button onClick={()=>setNotice("")} aria-label="Cerrar aviso">×</button></div>}
@@ -1080,7 +1080,7 @@ export default function App() {
         <div className="quick-favorites">{favoriteCommands.slice(0,4).map(command=><button key={command.id} onClick={()=>executeCommand(command)}>{command.name}</button>)}</div>
         <button className="quick-trigger" onClick={()=>setQuickMenuOpen(v=>!v)} aria-label="Abrir acceso rápido">⚡</button>
       </div>
-      <footer className="page-footer"><span>VonPeco Challenges · Hecho para tu forma de ver anime.</span><span>{lastSync?"MAL · "+lastSync:"ESPERANDO DATOS"}</span></footer>
+      <footer className="page-footer"><span>yojohan. · Hecho para tu forma de ver anime.</span><span>{lastSync?"MAL · "+lastSync:"ESPERANDO DATOS"}</span></footer>
     </main>
   </div>;
 }
