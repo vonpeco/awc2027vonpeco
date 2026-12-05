@@ -1,0 +1,12 @@
+.ask-public .ask-retro { box-sizing:border-box; width:100%; max-width:640px; margin: 0 auto 20px; padding: 12px; border-radius: 16px; background: #a575d9; color: #684099; overflow:hidden; }
+.ask-retro-bar,.ask-retro-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 14px; background:#faf7ff; font-size:14px; font-weight:600; }
+.ask-retro-bar { border-radius:5px 5px 0 0; border-bottom:2px solid #a575d9; }
+.ask-retro-dots { display:flex; gap:5px; flex-shrink:0; }
+.ask-retro-dots i { width:9px; height:9px; border-radius:50%; background:#a575d9; }
+.ask-retro-body { background:#faf7ff; padding:22px 20px; text-align:center; }
+.ask-retro-body h4 { color:#7844ae; font-size:18px; margin:0 0 16px; }
+.ask-retro-question { background:#eee6f6; border-radius:5px; padding:16px; font-size:17px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.ask-retro-answer { margin-top:18px; text-align:left; overflow-wrap:anywhere; }
+.ask-retro-answer p { margin:6px 0 0; white-space:pre-wrap; color:#38254c; line-height:1.55; }
+.ask-retro-footer { border-top:2px solid #a575d9; border-radius:0 0 5px 5px; }
+@media(max-width:480px){.ask-public .ask-retro{padding:8px}.ask-retro-body{padding:18px 12px}.ask-retro-bar,.ask-retro-footer{padding:10px;font-size:12px}}
