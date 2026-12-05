@@ -8,6 +8,8 @@ type PublicCriterion = {
   order: number;
   title: string;
   sourceText?: string;
+  startDate?: string;
+  finishDate?: string;
   status: "not_started" | "in_progress" | "completed" | "pending_validation";
   anime: PublicAnime[];
 };
@@ -138,6 +140,7 @@ export default function PublicPage() {
                 <p className="public-criterion-number"><span>{String(item.order).padStart(2, "0")}</span> {item.title}</p>
                 <div className="public-anime-list">{item.anime.map(anime => <a className="public-anime-title" href={"https://myanimelist.net/anime/" + anime.id} target="_blank" rel="noreferrer" key={anime.id}>{anime.title}<span>↗</span></a>)}</div>
                 {!item.anime.length && <span className="public-unassigned">Sin anime asignado</span>}
+                {(item.startDate||item.finishDate)&&<div className="public-unassigned">{item.startDate&&<div>Started: {item.startDate}</div>}{item.finishDate&&<div>Finished: {item.finishDate}</div>}</div>}
                 <span className={"public-status " + item.status}><i/>{statusLabel[item.status]}</span>
               </div>
             </article>)}
