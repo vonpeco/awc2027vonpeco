@@ -181,6 +181,25 @@ async function handleWorkspace(request, env, url, origin) {
   return json({ version: updated.version, updatedAt: body.updatedAt }, 200, origin);
 }
 
+async function handleLikes(request,env,url,origin){
+ if(!env.AWC_DB)return json({error:"Servicio no disponible"},503,origin);
+ const slug=url.searchParams.get("slug")||"",post=url.searchParams.get("post")||"",visitor=url.searchParams.get("visitor")||"";
+ if(!/^[a-z0-9-]{3,48}$/.test(slug)||!post||post.length>128||!/^[a-f0-9-]{36}$/.test(visitor))return json({error:"Solicitud inválida"},400,origin);
+ const db=env.AWC_DB;
+ const row=await db.prepare("SELECT payload FROM awc_publications WHERE slug=?").bind(slug).first();
+ if(!row||!JSON.parse(row.payload).feedPosts?.some(p=>p.id===post&&p.visibility!=="private"))return json({error:"Publicación no disponible"},404,origin);
+ if(request.method==="POST"){
+  if(!isAllowedOrigin(origin))return json({error:"No autorizado"},403,origin);
+  const raw=await request.text();if(raw.length>128)return json({error:"Solicitud inválida"},400,origin);
+  let body;try{body=JSON.parse(raw)}catch{return json({error:"Solicitud inválida"},400,origin)}
+  if(typeof body?.liked!=="boolean")return json({error:"Solicitud inválida"},400,origin);
+  if(body.liked)await db.prepare("INSERT INTO feed_likes(slug,post_id,visitor) VALUES(?,?,?) ON CONFLICT DO NOTHING").bind(slug,post,visitor).run();
+  else await db.prepare("DELETE FROM feed_likes WHERE slug=? AND post_id=? AND visitor=?").bind(slug,post,visitor).run();
+ }else if(request.method!=="GET")return json({error:"Método inválido"},405,origin);
+ const result=await db.prepare("SELECT COUNT(*) AS count,COALESCE(MAX(CASE WHEN visitor=? THEN 1 ELSE 0 END),0) AS liked FROM feed_likes WHERE slug=? AND post_id=?").bind(visitor,slug,post).first();
+ return json({count:result.count,liked:result.liked===1},200,origin);
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
@@ -190,6 +209,9 @@ export default {
       return new Response(null, { status: 204, headers: cors(origin) });
     }
 
+    if (url.pathname === "/api/likes") {
+      try { return await handleLikes(request,env,url,origin); } catch { return json({error:"Reacciones no disponibles"},503,origin); }
+    }
     if (url.pathname === "/api/publication") {
       try { return await handlePublication(request, env, url, origin); }
       catch { return json({ error: "No se pudo acceder a la publicación." }, 500, origin); }
