@@ -64,6 +64,15 @@ test("managed image references survive backups and only public posts appear in t
   assert.equal(publicFeed([{...post,draft:true}]).length,0);
 });
 
+test("managed galleries preserve up to four distinct images in public snapshots",()=>{
+  const extra={...post.media,mediaId:post.media.mediaId.replace("1d291448","2d291448")};
+  const grouped={...post,cloudGallery:[{...extra,signature:"omit"}]};
+  assert.equal(isFeedPost(grouped),true);
+  assert.deepEqual(publicFeed([grouped])[0].cloudGallery,[extra]);
+  assert.equal(isFeedPost({...post,cloudGallery:[post.media]}),false);
+  assert.equal(isFeedPost({...post,cloudGallery:Array(4).fill(extra)}),false);
+});
+
 for(const [name,worker] of [["production",production],["staging",staging]]) {
   test(name+" rejects unauthorized, replayed, malformed and over-quota uploads",async t=>{
     const {env}=fixture();
@@ -111,7 +120,7 @@ for(const [name,worker] of [["production",production],["staging",staging]]) {
       const download=new URL(url);
       assert.equal(download.origin,"https://api.cloudinary.com");
       assert.equal(download.pathname,"/v1_1/test-cloud/image/download");
-      assert.equal(download.searchParams.get("public_id"),post.media.mediaId);
+      assert.ok([post.media.mediaId,post.media.mediaId.replace("1d291448","2d291448")].includes(download.searchParams.get("public_id")));
       assert.equal(download.searchParams.get("type"),"authenticated");
       assert.match(download.searchParams.get("timestamp"),/^\d{10}$/);
       assert.equal(options.redirect,"manual");
@@ -142,5 +151,14 @@ for(const [name,worker] of [["production",production],["staging",staging]]) {
     publication.payload=JSON.stringify({feedPosts:[{...post,media:undefined}]});
     assert.equal((await get()).status,404);
     assert.equal(upstream,2);
+    const extra={...post.media,mediaId:post.media.mediaId.replace("1d291448","2d291448")};
+    publication.payload=JSON.stringify({feedPosts:[{...post,cloudGallery:[extra]}]});
+    imageUrl.searchParams.set("media",extra.mediaId);
+    assert.equal((await get()).status,200);
+    publication.payload=JSON.stringify({feedPosts:[{...post,cloudGallery:[extra],draft:true}]});
+    assert.equal((await get()).status,404);
+    publication.payload=JSON.stringify({feedPosts:[post]});
+    assert.equal((await get()).status,404);
+    assert.equal(upstream,3);
   });
 }

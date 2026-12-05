@@ -261,9 +261,11 @@ async function handlePublicMedia(env, url, origin) {
   }
   const row = await env.AWC_DB.prepare("SELECT workspace_id,payload FROM awc_publications WHERE slug=?").bind(slug).first();
   const post = row && JSON.parse(row.payload).feedPosts?.find(p=>p.id===postId && p.visibility!=="private" && p.draft!==true);
-  const media = post?.media;
-  if(media?.kind!=="cloudinary" || !validMediaReference(media,row.workspace_id) ||
-     url.searchParams.get("media")!==media.mediaId) return json({error:"Imagen no disponible"},404,origin);
+  const mediaId = url.searchParams.get("media");
+  const extraImages = Array.isArray(post?.cloudGallery) && post.cloudGallery.length <= 3 ? post.cloudGallery : [];
+  const media = post?.media?.kind === "cloudinary" &&
+    [post.media, ...extraImages].find(image => image?.kind==="cloudinary" && image.mediaId===mediaId);
+  if(!media || !validMediaReference(media,row.workspace_id)) return json({error:"Imagen no disponible"},404,origin);
   return serveImage(env,media.mediaId,media.format,origin);
 }
 
