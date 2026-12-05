@@ -1,0 +1,17 @@
+import {useEffect,useState} from "react";
+import {parseSyncCode,deriveWorkspaceAuthKey,signWorkspaceUpdate} from "./cloudSync.js";
+type Question={id:string;question:string;answer?:string;status:string;created_at:string};
+export default function AskInbox({api,slug,syncCode}:{api:string;slug:string;syncCode:string}){
+ const [rows,setRows]=useState<Question[]>([]),[accepting,setAccepting]=useState(false),[ready,setReady]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[drafts,setDrafts]=useState<Record<string,string>>({}),[filter,setFilter]=useState("pending");
+ async function call(action:string,data:Record<string,unknown>={}){
+  const code=parseSyncCode(syncCode);if(!code)throw Error("Conectá tu espacio sincronizado primero.");
+  const updatedAt=new Date().toISOString(),key=await deriveWorkspaceAuthKey(code.secret);
+  const auth=await signWorkspaceUpdate(key,0,{updatedAt,iv:"ask:"+slug,ciphertext:JSON.stringify({action,data})});
+  const r=await fetch(api+"/api/ask?slug="+encodeURIComponent(slug),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,data,updatedAt,auth})});const d=await r.json();if(!r.ok)throw Error(d.error||"No disponible");return d;
+ }
+ async function refresh(action="inbox",data:Record<string,unknown>={}){
+  setBusy(true);setError("");try{if(action!=="inbox")await call(action,data);const d=await call("inbox");setRows(d.questions);setAccepting(d.accepting);setReady(true)}catch(e){setError(e instanceof Error?e.message:"No disponible");setReady(false)}finally{setBusy(false)}
+ }
+ useEffect(()=>{setReady(false);setRows([]);void refresh()},[api,slug,syncCode]);
+ return <section className="feed-shell"><div className="feed-composer"><div className="feed-composer-content"><h2>Ask Peco · Bandeja privada</h2><p>{rows.filter(q=>q.status==="pending").length} pendientes</p><button className="feed-chip" disabled={busy||!ready} onClick={()=>void refresh("settings",{accepting:!accepting})}>{accepting?"Cerrar preguntas":"Abrir preguntas"}</button> <button className="feed-chip" disabled={busy} onClick={()=>void refresh()}>Actualizar</button><p role="status">{error|| (busy?"Cargando…":ready?(accepting?"Buzón abierto":"Buzón cerrado"):"")}</p></div></div><div className="feed-options">{["pending","answered","archived"].map((s,i)=><button key={s} className={"feed-chip "+(filter===s?"selected":"")} onClick={()=>setFilter(s)}>{["Pendientes","Respondidas","Archivadas"][i]}</button>)}</div>{ready&&rows.filter(q=>q.status===filter).map(q=><article key={q.id} className="feed-post"><div className="feed-post-content"><small>Anónimo · {new Date(q.created_at).toLocaleString("es-AR")}</small><p className="feed-text">{q.question}</p>{q.answer&&<p className="feed-text">{q.answer}</p>}{q.status==="pending"&&<><textarea aria-label="Respuesta" maxLength={4000} value={drafts[q.id]??""} onChange={e=>setDrafts(d=>({...d,[q.id]:e.target.value}))}/><button disabled={busy||!drafts[q.id]?.trim()} onClick={()=>{if(window.confirm("Publicar esta pregunta y respuesta?"))void refresh("moderate",{id:q.id,status:"answered",answer:drafts[q.id]})}}>Publicar respuesta</button></>}{q.status!=="archived"&&<button disabled={busy} onClick={()=>{if(window.confirm("Archivar esta pregunta?"))void refresh("moderate",{id:q.id,status:"archived"})}}>Archivar</button>}</div></article>)}</section>
+}
