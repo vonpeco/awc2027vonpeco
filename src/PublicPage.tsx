@@ -42,6 +42,7 @@ export default function PublicPage() {
   const [publication, setPublication] = useState<Publication | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [postId,setPostId]=useState(()=>new URLSearchParams(window.location.search).get("post")||"");
   const [section,setSection]=useState<"feed"|"challenges"|"ask">("feed");
   const [selectedChallenge, setSelectedChallenge] = useState("");
   const [selectedDifficulty, setSelectedDifficulty] = useState("all");
@@ -98,8 +99,8 @@ export default function PublicPage() {
 
   return <main className="public-shell">
     <MalBanner />
-    <nav className="public-challenge-tabs" aria-label="Secciones">{([["feed","Feed"],["challenges","Challenges"],["ask","Ask Peco"]] as const).map(([id,label])=><button key={id} type="button" className={section===id?"active":""} aria-pressed={section===id} onClick={()=>setSection(id)}>{label}</button>)}</nav>
-    {section==="feed"?<FeedTimeline posts={(publication.feedPosts??[]).filter(p=>p.visibility!=="private")}/>:section==="ask"?<AskPeco api={API} slug={slug}/>:<>
+    <nav className="public-challenge-tabs" aria-label="Secciones">{([["feed","Feed"],["challenges","Challenges"],["ask","Ask Peco"]] as const).map(([id,label])=><button key={id} type="button" className={section===id?"active":""} aria-pressed={section===id} onClick={()=>{setSection(id);if(postId){const u=new URL(window.location.href);u.searchParams.delete("post");window.history.replaceState(null,"",u);setPostId("")}}}>{label}</button>)}</nav>
+    {section==="feed"?<>{postId&&<div className="feed-shell"><button type="button" className="feed-chip" onClick={()=>{const u=new URL(window.location.href);u.searchParams.delete("post");window.history.replaceState(null,"",u);setPostId("")}}>← Volver al Feed</button>{!(publication.feedPosts??[]).some(p=>p.visibility==="public"&&p.id===postId)&&<p className="feed-empty">Esta publicación no está disponible.</p>}</div>}<FeedTimeline key={postId} posts={(publication.feedPosts??[]).filter(p=>p.visibility==="public"&&(!postId||p.id===postId))}/></>:section==="ask"?<AskPeco api={API} slug={slug}/>:<>
 
     {publication.challenges.length > 1 && <nav className="public-challenge-tabs" aria-label="Challenges">
       {publication.challenges.map(item => <button key={item.id} type="button" aria-pressed={selectedChallenge === item.id} className={selectedChallenge === item.id ? "active" : ""} onClick={() => {setSelectedChallenge(item.id);setSelectedCategory("");setSelectedDifficulty("all");}}>{item.name}</button>)}
