@@ -214,3 +214,26 @@
  .public-challenge-tabs button,.public-filters button{padding:9px 10px}
 }
 @media(max-width:380px){.public-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Compact desktop canvas; preserve readable challenge controls at native zoom. */
+@media(min-width:901px){
+ .public-shell{max-width:944px;padding:14px 21px 32px}
+ .public-header{height:34px}
+ .public-hero{margin:16px 0 12px;padding:19px 21px 16px}
+ .public-hero h1{font-size:26px}
+ .public-grid{gap:16px 12px}
+ .public-category{margin:18px 0 23px}
+ .public-challenge-heading{padding:16px 0 10px}
+ .public-stat,.public-stat-featured{padding:9px 11px}
+}
+.public-challenge-tabs button,.public-filters button{font-size:13px}
+.public-challenge-heading h2{font-size:23px}
+.public-challenge-description{font-size:13px;color:#b6b0bf}
+.public-section-kicker{font-size:11px}
+.public-stat-label{font-size:10px;letter-spacing:.8px}
+.public-stat strong{font-size:24px}
+.public-stat>small{font-size:11px;color:#aaa}
+.public-list-heading h2{font-size:20px}
+.public-list-heading>span,.public-category-heading>span{font-size:10px}
+.public-category-heading h3{font-size:15px}
+@media(max-width:620px){.public-stat-label{font-size:9px}.public-stat strong{font-size:21px}.public-stat>small{font-size:10px}.public-challenge-tabs button,.public-filters button{font-size:12px}}
