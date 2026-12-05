@@ -50,3 +50,12 @@
 .feed-timeline>.feed-picker{background:transparent;border:0;padding:0 10px}
 .feed-timeline .feed-picker .feed-options{padding:0}
 .feed-timeline .feed-picker .feed-chip{background:transparent;color:#c5abdf;border:1px solid #3a3146;border-radius:20px;padding:5px 10px;cursor:pointer}
+
+.feed-youtube{width:100%;max-width:560px;margin:10px 0}
+.feed-youtube-preview,.feed-youtube iframe{display:block;width:100%;aspect-ratio:16/9;border:1px solid #302a3c;border-radius:12px;overflow:hidden;background:#100e16;box-sizing:border-box}
+.feed-youtube-preview{position:relative;padding:0;cursor:pointer}
+.feed-youtube-preview img{display:block;width:100%;height:100%;object-fit:cover}
+.feed-youtube-play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:#121016dd;color:white}
+.feed-youtube-play svg{width:28px;height:28px}
+.feed-youtube-preview:hover .feed-youtube-play{background:#8055ad}
+.feed-youtube-source{display:inline-block;margin-top:5px;color:#a99db9;font-size:11px;text-decoration:none}
