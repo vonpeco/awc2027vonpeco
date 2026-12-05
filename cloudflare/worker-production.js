@@ -220,6 +220,29 @@ async function handleAsk(request, env, url, origin) {
   return json({error:"Acción inválida"},400,origin);
 }
 
+
+async function handleMedia(request, env, url, origin) {
+  if(request.method!=="POST" || !isAllowedOrigin(origin)) return json({error:"No autorizado"},403,origin);
+  if(!env.AWC_DB || !env.CLOUDINARY_CLOUD_NAME || !env.CLOUDINARY_API_KEY || !env.CLOUDINARY_API_SECRET) return json({error:"Multimedia no configurada"},503,origin);
+  const id=url.searchParams.get("id")||"";
+  if(!/^[a-f0-9]{32}$/.test(id)) return json({error:"No autorizado"},403,origin);
+  // Bound request size before parsing; the initial endpoint only checks credentials.
+  const reader=request.body?.getReader();
+  if(!reader) return json({error:"Solicitud inválida"},400,origin);
+  let raw="", size=0; const decoder=new TextDecoder();
+  while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>4096){await reader.cancel();return json({error:"Solicitud demasiado grande"},413,origin)}raw+=decoder.decode(value,{stream:true})}
+  raw+=decoder.decode();
+  let body;try{body=JSON.parse(raw)}catch{return json({error:"JSON inválido"},400,origin)}
+  const {action,updatedAt,auth}=body||{};
+  if(action!=="check" || typeof updatedAt!=="string" || !Number.isFinite(Date.parse(updatedAt)) || Math.abs(Date.now()-Date.parse(updatedAt))>60000) return json({error:"No autorizado"},403,origin);
+  const owner=await env.AWC_DB.prepare("SELECT auth_key FROM awc_workspaces WHERE id = ?").bind(id).first();
+  if(!owner || !safeEqual(auth,await signUpdate(owner.auth_key,0,updatedAt,"media:"+id,JSON.stringify({action})))) return json({error:"No autorizado"},403,origin);
+  const cloud=env.CLOUDINARY_CLOUD_NAME;
+  if(!/^[a-zA-Z0-9_-]+$/.test(cloud)) return json({error:"Configuración inválida"},503,origin);
+  const response=await fetch("https://api.cloudinary.com/v1_1/"+cloud+"/ping",{headers:{Authorization:"Basic "+btoa(env.CLOUDINARY_API_KEY+":"+env.CLOUDINARY_API_SECRET)},redirect:"error"});
+  return json(response.ok?{ok:true}:{error:"Cloudinary no disponible"},response.ok?200:502,origin);
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
@@ -229,6 +252,9 @@ export default {
       return new Response(null, { status: 204, headers: cors(origin) });
     }
 
+    if (url.pathname === "/api/media") {
+      try { return await handleMedia(request, env, url, origin); } catch { return json({error:"Multimedia no disponible"},500,origin); }
+    }
     if (url.pathname === "/api/ask") {
       try { return await handleAsk(request, env, url, origin); } catch { return json({error:"Ask Peco no disponible"},500,origin); }
     }
