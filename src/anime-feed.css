@@ -34,3 +34,5 @@
 .feed-empty{text-align:center;color:#9e95ac;padding:26px 8px;font-size:13px}
 .feed-composer button:focus-visible,.feed-composer input:focus-visible,.feed-composer textarea:focus-visible,.feed-post button:focus-visible{outline:2px solid #a575d9;outline-offset:3px}
 @media(max-width:600px){.feed-composer,.feed-post{padding:13px 10px;gap:10px}.feed-avatar{width:36px;height:36px;flex-basis:36px}.feed-composer textarea{font-size:16px;min-height:90px}.feed-chip span{max-width:130px}.feed-composer .feed-chip{font-size:11px;padding:4px 7px}.feed-submit small{font-size:10px}.feed-composer .feed-send{min-width:60px;padding:8px 14px}.feed-toolbar{gap:6px}.feed-byline small{font-size:10px}}
+
+.feed-media{display:block;width:auto;max-width:100%;max-height:480px;object-fit:contain;border:1px solid #302a3c;border-radius:12px;margin:10px 0;background:#100e16}.feed-picker select{max-width:100%;margin:6px 0;color:inherit;background:#211b2b;border:1px solid #3a3146;border-radius:6px;padding:5px}
