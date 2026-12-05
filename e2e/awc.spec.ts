@@ -1172,10 +1172,12 @@ test("Feed image attaches to a draft and displays behind the public spoiler cont
   const preview=page.getByRole("img",{name:"Vista previa del adjunto"});
   await expect(preview).toBeVisible();
   await expect.poll(()=>preview.evaluate((img:HTMLImageElement)=>img.naturalWidth)).toBeGreaterThan(0);
+  await page.getByRole("button",{name:/Etiquetas/}).click();
+  await page.getByLabel("Nueva etiqueta").fill("Cloudinary");
   await page.getByRole("button",{name:"Guardar borrador"}).click();
   await expect(page.getByText("Borradores (1)")).toBeVisible();
   const draft=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)!).feedPosts[0],workspaceKey);
-  expect(draft).toMatchObject({draft:true,visibility:"private",media});
+  expect(draft).toMatchObject({draft:true,visibility:"private",media,tags:["Cloudinary"]});
 
   await page.route(cloudOrigin+"/api/publication?slug=test-feed",route=>route.fulfill({json:{
     publication:{challenges:[],feedPosts:[draft,{...draft,id:"published",draft:false,visibility:"public",spoiler:true}]}
@@ -1183,6 +1185,7 @@ test("Feed image attaches to a draft and displays behind the public spoiler cont
   await page.goto("./share/test-feed");
   await expect(page.getByText("Mostrar spoiler")).toBeVisible();
   await expect(page.locator(".feed-post")).toHaveCount(1);
+  await expect(page.getByRole("button",{name:"#Cloudinary"})).toBeVisible();
   expect(publicRequests).toBe(0);
   await page.getByText("Mostrar spoiler").click();
   const image=page.getByRole("img",{name:"Imagen adjunta"});

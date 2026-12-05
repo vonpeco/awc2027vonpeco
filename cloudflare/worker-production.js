@@ -314,11 +314,11 @@ async function uploadImage(env, id, nonce, data, origin) {
 
   const now = Date.now();
   const cutoff = now-86400000;
-  await env.AWC_DB.prepare("DELETE FROM feed_media_uploads WHERE workspace_id=? AND attempted_at<=?").bind(id,cutoff).run();
+  await env.AWC_DB.prepare("DELETE FROM feed_media_uploads WHERE attempted_at<=?").bind(cutoff).run();
   const reservation = await env.AWC_DB.prepare(
-    "INSERT INTO feed_media_uploads(workspace_id,nonce,attempted_at) SELECT ?,?,? WHERE (SELECT COUNT(*) FROM feed_media_uploads WHERE workspace_id=? AND attempted_at>?)<20 ON CONFLICT(workspace_id,nonce) DO NOTHING RETURNING nonce"
-  ).bind(id,nonce,now,id,cutoff).first();
-  if(!reservation) return json({error:"La solicitud ya fue usada o alcanzaste el límite de 20 subidas cada 24 horas."},429,origin);
+    "INSERT INTO feed_media_uploads(workspace_id,nonce,attempted_at) SELECT ?,?,? WHERE (SELECT COUNT(*) FROM feed_media_uploads WHERE workspace_id=? AND attempted_at>?)<20 AND (SELECT COUNT(*) FROM feed_media_uploads WHERE attempted_at>?)<40 ON CONFLICT(workspace_id,nonce) DO NOTHING RETURNING nonce"
+  ).bind(id,nonce,now,id,cutoff,cutoff).first();
+  if(!reservation) return json({error:"La solicitud ya fue usada o se alcanzó el límite de subidas cada 24 horas."},429,origin);
 
   const publicId = "feed/"+id+"/"+crypto.randomUUID();
   const params = {
