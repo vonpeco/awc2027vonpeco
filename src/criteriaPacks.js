@@ -93,6 +93,7 @@ function normalizeCriterion(item = {}, index = 0) {
     status,
     validationResult: item.validationResult && typeof item.validationResult === "object" ? clone(item.validationResult) : null,
     assignedAnimeIds: Array.isArray(item.assignedAnimeIds) ? [...new Set(item.assignedAnimeIds.filter(Number.isFinite))] : [],
+    ...(item.candidateAnimeIds ? {candidateAnimeIds: normalizeCandidateAnimeIds(item.candidateAnimeIds, item.assignedAnimeIds)} : {}),
     notes: String(item.notes ?? ""),
     evidenceIds: Array.isArray(item.evidenceIds) ? [...new Set(item.evidenceIds.filter(value => typeof value === "string"))] : []
   };
@@ -126,6 +127,7 @@ export function mergeCriteriaPack(existingPack, importedPack) {
       difficulty: clone(old.difficulty ?? fresh.difficulty),
       validationResult: clone(old.validationResult ?? fresh.validationResult ?? null),
       assignedAnimeIds: clone(old.assignedAnimeIds ?? fresh.assignedAnimeIds),
+      candidateAnimeIds: normalizeCandidateAnimeIds(old.candidateAnimeIds ?? fresh.candidateAnimeIds, old.assignedAnimeIds ?? fresh.assignedAnimeIds),
       notes: old.notes ?? fresh.notes,
       evidenceIds: clone(old.evidenceIds ?? fresh.evidenceIds),
       automaticRule: old.automaticRule ?? fresh.automaticRule,
@@ -148,4 +150,15 @@ export function classifyCriterionValidation(mode, automaticRule) {
   if (!VALID_MODES.has(mode)) throw new Error("Modo de validación inválido.");
   if (mode === "automatic" && !automaticRule) throw new Error("Un criterio automático necesita una regla.");
   return { validationMode: mode, automaticRule: automaticRule ? clone(automaticRule) : null };
+}
+
+
+export function normalizeCandidateAnimeIds(value, assigned = []) {
+  if (!Array.isArray(value)) return [];
+  const assignedIds = new Set(Array.isArray(assigned) ? assigned : []);
+  return [...new Set(value.filter(id => Number.isSafeInteger(id) && id > 0 && !assignedIds.has(id)))];
+}
+
+export function validCandidateAnimeIds(value, assigned) {
+  return value === undefined || (Array.isArray(value) && normalizeCandidateAnimeIds(value, assigned).length === value.length);
 }

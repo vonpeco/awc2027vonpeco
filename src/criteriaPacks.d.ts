@@ -8,3 +8,5 @@ export function mergeCriteriaPack(existingPack: CriteriaPack, importedPack: Crit
 export function classifyCriterionValidation(mode: "automatic" | "manual" | "mixed", automaticRule?: RuleGroup | null): {
   validationMode: "automatic" | "manual" | "mixed"; automaticRule: RuleGroup | null;
 };
+export function normalizeCandidateAnimeIds(value: unknown, assigned?: unknown): number[];
+export function validCandidateAnimeIds(value: unknown, assigned?: unknown): boolean;

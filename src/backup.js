@@ -1,3 +1,4 @@
+import { validCandidateAnimeIds } from "./criteriaPacks.js";
 import { isFeedPost } from "./animeFeed.js";
 
 export function isValidDateOnly(value) {
@@ -32,6 +33,7 @@ function validateWorkspaceRelations(data, checks) {
         typeof item.sourceText !== "string" || !["automatic", "manual", "mixed"].includes(item.validationMode) ||
         !Array.isArray(item.difficulty) || item.difficulty.some(value => !["easy", "medium", "hard"].includes(value)) ||
         !Array.isArray(item.assignedAnimeIds) || item.assignedAnimeIds.some(id => !Number.isInteger(id) || id <= 0) ||
+        !validCandidateAnimeIds(item.candidateAnimeIds, item.assignedAnimeIds) ||
         !Array.isArray(item.evidenceIds) || item.evidenceIds.some(id => typeof id !== "string") ||
         !["not_started", "in_progress", "completed", "pending_validation"].includes(item.status)))
   );

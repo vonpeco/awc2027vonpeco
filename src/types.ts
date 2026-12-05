@@ -144,6 +144,7 @@ export interface CriteriaPack {
     status: "not_started" | "in_progress" | "completed" | "pending_validation";
     validationResult?: ValidationResult | null;
     assignedAnimeIds: number[];
+    candidateAnimeIds?: number[];
     notes: string;
     evidenceIds: string[];
     retired?: boolean;
