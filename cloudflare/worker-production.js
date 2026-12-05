@@ -7,7 +7,7 @@ function isAllowedOrigin(origin) {
 function cors(origin) {
   return {
     ...(isAllowedOrigin(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
-    "Access-Control-Allow-Methods": "GET, PUT, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, PUT, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin"
@@ -178,6 +178,48 @@ async function handleWorkspace(request, env, url, origin) {
   return json({ version: updated.version, updatedAt: body.updatedAt }, 200, origin);
 }
 
+async function handleAsk(request, env, url, origin) {
+  if (!env.AWC_DB) return json({error:"Servicio no disponible"},503,origin);
+  const db=env.AWC_DB, slug=url.searchParams.get("slug")||"";
+  if (!/^[a-z0-9-]{3,48}$/.test(slug)) return json({error:"Identificador inválido"},400,origin);
+  const owner=await db.prepare("SELECT p.workspace_id,w.auth_key FROM awc_publications p JOIN awc_workspaces w ON w.id=p.workspace_id WHERE p.slug=?").bind(slug).first();
+  if (!owner) return json({error:"No disponible"},404,origin);
+  const settings=await db.prepare("SELECT accepting FROM ask_settings WHERE slug=?").bind(slug).first();
+  if(request.method==="GET"){
+    const rows=await db.prepare("SELECT id,question,answer,answered_at FROM ask_questions WHERE slug=? AND status='answered' ORDER BY answered_at DESC LIMIT 100").bind(slug).all();
+    return json({accepting:settings?.accepting===1,questions:rows.results},200,origin);
+  }
+  if(request.method!=="POST" || !isAllowedOrigin(origin)) return json({error:"Solicitud no permitida"},403,origin);
+  const raw=await request.text();
+  if(raw.length>16000) return json({error:"Solicitud demasiado grande"},413,origin);
+  let body;try{body=JSON.parse(raw)}catch{return json({error:"JSON inválido"},400,origin)}
+  if(body?.action==="submit"){
+    if(settings?.accepting!==1) return json({error:"Preguntas cerradas"},403,origin);
+    const question=typeof body.question==="string"?body.question.trim():"";
+    if(!question||question.length>1000||body.website) return json({error:"Pregunta inválida"},400,origin);
+    const cutoff=new Date(Date.now()-60000).toISOString();
+    const inserted=await db.prepare("INSERT INTO ask_questions(id,slug,question,created_at) SELECT ?,?,?,? WHERE (SELECT COUNT(*) FROM ask_questions WHERE slug=? AND created_at>?)<10 RETURNING id").bind(crypto.randomUUID(),slug,question,new Date().toISOString(),slug,cutoff).first();
+    return inserted?json({ok:true},201,origin):json({error:"Demasiadas preguntas. Intentá más tarde."},429,origin);
+  }
+  const {action,updatedAt,auth,data}=body||{};
+  if(typeof updatedAt!=="string"||!Number.isFinite(Date.parse(updatedAt))||Math.abs(Date.now()-Date.parse(updatedAt))>60000||!safeEqual(auth,await signUpdate(owner.auth_key,0,updatedAt,"ask:"+slug,JSON.stringify({action,data})))) return json({error:"No autorizado"},403,origin);
+  if(action==="inbox"){
+    const rows=await db.prepare("SELECT id,question,answer,status,created_at,answered_at FROM ask_questions WHERE slug=? ORDER BY created_at DESC LIMIT 200").bind(slug).all();
+    return json({accepting:settings?.accepting===1,questions:rows.results},200,origin);
+  }
+  if(action==="settings"&&typeof data?.accepting==="boolean"){
+    await db.prepare("INSERT INTO ask_settings(slug,accepting) VALUES (?,?) ON CONFLICT(slug) DO UPDATE SET accepting=excluded.accepting").bind(slug,data.accepting?1:0).run();
+    return json({ok:true},200,origin);
+  }
+  if(action==="moderate"&&typeof data?.id==="string"&&["answered","archived"].includes(data.status)){
+    const answer=typeof data.answer==="string"?data.answer.trim():"";
+    if(data.status==="answered"&&(!answer||answer.length>4000))return json({error:"Respuesta inválida"},400,origin);
+    const row=await db.prepare("UPDATE ask_questions SET status=?,answer=?,answered_at=? WHERE slug=? AND id=? RETURNING id").bind(data.status,data.status==="answered"?answer:null,data.status==="answered"?new Date().toISOString():null,slug,data.id).first();
+    return json(row?{ok:true}:{error:"Pregunta inexistente"},row?200:404,origin);
+  }
+  return json({error:"Acción inválida"},400,origin);
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
@@ -187,6 +229,9 @@ export default {
       return new Response(null, { status: 204, headers: cors(origin) });
     }
 
+    if (url.pathname === "/api/ask") {
+      try { return await handleAsk(request, env, url, origin); } catch { return json({error:"Ask Peco no disponible"},500,origin); }
+    }
     if (url.pathname === "/api/publication") {
       try { return await handlePublication(request, env, url, origin); }
       catch { return json({ error: "No se pudo acceder a la publicación." }, 500, origin); }
