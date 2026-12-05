@@ -237,3 +237,10 @@
 .public-list-heading>span,.public-category-heading>span{font-size:10px}
 .public-category-heading h3{font-size:15px}
 @media(max-width:620px){.public-stat-label{font-size:9px}.public-stat strong{font-size:21px}.public-stat>small{font-size:10px}.public-challenge-tabs button,.public-filters button{font-size:12px}}
+
+/* Unified violet accents */
+.public-shell{--pub-accent:#a575d9}
+.public-challenge-tabs button.active,.public-filters button.active{color:var(--pub-accent);border-bottom-color:var(--pub-accent);font-weight:700}
+.public-progress-track i{background:var(--pub-accent)}
+.public-challenge-heading h2,.public-category-heading h3,.public-stat strong,.public-section-kicker,.public-criterion-number span{color:var(--pub-accent);font-weight:700}
+.public-anime-title{font-weight:600}
