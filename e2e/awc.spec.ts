@@ -17,6 +17,13 @@ async function mockMal(page) {
   }));
 }
 
+async function openChallenges(page) {
+  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  const openButton = page.locator(".challenge-row .command-actions button").first();
+  await expect(openButton).toBeVisible();
+  await openButton.click();
+}
+
 test.beforeEach(async ({ page }) => {
   await mockMal(page);
 });
@@ -33,7 +40,7 @@ test("dashboard and navigation load without enabling MAL writes", async ({ page 
   await page.goto("./");
   await expect(page.getByRole("heading", { name: "Tu challenge, a tu manera." })).toBeVisible();
   await expect(page.getByText("MAL · SOLO LECTURA")).toBeVisible();
-  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await openChallenges(page);
   await expect(page.getByRole("heading", { name: "Tus misiones", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Import" }).click();
   await expect(page.getByRole("heading", { name: "Respaldo de tu espacio AWC" })).toBeVisible();
@@ -42,7 +49,7 @@ test("dashboard and navigation load without enabling MAL writes", async ({ page 
 
 test("local workspace survives reload and exports a valid backup", async ({ page }) => {
   await page.goto("./");
-  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await openChallenges(page);
 
   await page.getByRole("button", { name: /Categoría/ }).click();
   await page.getByPlaceholder("Nombre de la categoría").fill("QA personal");
@@ -56,7 +63,7 @@ test("local workspace survives reload and exports a valid backup", async ({ page
 
   await expect(page.getByText("Misión de prueba E2E")).toBeVisible();
   await page.reload();
-  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await openChallenges(page);
   await expect(page.getByText("Misión de prueba E2E")).toBeVisible();
 
   await page.getByRole("button", { name: "Import" }).click();
@@ -78,7 +85,7 @@ test("local workspace survives reload and exports a valid backup", async ({ page
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(backup))
   });
-  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await openChallenges(page);
   await expect(page.getByText("Misión de prueba E2E")).toBeVisible();
 });
 
@@ -138,14 +145,14 @@ test("custom command bundles export and import without altering MAL", async ({ p
       mimeType: "application/json",
       buffer: Buffer.from(JSON.stringify(bundle))
     });
-  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await openChallenges(page);
   await expect(page.getByText("Perfiles y comandos importados.")).toBeVisible();
   expect(malMutations).toEqual([]);
 });
 
 test("mission status and text filters narrow the mission list", async ({ page }) => {
   await page.goto("./");
-  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await openChallenges(page);
 
   await page.getByRole("button", { name: /Categoría/ }).click();
   await page.getByPlaceholder("Nombre de la categoría").fill("Filtro QA");
@@ -197,7 +204,7 @@ test("locally edited anime dates persist after reload and never write to MAL", a
   }));
 
   await page.goto("./");
-  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await openChallenges(page);
   await page.getByRole("button", { name: /Categoría/ }).click();
   await page.getByPlaceholder("Nombre de la categoría").fill("Fechas QA");
   await page.getByRole("button", { name: "Crear categoría" }).click();
@@ -217,7 +224,7 @@ test("locally edited anime dates persist after reload and never write to MAL", a
   await mission.getByRole("button", { name: "Guardar fechas" }).click();
 
   await page.reload();
-  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await openChallenges(page);
   const reloadedMission = page.locator(".mission-card").filter({ hasText: "Misión fechas personalizadas" });
   await reloadedMission.getByRole("button", { name: "Fechas" }).click();
   await expect(reloadedMission.locator(".date-editor input[type=date]").nth(0)).toHaveValue("2009-04-06");
@@ -228,7 +235,7 @@ test("locally edited anime dates persist after reload and never write to MAL", a
 
 test("editing one linked rule detaches it without changing the source rule", async ({ page }) => {
   await page.goto("./");
-  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await openChallenges(page);
   await page.getByRole("button", { name: /Categoría/ }).click();
   await page.getByPlaceholder("Nombre de la categoría").fill("Plantillas QA");
   await page.getByRole("button", { name: "Crear categoría" }).click();
@@ -291,7 +298,7 @@ test("PWA keeps the cached workspace and MAL entries available offline", async (
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
 
-  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await openChallenges(page);
   await page.getByRole("button", { name: /Categoría/ }).click();
   await page.getByPlaceholder("Nombre de la categoría").fill("Offline QA");
   await page.getByRole("button", { name: "Crear categoría" }).click();
@@ -317,7 +324,7 @@ test("PWA keeps the cached workspace and MAL entries available offline", async (
   await expect(page.getByRole("heading", { name: "Tu challenge, a tu manera." })).toBeVisible();
   await expect(page.getByText("Conexión pendiente")).toBeVisible();
   await expect(page.getByText(/Sin conexión/)).toBeVisible();
-  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await openChallenges(page);
   const offlineMission = page.locator(".mission-card").filter({ hasText: "Misión disponible offline" });
   await expect(offlineMission).toContainText("Fullmetal Alchemist: Brotherhood");
   expect(malMutations).toEqual([]);
@@ -327,7 +334,7 @@ test("PWA keeps the cached workspace and MAL entries available offline", async (
 
 test("updating a linked template propagates the new rule to every linked mission", async ({ page }) => {
   await page.goto("./");
-  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await openChallenges(page);
   await page.getByRole("button", { name: /Categoría/ }).click();
   await page.getByPlaceholder("Nombre de la categoría").fill("Propagación QA");
   await page.getByRole("button", { name: "Crear categoría" }).click();
@@ -399,7 +406,7 @@ test("command profiles, favorites and mobile quick access work at narrow width",
   await expect(commandPanel.locator(".command-row").filter({ hasText: "Acceso QA móvil editado" })).toHaveCount(1);
   command = commandPanel.locator(".command-row").filter({ hasText: "Acceso QA móvil editado" });
   await command.getByRole("button", { name: "☆" }).click();
-  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await openChallenges(page);
   await page.getByRole("button", { name: "Abrir acceso rápido" }).click();
   await expect(page.locator(".quick-menu")).toContainText("Acceso QA móvil");
   const widths = await page.evaluate(() => ({ viewport: innerWidth, document: document.documentElement.scrollWidth }));
@@ -409,7 +416,7 @@ test("command profiles, favorites and mobile quick access work at narrow width",
 
 test("manual validation, comments, statistics and activity filters stay consistent", async ({ page }) => {
   await page.goto("./");
-  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await openChallenges(page);
   await page.getByRole("button", { name: /Categoría/ }).click();
   await page.getByPlaceholder("Nombre de la categoría").fill("Validación QA");
   await page.getByRole("button", { name: "Crear categoría" }).click();
@@ -446,7 +453,7 @@ test("manual validation, comments, statistics and activity filters stay consiste
 
 test("custom missions and categories can be edited and deleted", async ({ page }) => {
   await page.goto("./");
-  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await openChallenges(page);
   await page.getByRole("button", { name: /Categoría/ }).click();
   await page.getByPlaceholder("Nombre de la categoría").fill("CRUD QA");
   await page.getByRole("button", { name: "Crear categoría" }).click();
@@ -475,7 +482,7 @@ test("custom missions and categories can be edited and deleted", async ({ page }
 
 test("invalid backup import is rejected without replacing the current workspace", async ({ page }) => {
   await page.goto("./");
-  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await openChallenges(page);
   await page.getByRole("button", { name: /Categoría/ }).click();
   await page.getByPlaceholder("Nombre de la categoría").fill("Backup seguro QA");
   await page.getByRole("button", { name: "Crear categoría" }).click();
@@ -491,7 +498,7 @@ test("invalid backup import is rejected without replacing the current workspace"
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify({ format: "wrong-format", version: 99 }))
   });
-  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await openChallenges(page);
   await expect(page.getByText("Misión que debe conservarse")).toBeVisible();
   await expect(page.locator(".category-block").filter({ hasText: "Backup seguro QA" })).toBeVisible();
 });
@@ -512,7 +519,7 @@ test("reusing an anime across missions requires confirmation and records assignm
   }));
 
   await page.goto("./");
-  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await openChallenges(page);
   await page.getByRole("button", { name: /Categoría/ }).click();
   await page.getByPlaceholder("Nombre de la categoría").fill("Asignación QA");
   await page.getByRole("button", { name: "Crear categoría" }).click();
@@ -556,7 +563,7 @@ test("an anime found by MAL ID outside the personal list is added only to the lo
   }));
 
   await page.goto("./");
-  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await openChallenges(page);
   await page.getByRole("button", { name: /Categoría/ }).click();
   await page.getByPlaceholder("Nombre de la categoría").fill("MAL ID QA");
   await page.getByRole("button", { name: "Crear categoría" }).click();
@@ -594,7 +601,7 @@ test("global and profile-specific commands stay in their intended profiles", asy
   await commandPanel.locator(".form-panel select").last().selectOption("global");
   await commandPanel.getByRole("button", { name: "Guardar comando" }).click();
 
-  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await openChallenges(page);
   await page.getByRole("button", { name: "Abrir acceso rápido" }).click();
   await expect(page.locator(".quick-menu")).toContainText("Solo Perfil QA");
   await expect(page.locator(".quick-menu")).toContainText("Comando global QA");
@@ -602,7 +609,7 @@ test("global and profile-specific commands stay in their intended profiles", asy
 
   await page.locator("button.nav").filter({ hasText: "Settings" }).click();
   await profiles.locator("select").first().selectOption({ label: "General" });
-  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await openChallenges(page);
   await page.getByRole("button", { name: "Abrir acceso rápido" }).click();
   await expect(page.locator(".quick-menu")).not.toContainText("Solo Perfil QA");
   await expect(page.locator(".quick-menu")).toContainText("Comando global QA");
@@ -611,7 +618,7 @@ test("global and profile-specific commands stay in their intended profiles", asy
 
 test("a valid official pack preserves personal content and protects/restores official missions", async ({ page }) => {
   await page.goto("./");
-  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await openChallenges(page);
   await page.getByRole("button", { name: /Categoría/ }).click();
   await page.getByPlaceholder("Nombre de la categoría").fill("Categoría personal preservada");
   await page.getByRole("button", { name: "Crear categoría" }).click();
@@ -651,7 +658,7 @@ test("a valid official pack preserves personal content and protects/restores off
     buffer: Buffer.from(JSON.stringify(pack))
   });
 
-  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await openChallenges(page);
   await expect(page.getByText("Misión personal preservada")).toBeVisible();
   const officialCategory = page.locator(".category-block").filter({ hasText: "Categoría oficial QA" });
   await expect(officialCategory).toContainText("OFICIAL · PROTEGIDA");
@@ -686,7 +693,7 @@ test("mixed validation requires both the automatic match and manual confirmation
   }));
 
   await page.goto("./");
-  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await openChallenges(page);
   await page.getByRole("button", { name: /Categoría/ }).click();
   await page.getByPlaceholder("Nombre de la categoría").fill("Mixto QA");
   await page.getByRole("button", { name: "Crear categoría" }).click();
@@ -726,7 +733,7 @@ test("nested AND/OR rule groups evaluate their own combinators in the browser", 
   }));
 
   await page.goto("./");
-  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await openChallenges(page);
   await page.getByRole("button", { name: /Categoría/ }).click();
   await page.getByPlaceholder("Nombre de la categoría").fill("Grupos lógicos QA");
   await page.getByRole("button", { name: "Crear categoría" }).click();
@@ -760,7 +767,7 @@ test("nested AND/OR rule groups evaluate their own combinators in the browser", 
 
 test("malformed backup import is rejected without replacing the current workspace", async ({ page }) => {
   await page.goto("./");
-  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await openChallenges(page);
   await page.getByRole("button", { name: /Categoría/ }).click();
   await page.getByPlaceholder("Nombre de la categoría").fill("Backup intacto QA");
   await page.getByRole("button", { name: "Crear categoría" }).click();
@@ -782,7 +789,7 @@ test("malformed backup import is rejected without replacing the current workspac
     }))
   });
   await expect(page.locator(".notice")).toBeVisible();
-  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await openChallenges(page);
   await expect(page.getByText("No reemplazar esta misión")).toBeVisible();
   await expect(page.getByText("Inválida")).toHaveCount(0);
 });
@@ -803,7 +810,7 @@ test("unknown MAL data keeps an automatic requirement pending after refresh", as
   }));
 
   await page.goto("./");
-  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await openChallenges(page);
   await page.getByRole("button", { name: /Categoría/ }).click();
   await page.getByPlaceholder("Nombre de la categoría").fill("Datos pendientes QA");
   await page.getByRole("button", { name: "Crear categoría" }).click();
@@ -885,7 +892,7 @@ test("MAL list pagination loads every page into the local anime picker", async (
   });
 
   await page.goto("./");
-  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await openChallenges(page);
   await page.getByRole("button", { name: /Categoría/ }).click();
   await page.getByPlaceholder("Nombre de la categoría").fill("Paginación MAL QA");
   await page.getByRole("button", { name: "Crear categoría" }).click();
@@ -997,7 +1004,7 @@ test("cloud sync UI uploads only encrypted workspace data", async ({ page }) => 
   });
 
   await page.goto("./");
-  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await openChallenges(page);
   await page.getByRole("button", { name: /Categoría/ }).click();
   await page.getByPlaceholder("Nombre de la categoría").fill("Cifrado QA");
   await page.getByRole("button", { name: "Crear categoría" }).click();
@@ -1052,7 +1059,7 @@ test("cloud sync surfaces local/remote conflicts and requires a choice before up
   });
 
   await page.goto("./");
-  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await openChallenges(page);
   await page.getByRole("button", { name: /Categoría/ }).click();
   await page.getByPlaceholder("Nombre de la categoría").fill("Conflicto local QA");
   await page.getByRole("button", { name: "Crear categoría" }).click();
@@ -1121,7 +1128,7 @@ test("cloud sync restores and decrypts a newer remote workspace on a clean devic
   await page.getByPlaceholder("ID.secreto · pegá tu código en otro dispositivo").fill(id + "." + secret);
   await page.getByRole("button", { name: "Guardar código" }).click();
   await expect(page.locator(".cloud-status")).toContainText("Espacio restaurado desde la nube · versión 2");
-  await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  await openChallenges(page);
   await expect(page.getByText("Misión recuperada desde la nube")).toBeVisible();
   expect(methods).toEqual(["GET"]);
 });
