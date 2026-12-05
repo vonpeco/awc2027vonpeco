@@ -1,3 +1,5 @@
+import AnimeFeed, { type FeedPost } from "./AnimeFeed";
+import { publicFeed } from "./animeFeed.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Challenge, Mission, ValidationRule, ValidationResult, RuleCondition, RuleGroup, RuleOperator, CriteriaPack } from "./types";
 import { createSyncCode, decryptWorkspace, deriveWorkspaceAuthKey, encryptWorkspace, hashWorkspaceSnapshot, parseSyncCode, signWorkspaceUpdate, type CloudWorkspaceRecord } from "./cloudSync.js";
@@ -14,7 +16,7 @@ import { calculateMissionProgress, calculateObjectiveProgress, checkAnimeReuse }
 import { NINETIES_CRITERIA, NINETIES_DIFFICULTIES } from "./ninetyCriteria";
 
 type Entry = { node?: { id: number; title: string; type?: string; media_type?: string; alternative_titles?: { en?: string; ja?: string; synonyms?: string[] }; status?: string; rating?: string; nsfw?: string; rank?: number; num_scoring_users?: number; average_episode_duration?: number; start_date?: string; start_season?: { year?: number; season?: string }; num_episodes?: number; genres?: Array<{name?:string}>; studios?: Array<{name?:string}>; source?: string; mean?: number; num_list_users?: number; popularity?: number; main_picture?: { medium?: string } }; list_status?: { status?: string; score?: number; num_episodes_watched?: number; start_date?: string | null; finish_date?: string | null; updated_at?: string }; };
-type Section = "Dashboard" | "Config" | "Challenges" | "Stats" | "Import" | "Settings";
+type Section = "Anime Feed" | "Dashboard" | "Config" | "Challenges" | "Stats" | "Import" | "Settings";
 type Category = { id: string; challengeId?: string; name: string; kind: "official"|"custom"; order: number; description?: string };
 type RuleTemplate = { id:string; name:string; rule:ValidationRule; createdAt:string };
 type ActivityEntry = { id:string; challengeId?:string; type:"mission"|"category"|"assignment"|"validation"|"backup"|"official"|"template"|"date"|"command"|"challenge"; title:string; detail:string; at:string; kind?:string; missionId?:string; categoryId?:string; animeId?:number };
@@ -23,7 +25,7 @@ type CommandAction = "navigate"|"sync"|"new-mission"|"new-category"|"backup"|"co
 type CommandProfile = { id:string; name:string; description?:string };
 type QuickCommand = { id:string; name:string; action:CommandAction; target?:Section; scope:"global"|"profile"; profileId?:string; favorite:boolean; payload?:string };
 type CloudConflict = { version:number; record:CloudWorkspaceRecord };
-const sections: {name:Section;icon:string}[] = [{name:"Dashboard",icon:"⌂"},{name:"Config",icon:"⚙"},{name:"Challenges",icon:"▦"},{name:"Stats",icon:"◷"},{name:"Import",icon:"⇧"},{name:"Settings",icon:"☷"}];
+const sections: {name:Section;icon:string}[] = [{name:"Anime Feed",icon:"▤"},{name:"Dashboard",icon:"⌂"},{name:"Config",icon:"⚙"},{name:"Challenges",icon:"▦"},{name:"Stats",icon:"◷"},{name:"Import",icon:"⇧"},{name:"Settings",icon:"☷"}];
 const isPreviewHost = window.location.hostname.startsWith("awc2027vonpeco-preview-");
 const workerUrl = isPreviewHost || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" ? "https://mal-awc2027-staging.madcapsoru.workers.dev" : "https://mal-awc2027.madcapsoru.workers.dev";
 const cloudWorkerUrl = isPreviewHost || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
@@ -115,6 +117,7 @@ export default function App() {
   const [lastSync,setLastSync] = useState("");
   const [allCategories,setAllCategories] = useState<Category[]>([]);
   const [allMissions,setAllMissions] = useState<Mission[]>([]);
+  const [feedPosts,setFeedPosts] = useState<FeedPost[]>([]);
   const [challenges,setChallenges] = useState<Challenge[]>([]);
   const [criteriaPacks,setCriteriaPacks] = useState<CriteriaPack[]>([]);
   const [criteriaDifficultyDraft,setCriteriaDifficultyDraft] = useState<"easy"|"medium"|"hard">("easy");
@@ -199,6 +202,7 @@ export default function App() {
         setExternalEntries(parsed.externalEntries ?? []);
         setEntries(parsed.cachedEntries ?? []);
         setRuleTemplates(parsed.ruleTemplates ?? []);
+        setFeedPosts(Array.isArray(parsed.feedPosts)?parsed.feedPosts:[]);
         setCriteriaPacks(Array.isArray(parsed.criteriaPacks)?parsed.criteriaPacks:[]);
         setActivityLog(migrated.activityLog);
         setDateOverrides(isRecord(parsed.dateOverrides)?parsed.dateOverrides as Record<string,DateOverride>:{});
@@ -226,11 +230,11 @@ export default function App() {
   useEffect(() => {
     if(!storageReady||!storageWritable)return;
     try {
-      localStorage.setItem(storageKey,JSON.stringify({categories:allCategories,missions:allMissions,challenges,activeChallengeId,criteriaPacks,externalEntries,cachedEntries:entries,ruleTemplates,activityLog,dateOverrides,profiles,activeProfileId,commands,syncCode,cloudVersion,lastSyncedSnapshot}));
+      localStorage.setItem(storageKey,JSON.stringify({categories:allCategories,missions:allMissions,challenges,activeChallengeId,criteriaPacks,feedPosts,externalEntries,cachedEntries:entries,ruleTemplates,activityLog,dateOverrides,profiles,activeProfileId,commands,syncCode,cloudVersion,lastSyncedSnapshot}));
     } catch {
       setNotice("No se pudieron guardar los cambios en este navegador.");
     }
-  },[allCategories,allMissions,challenges,activeChallengeId,criteriaPacks,externalEntries,entries,ruleTemplates,activityLog,dateOverrides,profiles,activeProfileId,commands,syncCode,cloudVersion,lastSyncedSnapshot,storageReady,storageWritable]);
+  },[allCategories,allMissions,challenges,activeChallengeId,criteriaPacks,feedPosts,externalEntries,entries,ruleTemplates,activityLog,dateOverrides,profiles,activeProfileId,commands,syncCode,cloudVersion,lastSyncedSnapshot,storageReady,storageWritable]);
 
   async function loadAnime() {
     setLoading(true); setError("");
@@ -568,7 +572,7 @@ export default function App() {
     setAllMissions(old=>[...old,mission]); addActivity("mission","Misión creada",mission.title,{missionId}); setMissionTitle(""); setMissionDescription(""); setSelectedAnime([]); setMissionObjectivesDraft([]);setShowMissionForm(false); setNotice("Misión creada. La asignación de anime quedó bajo tu control.");
   }
   function workspacePayload() {
-    return {categories:allCategories,missions:allMissions,challenges,activeChallengeId,criteriaPacks,externalEntries,cachedEntries:entries,ruleTemplates,activityLog,dateOverrides,profiles,activeProfileId,commands};
+    return {categories:allCategories,missions:allMissions,challenges,activeChallengeId,criteriaPacks,feedPosts,externalEntries,cachedEntries:entries,ruleTemplates,activityLog,dateOverrides,profiles,activeProfileId,commands};
   }
   function applyWorkspacePayload(value:unknown) {
     if(!isRecord(value)||!Array.isArray(value.categories)||!Array.isArray(value.missions)||!Array.isArray(value.externalEntries)||!Array.isArray(value.cachedEntries))throw new Error("El espacio remoto no contiene una estructura AWC válida.");
@@ -582,6 +586,7 @@ export default function App() {
     setAllCategories(migrated.categories.map((category:any,index:number)=>({...category,kind:category.kind==="official"?"official":"custom",order:typeof category.order==="number"?category.order:index})));
     setAllMissions(migrated.missions);setExternalEntries(value.externalEntries);setEntries(error?value.cachedEntries:entries);
     setRuleTemplates(Array.isArray(value.ruleTemplates)?value.ruleTemplates:[]);
+    setFeedPosts(Array.isArray(value.feedPosts)?value.feedPosts as FeedPost[]:[]);
     setCriteriaPacks(Array.isArray(value.criteriaPacks)?value.criteriaPacks as CriteriaPack[]:[]);
     setActivityLog(migrated.activityLog);
     setDateOverrides(isRecord(value.dateOverrides)?value.dateOverrides as Record<string,DateOverride>:{});
@@ -622,7 +627,7 @@ export default function App() {
       }).filter(category=>category.criteria.length>0);
       return {id:challenge.id,name:challenge.name,year:challenge.year,description:challenge.description,categories};
     });
-    const publication={title:"Anime Challenges",updatedAt:new Date().toISOString(),challenges:publicChallenges};
+    const publication={title:"Anime Challenges",updatedAt:new Date().toISOString(),challenges:publicChallenges,feedPosts:publicFeed(feedPosts)};
     const serialized=JSON.stringify(publication);
     if(serialized.length>500000){setPublicStatus("La publicación es demasiado grande. Reducí la cantidad de consignas o anime asignados.");return;}
     setPublicStatus("Publicando una copia pública independiente...");
@@ -645,7 +650,7 @@ export default function App() {
       const remote=await response.json();
       if(!response.ok)throw new Error(remote.error||"No se pudo consultar la sincronización.");
       const snapshot=await hashWorkspaceSnapshot(JSON.stringify(workspacePayload()));
-      const localEmpty=allMissions.length===0&&allCategories.length===0&&criteriaPacks.length===0&&challenges.every(item=>["awc-2027","90s-decade"].includes(item.id))&&externalEntries.length===0&&ruleTemplates.length===0&&activityLog.length===0&&Object.keys(dateOverrides).length===0&&profiles.length===1&&profiles[0].id==="general"&&activeProfileId==="general"&&commands.length===4&&commands.every(command=>{const defaults=[{id:"cmd-dashboard",name:"Inicio",action:"navigate",target:"Dashboard",scope:"global",favorite:true},{id:"cmd-challenges",name:"Misiones",action:"navigate",target:"Challenges",scope:"global",favorite:true},{id:"cmd-sync",name:"Actualizar MAL (solo lectura)",action:"sync",scope:"global",favorite:true},{id:"cmd-backup",name:"Respaldos",action:"backup",scope:"global",favorite:false}];const original=defaults.find(item=>item.id===command.id);return !!original&&(command.name===original.name||(command.id==="cmd-sync"&&command.name==="Sincronizar MAL"))&&command.action===original.action&&command.target===original.target&&command.scope===original.scope&&command.favorite===original.favorite;});
+      const localEmpty=feedPosts.length===0&&allMissions.length===0&&allCategories.length===0&&criteriaPacks.length===0&&challenges.every(item=>["awc-2027","90s-decade"].includes(item.id))&&externalEntries.length===0&&ruleTemplates.length===0&&activityLog.length===0&&Object.keys(dateOverrides).length===0&&profiles.length===1&&profiles[0].id==="general"&&activeProfileId==="general"&&commands.length===4&&commands.every(command=>{const defaults=[{id:"cmd-dashboard",name:"Inicio",action:"navigate",target:"Dashboard",scope:"global",favorite:true},{id:"cmd-challenges",name:"Misiones",action:"navigate",target:"Challenges",scope:"global",favorite:true},{id:"cmd-sync",name:"Actualizar MAL (solo lectura)",action:"sync",scope:"global",favorite:true},{id:"cmd-backup",name:"Respaldos",action:"backup",scope:"global",favorite:false}];const original=defaults.find(item=>item.id===command.id);return !!original&&(command.name===original.name||(command.id==="cmd-sync"&&command.name==="Sincronizar MAL"))&&command.action===original.action&&command.target===original.target&&command.scope===original.scope&&command.favorite===original.favorite;});
       const decision=decideCloudSync({remoteVersion:remote.version,localVersion:cloudVersion,localSnapshot:snapshot,lastSyncedSnapshot,localEmpty,hasRemoteRecord:!!remote.record});
       if(decision==="already-synced"){setCloudStatus("Ya está sincronizado · versión "+remote.version);return;}
       if(decision==="upload"){await uploadCloud(remote.version,code);return;}
@@ -868,7 +873,7 @@ export default function App() {
   }
   function exportBackup() {
     if(!storageWritable){setNotice("El respaldo se deshabilitó porque los datos locales no pudieron validarse. Importá una copia válida para recuperar el guardado.");return;}
-    const backup=createBackupPayload({categories:allCategories,missions:allMissions,challenges,activeChallengeId,criteriaPacks,externalEntries,cachedEntries:entries,ruleTemplates,activityLog,dateOverrides,profiles,activeProfileId,commands});
+    const backup=createBackupPayload({categories:allCategories,missions:allMissions,challenges,activeChallengeId,criteriaPacks,feedPosts,externalEntries,cachedEntries:entries,ruleTemplates,activityLog,dateOverrides,profiles,activeProfileId,commands});
     const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
     const url=URL.createObjectURL(blob);
     const link=document.createElement("a");
@@ -894,7 +899,7 @@ export default function App() {
     if(!result.ok){setNotice("La copia de recuperación no se puede restaurar automáticamente: "+result.error+" Descargala para conservarla y revisarla.");return;}
     if(!window.confirm("La copia de recuperación superó las validaciones. Esto reemplazará el espacio AWC actual de este navegador. La copia original .recovery se conservará sin cambios. Querés continuar?"))return;
     const restored=restoreBackupPayload(createBackupPayload(result.workspace,{username:"VonPeco"}) as any);
-    const migrated = migrateWorkspaceChallenges(restored);setChallenges(migrated.challenges);setActiveChallengeId(migrated.activeChallengeId);setCriteriaPacks(Array.isArray(restored.criteriaPacks)?restored.criteriaPacks as CriteriaPack[]:[]);setAllCategories(migrated.categories as Category[]);setAllMissions(migrated.missions as Mission[]);setExternalEntries(restored.externalEntries as Entry[]);setEntries(restored.cachedEntries as Entry[]);setRuleTemplates(restored.ruleTemplates as RuleTemplate[]);setActivityLog(migrated.activityLog as ActivityEntry[]);setDateOverrides(restored.dateOverrides as Record<string,DateOverride>);
+    const migrated = migrateWorkspaceChallenges(restored);setChallenges(migrated.challenges);setActiveChallengeId(migrated.activeChallengeId);setFeedPosts(restored.feedPosts as FeedPost[]);setCriteriaPacks(Array.isArray(restored.criteriaPacks)?restored.criteriaPacks as CriteriaPack[]:[]);setAllCategories(migrated.categories as Category[]);setAllMissions(migrated.missions as Mission[]);setExternalEntries(restored.externalEntries as Entry[]);setEntries(restored.cachedEntries as Entry[]);setRuleTemplates(restored.ruleTemplates as RuleTemplate[]);setActivityLog(migrated.activityLog as ActivityEntry[]);setDateOverrides(restored.dateOverrides as Record<string,DateOverride>);
     if(restored.profiles)setProfiles(restored.profiles as CommandProfile[]);else setProfiles([{id:"general",name:"General"}]);
     if(restored.activeProfileId)setActiveProfileId(restored.activeProfileId);else setActiveProfileId("general");
     if(restored.commands)setCommands(restored.commands as QuickCommand[]);
@@ -916,7 +921,7 @@ export default function App() {
       if(!window.confirm("Importar este respaldo reemplazará las categorías y misiones guardadas en este navegador. Querés continuar?")) return;
       const restored=restoreBackupPayload(parsed);
       setStorageWritable(true);
-      const migrated = migrateWorkspaceChallenges(restored);setChallenges(migrated.challenges);setActiveChallengeId(migrated.activeChallengeId);setCriteriaPacks(Array.isArray(restored.criteriaPacks)?restored.criteriaPacks as CriteriaPack[]:[]);setAllCategories(migrated.categories as Category[]);setAllMissions(migrated.missions as Mission[]);setExternalEntries(restored.externalEntries as Entry[]);setEntries(restored.cachedEntries as Entry[]);setRuleTemplates(restored.ruleTemplates as RuleTemplate[]);setActivityLog(migrated.activityLog as ActivityEntry[]);setDateOverrides(restored.dateOverrides as Record<string,DateOverride>);
+      const migrated = migrateWorkspaceChallenges(restored);setChallenges(migrated.challenges);setActiveChallengeId(migrated.activeChallengeId);setFeedPosts(restored.feedPosts as FeedPost[]);setCriteriaPacks(Array.isArray(restored.criteriaPacks)?restored.criteriaPacks as CriteriaPack[]:[]);setAllCategories(migrated.categories as Category[]);setAllMissions(migrated.missions as Mission[]);setExternalEntries(restored.externalEntries as Entry[]);setEntries(restored.cachedEntries as Entry[]);setRuleTemplates(restored.ruleTemplates as RuleTemplate[]);setActivityLog(migrated.activityLog as ActivityEntry[]);setDateOverrides(restored.dateOverrides as Record<string,DateOverride>);
       if(restored.profiles)setProfiles(restored.profiles as CommandProfile[]);if(restored.activeProfileId)setActiveProfileId(restored.activeProfileId);if(restored.commands)setCommands(restored.commands as QuickCommand[]);
       addActivity("backup","Respaldo restaurado",file.name);
       setNotice("Respaldo importado. Tus categorías, misiones y asignaciones fueron recuperadas.");
@@ -954,7 +959,7 @@ export default function App() {
       {!storageWritable&&storageReady&&<div className="notice">El guardado automático está pausado para proteger tus datos locales. No se sobrescribió el contenido que no pudo validarse. Podés recuperar el espacio importando un respaldo válido. <button onClick={()=>setActive("Import")}>Ir a respaldos</button></div>}
       <section className="heading"><div><small>ANIME WATCHING CHALLENGE · 2027</small><h1>{titles[active]}</h1><p>Un espacio personal para organizar y seguir tu recorrido anime.</p></div><span className="edition">● EDICIÓN 2027</span></section>
       {notice&&<div className="notice" role="status" aria-live="polite">{notice}<button onClick={()=>setNotice("")} aria-label="Cerrar aviso">×</button></div>}
-      {active==="Dashboard"?<>
+      {active==="Anime Feed"?<AnimeFeed posts={feedPosts} onChange={setFeedPosts} anime={Array.from(new Map([...entries,...externalEntries].map(e=>[e.node.id,{id:e.node.id,title:e.node.title}])).values())}/>:active==="Dashboard"?<>
         <section className="hero"><div><small>TU RECORRIDO EMPIEZA ACÁ</small><h2>Un año. Nuevos desafíos.<br/><em>Tu propia selección.</em></h2><p>Vos elegís qué anime va en cada misión.</p></div><div className="hero-art" aria-hidden="true"><span>27</span></div><footer><span>● ESPACIO PERSONAL</span><span>VONPECO / 2027</span></footer></section>
         <div className="section-title"><div><h2>Tu actividad en MAL</h2><p>Datos de tu lista personal</p></div><button onClick={()=>void loadAnime()}>Actualizar datos ↗</button></div>
         {error&&<div className="error"><b>No pudimos conectar con MyAnimeList.</b> {error} <button onClick={()=>void loadAnime()}>Reintentar</button></div>}
