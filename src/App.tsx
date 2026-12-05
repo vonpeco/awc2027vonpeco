@@ -583,7 +583,7 @@ export default function App() {
       const response=await fetch(cloudWorkerUrl+"/api/publication?id="+encodeURIComponent(code.id),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({slug,updatedAt,publication,auth})});
       const body=await response.json();
       if(!response.ok)throw new Error(body.error||"No se pudo publicar el challenge.");
-      setPublicStatus("Publicado correctamente: "+window.location.origin+"/share/"+slug);
+      setPublicStatus("Publicado correctamente: "+new URL(import.meta.env.BASE_URL+"share/"+encodeURIComponent(slug),window.location.origin).href);
     }catch(error){setPublicStatus(error instanceof Error?error.message:"No se pudo publicar el challenge.");}
   }
   async function syncCloud() {
