@@ -187,7 +187,7 @@ export default function App() {
       if(existingRecovery!==null)setRecoveryRaw(existingRecovery);
       savedRaw=localStorage.getItem(storageKey);
       if(savedRaw){
-        const parsed=JSON.parse(savedRaw) as { categories?: Category[]; missions?: Mission[]; challenges?: any[]; activeChallengeId?: string; criteriaPacks?: CriteriaPack[]; externalEntries?: Entry[]; cachedEntries?: Entry[]; ruleTemplates?: RuleTemplate[]; activityLog?: ActivityEntry[]; dateOverrides?: Record<string,DateOverride>; profiles?:CommandProfile[]; activeProfileId?:string; commands?:QuickCommand[]; syncCode?:string; cloudVersion?:number; lastSyncedSnapshot?:string };
+        const parsed=JSON.parse(savedRaw) as { feedPosts?: FeedPost[]; categories?: Category[]; missions?: Mission[]; challenges?: any[]; activeChallengeId?: string; criteriaPacks?: CriteriaPack[]; externalEntries?: Entry[]; cachedEntries?: Entry[]; ruleTemplates?: RuleTemplate[]; activityLog?: ActivityEntry[]; dateOverrides?: Record<string,DateOverride>; profiles?:CommandProfile[]; activeProfileId?:string; commands?:QuickCommand[]; syncCode?:string; cloudVersion?:number; lastSyncedSnapshot?:string };
         const validation=validateStoredWorkspace(parsed,{
           isCategory,isMission,isEntry,isRuleTemplate,isActivityEntry,isDateOverride,
           isCommandProfile,isQuickCommand,isCriteriaPack,sections
@@ -443,7 +443,7 @@ export default function App() {
       .filter(entry=>entry.node&&(!normalized||entry.node.title.toLowerCase().includes(normalized)||String(entry.node.id).includes(normalized)))
       .slice(0,16);
   }
-  const titles:Record<Section,string> = {Dashboard:"Tu challenge, a tu manera.",Config:"Configuración",Challenges:"Tus misiones",Stats:"Estadísticas",Import:"Importar y sincronizar",Settings:"Preferencias"};
+  const titles:Record<Section,string> = {"Anime Feed":"Anime Feed",Dashboard:"Tu challenge, a tu manera.",Config:"Configuración",Challenges:"Tus misiones",Stats:"Estadísticas",Import:"Importar y sincronizar",Settings:"Preferencias"};
   const filteredAnime = [...entries,...externalEntries.filter(external=>!entries.some(entry=>entry.node?.id===external.node?.id))].filter(e => (e.node?.title ?? "").toLowerCase().includes(animeSearch.toLowerCase()) || String(e.node?.id ?? "").includes(animeSearch)).slice(0,30);
   const filteredMissionIds=new Set(missions.filter(m=>{
     const query=missionSearch.trim().toLowerCase();
@@ -959,7 +959,7 @@ export default function App() {
       {!storageWritable&&storageReady&&<div className="notice">El guardado automático está pausado para proteger tus datos locales. No se sobrescribió el contenido que no pudo validarse. Podés recuperar el espacio importando un respaldo válido. <button onClick={()=>setActive("Import")}>Ir a respaldos</button></div>}
       <section className="heading"><div><small>ANIME WATCHING CHALLENGE · 2027</small><h1>{titles[active]}</h1><p>Un espacio personal para organizar y seguir tu recorrido anime.</p></div><span className="edition">● EDICIÓN 2027</span></section>
       {notice&&<div className="notice" role="status" aria-live="polite">{notice}<button onClick={()=>setNotice("")} aria-label="Cerrar aviso">×</button></div>}
-      {active==="Anime Feed"?<AnimeFeed posts={feedPosts} onChange={setFeedPosts} anime={Array.from(new Map([...entries,...externalEntries].map(e=>[e.node.id,{id:e.node.id,title:e.node.title}])).values())}/>:active==="Dashboard"?<>
+      {active==="Anime Feed"?<AnimeFeed posts={feedPosts} onChange={setFeedPosts} anime={Array.from(new Map([...entries,...externalEntries].flatMap(e=>e.node?[[e.node.id,{id:e.node.id,title:e.node.title}] as const]:[])).values())}/>:active==="Dashboard"?<>
         <section className="hero"><div><small>TU RECORRIDO EMPIEZA ACÁ</small><h2>Un año. Nuevos desafíos.<br/><em>Tu propia selección.</em></h2><p>Vos elegís qué anime va en cada misión.</p></div><div className="hero-art" aria-hidden="true"><span>27</span></div><footer><span>● ESPACIO PERSONAL</span><span>VONPECO / 2027</span></footer></section>
         <div className="section-title"><div><h2>Tu actividad en MAL</h2><p>Datos de tu lista personal</p></div><button onClick={()=>void loadAnime()}>Actualizar datos ↗</button></div>
         {error&&<div className="error"><b>No pudimos conectar con MyAnimeList.</b> {error} <button onClick={()=>void loadAnime()}>Reintentar</button></div>}
