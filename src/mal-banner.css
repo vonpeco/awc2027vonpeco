@@ -5,3 +5,24 @@
 @media(max-width:600px){.mal-logo-crop{width:60%;max-width:180px}}
 
 @media(min-width:601px){.mal-logo-crop{width:85%;margin:0 auto 0 0}.mal-banner-brand a{display:block;text-align:left}}
+
+.mal-mobile-profile{display:none}
+@media(max-width:600px){
+.mal-banner{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;background:#1d1b21;padding:10px 11px;margin-bottom:12px;border-radius:10px;align-items:center}
+.mal-banner-main,.mal-banner-top{display:contents}
+.mal-banner-avatar{grid-column:1;grid-row:1;flex-direction:row;justify-content:flex-start;gap:8px;padding:0;background:transparent;font-size:16px;min-width:0}
+.mal-avatar-image{width:42px;flex:0 0 42px}
+.mal-profile-name{min-width:0;line-height:1.15}
+.mal-mobile-profile{display:block;font-size:10px;color:#aaa3b3;text-decoration:none;margin-top:3px}
+.mal-banner-brand{grid-column:2;grid-row:1;align-items:flex-end;padding:0 0 0 8px}
+.mal-banner-brand a{width:100%;display:flex;justify-content:flex-end}
+.mal-logo-crop{width:100%;max-width:150px}
+.mal-banner-brand>strong,.mal-banner-brand>small{display:none}
+.mal-banner-stats{grid-column:1/-1;grid-row:2;border-top:1px solid #39313f;border-bottom:1px solid #39313f;margin:9px 0 8px;padding:7px 0;gap:3px 12px}
+.mal-banner-stats div{font-size:11px;gap:5px;line-height:16px}
+.mal-banner-stats svg{width:14px;height:14px}
+.mal-banner-formats{grid-column:1/-1;grid-row:3;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:0;background:transparent}
+.mal-banner-formats div{padding:4px 1px;min-height:30px}
+.mal-banner-formats div:last-child{display:none}
+.mal-banner-formats b{font-size:14px}.mal-banner-formats span{font-size:9px}
+}
