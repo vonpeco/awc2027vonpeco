@@ -1140,6 +1140,9 @@ test("Feed image attaches to a draft and displays behind the public spoiler cont
   const base64="iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9yoAAAAASUVORK5CYII=";
   const bytes=Buffer.from(base64,"base64");
   const media={kind:"cloudinary",mediaId:"feed/"+id+"/1d291448-1362-49ca-87b5-62442da632cf",format:"png"};
+  const second={...media,mediaId:media.mediaId.replace("1d291448","2d291448")};
+  const files=["one.png","two.png"].map(name=>({name,mimeType:"image/png",buffer:bytes}));
+  let uploads=0;
   await page.addInitScript(({workspaceKey,syncCode})=>{
     if(!localStorage.getItem(workspaceKey))localStorage.setItem(workspaceKey,JSON.stringify({syncCode}));
   },{workspaceKey,syncCode});
@@ -1150,7 +1153,7 @@ test("Feed image attaches to a draft and displays behind the public spoiler cont
     if(request.method()==="GET"){
       const query=new URL(request.url()).searchParams;
       expect(query.get("slug")).toBe("test-feed");
-      expect(query.get("media")).toBe(media.mediaId);
+      expect([media.mediaId,second.mediaId]).toContain(query.get("media"));
       publicRequests++;
       return route.fulfill({contentType:"image/png",body:bytes});
     }
@@ -1159,30 +1162,30 @@ test("Feed image attaches to a draft and displays behind the public spoiler cont
     if(payload.action==="upload"){
       expect(payload.nonce).toMatch(/^[a-f0-9]{32}$/);
       expect(payload.data).toBe(base64);
-      return route.fulfill({status:201,json:media});
+      return route.fulfill({status:201,json:[media,second][uploads++]});
     }
     expect(payload.action).toBe("read");
-    expect(payload.data).toEqual(media);
+    expect([media,second]).toContainEqual(payload.data);
     return route.fulfill({contentType:"image/png",body:bytes});
   });
   await page.goto("./");
   await page.getByRole("button",{name:/Anime Feed/}).click();
   await page.getByRole("button",{name:"Multimedia"}).click();
-  await page.getByLabel("Subir imagen").setInputFiles({name:"test.png",mimeType:"image/png",buffer:bytes});
+  await page.getByLabel("Subir imágenes").setInputFiles(files);
   const preview=page.getByRole("img",{name:"Vista previa del adjunto"});
-  await expect(preview).toBeVisible();
-  await expect.poll(()=>preview.evaluate((img:HTMLImageElement)=>img.naturalWidth)).toBeGreaterThan(0);
+  await expect(preview).toHaveCount(2);
+  await expect.poll(()=>preview.first().evaluate((img:HTMLImageElement)=>img.naturalWidth)).toBeGreaterThan(0);
   await page.getByRole("button",{name:/Etiquetas/}).click();
   await page.getByLabel("Nueva etiqueta").fill("Cloudinary");
   await page.getByRole("button",{name:"Guardar borrador"}).click();
   await expect(page.getByText("Borradores (1)")).toBeVisible();
   const draft=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)!).feedPosts[0],workspaceKey);
-  expect(draft).toMatchObject({draft:true,visibility:"private",media,tags:["Cloudinary"]});
+  expect(draft).toMatchObject({draft:true,visibility:"private",media,cloudGallery:[second],tags:["Cloudinary"]});
 
   const gallery=["https://images.example/one.png","https://images.example/two.png"];
   await page.route("https://images.example/**",route=>route.fulfill({contentType:"image/png",body:bytes}));
   await page.route(cloudOrigin+"/api/publication?slug=test-feed",route=>route.fulfill({json:{
-    publication:{challenges:[],feedPosts:[draft,{...draft,id:"published",draft:false,visibility:"public",spoiler:true},{...draft,id:"gallery",draft:false,visibility:"public",media:undefined,gallery}]}
+    publication:{challenges:[],feedPosts:[draft,{...draft,id:"published",draft:false,visibility:"public",spoiler:true},{...draft,id:"gallery",draft:false,visibility:"public",media:undefined,cloudGallery:undefined,gallery}]}
   }}));
   await page.goto("./share/test-feed");
   await expect(page.getByText("Mostrar spoiler")).toBeVisible();
@@ -1192,7 +1195,7 @@ test("Feed image attaches to a draft and displays behind the public spoiler cont
   expect(publicRequests).toBe(0);
   await page.getByText("Mostrar spoiler").click();
   const image=page.getByRole("img",{name:"Imagen adjunta",exact:true});
-  await expect(image).toBeVisible();
-  await expect.poll(()=>image.evaluate((img:HTMLImageElement)=>img.naturalWidth)).toBeGreaterThan(0);
-  expect(publicRequests).toBe(1);
+  await expect(image).toHaveCount(2);
+  await expect.poll(()=>image.last().evaluate((img:HTMLImageElement)=>img.naturalWidth)).toBeGreaterThan(0);
+  expect(publicRequests).toBe(2);
 });
