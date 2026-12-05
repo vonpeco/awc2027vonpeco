@@ -3,6 +3,7 @@ export function isFeedPost(p) {
     typeof p.text === "string" && (p.text.trim().length > 0 || !!p.media) && p.text.length <= 4000 &&
     typeof p.createdAt === "string" && Number.isFinite(Date.parse(p.createdAt)) &&
     ["private", "public"].includes(p.visibility) && typeof p.spoiler === "boolean" &&
+    (p.draft == null || typeof p.draft === "boolean") &&
     (p.pinned == null || typeof p.pinned === "boolean") &&
     (p.animeId == null || Number.isSafeInteger(p.animeId) && p.animeId > 0) &&
     (p.animeTitle == null || typeof p.animeTitle === "string" && p.animeTitle.length <= 300) &&
@@ -10,7 +11,7 @@ export function isFeedPost(p) {
     (p.episode == null || Number.isSafeInteger(p.episode) && p.episode > 0);
 }
 export function publicFeed(posts) {
-  return posts.filter(p => isFeedPost(p) && p.visibility === "public")
+  return posts.filter(p => isFeedPost(p) && p.visibility === "public" && p.draft !== true)
     .map(({id,text,createdAt,spoiler,animeId,animeTitle,episode,media,pinned}) =>
       ({id,text,createdAt,spoiler,animeId,animeTitle,episode,media,...(pinned===true?{pinned:true}:{})}))
     .sort((a,b) => Number(b.pinned===true)-Number(a.pinned===true)||Date.parse(b.createdAt)-Date.parse(a.createdAt));
