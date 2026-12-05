@@ -101,6 +101,7 @@ export default function App() {
   const [cloudConflict,setCloudConflict] = useState<CloudConflict|null>(null);
   const [touchStartX,setTouchStartX] = useState<number|null>(null);
   const [entries,setEntries] = useState<Entry[]>([]);
+  const [profileStats,setProfileStats] = useState<{total_entries:number;completed:number;watching:number;on_hold:number;dropped:number;plan_to_watch:number}|null>(null);
   const [externalEntries,setExternalEntries] = useState<Entry[]>([]);
   const animeMetadataLookups = useRef(new Set<number>());
   const [malIdEditor,setMalIdEditor] = useState<string|null>(null);
@@ -245,6 +246,16 @@ export default function App() {
         offset += batch.length;
       }
       setEntries(all);
+      // Los contadores del perfil vienen de las estadísticas públicas de MAL.
+      try {
+        const statsResponse = await fetch("https://api.jikan.moe/v4/users/VonPeco/statistics");
+        if (!statsResponse.ok) throw new Error("No se pudieron consultar las estadísticas del perfil.");
+        const statsPayload = await statsResponse.json();
+        const animeStats = statsPayload?.data?.anime;
+        const values = { total_entries: animeStats?.total_entries, completed: animeStats?.completed, watching: animeStats?.watching, on_hold: animeStats?.on_hold, dropped: animeStats?.dropped, plan_to_watch: animeStats?.plan_to_watch };
+        if (Object.values(values).every(value => Number.isInteger(value) && value >= 0)) setProfileStats(values as {total_entries:number;completed:number;watching:number;on_hold:number;dropped:number;plan_to_watch:number});
+        else setProfileStats(null);
+      } catch { setProfileStats(null); }
       setDateOverrides(old=>{const next={...old};for(const entry of all){const id=String(entry.node?.id??"");if(!id)continue;next[id]={...next[id],startDateOriginal:next[id]?.startDateOriginal??entry.list_status?.start_date??null,finishDateOriginal:next[id]?.finishDateOriginal??entry.list_status?.finish_date??null};}return next;});
       const availableEntries=[...all,...externalEntries];
       setAllMissions(old=>old.map(m=>({
@@ -907,7 +918,7 @@ export default function App() {
         <section className="hero"><div><small>TU RECORRIDO EMPIEZA ACÁ</small><h2>Un año. Nuevos desafíos.<br/><em>Tu propia selección.</em></h2><p>Vos elegís qué anime va en cada misión.</p></div><div className="hero-art" aria-hidden="true"><span>27</span></div><footer><span>● ESPACIO PERSONAL</span><span>VONPECO / 2027</span></footer></section>
         <div className="section-title"><div><h2>Tu actividad en MAL</h2><p>Datos de tu lista personal</p></div><button onClick={()=>void loadAnime()}>Actualizar datos ↗</button></div>
         {error&&<div className="error"><b>No pudimos conectar con MyAnimeList.</b> {error} <button onClick={()=>void loadAnime()}>Reintentar</button></div>}
-        <section className="stats">{[{label:"ANIME EN TU LISTA",value:stats.total,icon:"▤"},{label:"COMPLETADOS",value:stats.completed,icon:"✓"},{label:"EN PROGRESO",value:stats.watching,icon:"◷"},{label:"EN PAUSA",value:stats.onHold,icon:"Ⅱ"},{label:"ABANDONADOS",value:stats.dropped,icon:"×"},{label:"PLANIFICADOS",value:stats.planned,icon:"＋"}].map((x,i)=><article className="stat" key={x.label}><div><small>{x.label}</small><span className={"stat-icon c"+i}>{x.icon}</span></div><strong>{loading?"—":x.value}</strong><p>{["Entradas recibidas de MAL","Anime finalizados","Actualmente viendo","En pausa","Abandonados","En tu PTW"][i]}</p></article>)}</section>
+        <section className="stats">{[{label:"ANIME EN TU LISTA",value:profileStats?.total_entries,icon:"▤"},{label:"COMPLETADOS",value:profileStats?.completed,icon:"✓"},{label:"EN PROGRESO",value:profileStats?.watching,icon:"◷"},{label:"EN PAUSA",value:profileStats?.on_hold,icon:"Ⅱ"},{label:"ABANDONADOS",value:profileStats?.dropped,icon:"×"},{label:"PLANIFICADOS",value:profileStats?.plan_to_watch,icon:"＋"}].map((x,i)=><article className="stat" key={x.label}><div><small>{x.label}</small><span className={"stat-icon c"+i}>{x.icon}</span></div><strong>{loading||x.value===undefined?"—":x.value}</strong><p>{["Total de entradas en tu perfil MAL","Anime finalizados","Actualmente viendo","En pausa","Abandonados","En tu PTW"][i]}</p></article>)}</section>
         <section className="panels"><article className="panel"><div className="panel-head"><div><h2>Anime Challenge 2027</h2><p>Tu espacio de misiones</p></div><span className="tag">EN PREPARACIÓN</span></div><div className="empty"><span>✳</span><b>{missions.length?missions.length+" misiones creadas":"Las misiones empiezan cuando vos quieras"}</b><p>Las categorías oficiales se cargarán cuando estén disponibles. Mientras tanto podés crear categorías personales.</p><button className="primary" onClick={()=>setActive("Challenges")}>Abrir Challenges</button></div></article><article className="panel"><div className="panel-head"><div><h2>Conexión MAL</h2><p>Estado de la integración</p></div><span className={error?"tag offline":"tag online"}>{error?"PENDIENTE":loading?"CARGANDO":"ACTIVA"}</span></div><div className="detail"><span>Cuenta</span><b>VonPeco</b></div><div className="detail"><span>Fuente de datos</span><b>MyAnimeList API</b></div><div className="detail"><span>Última consulta</span><b>{lastSync||"—"}</b></div><button className="secondary" onClick={()=>void loadAnime()}>↻ Sincronizar ahora</button></article></section>
       </>:active==="Import"?<section className="challenge-layout">
         <div className="panel import-panel"><div className="panel-head"><div><h2>Respaldo de tu espacio AWC</h2><p>Guardá una copia de tus categorías, misiones, requisitos y asignaciones.</p></div><span className="tag online">DISPONIBLE</span></div><div className="import-actions"><button className="primary" onClick={exportBackup} disabled={!storageWritable}>↓ Descargar respaldo</button><label className="secondary import-file">↑ Importar respaldo<input type="file" accept="application/json,.json" onChange={e=>{const file=e.target.files?.[0];if(file)void importBackup(file);e.currentTarget.value="";}}/></label></div><p className="storage-note">El respaldo es un archivo JSON que podés conservar y volver a importar en otro navegador o dispositivo. No modifica tu lista de MyAnimeList.</p></div>
