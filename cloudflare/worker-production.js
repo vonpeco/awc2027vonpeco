@@ -262,6 +262,48 @@ async function handleLikes(request,env,url,origin){
  return json({count:result.count,liked:result.liked===1},200,origin);
 }
 
+async function handleComments(request,env,url,origin){
+ const db=env.AWC_DB,slug=url.searchParams.get("slug")||"",post=url.searchParams.get("post")||"";
+ if(!db)return json({error:"No disponible"},503,origin);
+ if(!/^[a-z0-9-]{3,48}$/.test(slug)||post.length>128)return json({error:"Solicitud inválida"},400,origin);
+ const owner=await db.prepare("SELECT p.payload,w.auth_key FROM awc_publications p JOIN awc_workspaces w ON w.id=p.workspace_id WHERE p.slug=?").bind(slug).first();
+ if(!owner)return json({error:"No disponible"},404,origin);
+ const posts=(JSON.parse(owner.payload).feedPosts||[]).filter(p=>p.visibility!=="private");
+ const exists=id=>posts.some(p=>p.id===id);
+ const accepting=async id=>(await db.prepare("SELECT accepting FROM feed_comment_settings WHERE slug=? AND post_id=?").bind(slug,id).first())?.accepting===1;
+ if(request.method==="GET"){
+  if(!exists(post))return json({error:"No disponible"},404,origin);
+  const rows=await db.prepare("SELECT id,name,body,created_at FROM feed_comments WHERE slug=? AND post_id=? AND status='approved' ORDER BY created_at DESC LIMIT 100").bind(slug,post).all();
+  const count=await db.prepare("SELECT COUNT(*) AS count FROM feed_comments WHERE slug=? AND post_id=? AND status='approved'").bind(slug,post).first();
+  return json({accepting:await accepting(post),comments:rows.results,count:count.count},200,origin);
+ }
+ if(request.method!=="POST"||!isAllowedOrigin(origin))return json({error:"No autorizado"},403,origin);
+ const raw=await request.text();if(raw.length>8000)return json({error:"Solicitud demasiado grande"},413,origin);
+ let b;try{b=JSON.parse(raw)}catch{return json({error:"JSON inválido"},400,origin)}
+ if(b?.action==="submit"){
+  if(!exists(post)||!await accepting(post))return json({error:"Comentarios cerrados"},403,origin);
+  const name=typeof b.name==="string"?b.name.trim():"",body=typeof b.body==="string"?b.body.trim():"";
+  if(name.length>60||!body||body.length>1000||b.website)return json({error:"Comentario inválido"},400,origin);
+  const now=new Date().toISOString(),cutoff=new Date(Date.now()-60000).toISOString();
+  const row=await db.prepare("INSERT INTO feed_comments(id,slug,post_id,name,body,created_at) SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM feed_comments WHERE slug=? AND created_at>?)<10 RETURNING id").bind(crypto.randomUUID(),slug,post,name,body,now,slug,cutoff).first();
+  return json(row?{ok:true}:{error:"Intentá más tarde"},row?201:429,origin);
+ }
+ const {action,data,updatedAt,auth}=b||{};
+ if(typeof updatedAt!=="string"||!Number.isFinite(Date.parse(updatedAt))||Math.abs(Date.now()-Date.parse(updatedAt))>60000||!safeEqual(auth,await signUpdate(owner.auth_key,0,updatedAt,"comments:"+slug,JSON.stringify({action,data}))))return json({error:"No autorizado"},403,origin);
+ if(action==="inbox"){
+  const rows=await db.prepare("SELECT * FROM feed_comments WHERE slug=? ORDER BY created_at DESC LIMIT 200").bind(slug).all();
+  const settings=await db.prepare("SELECT post_id,accepting FROM feed_comment_settings WHERE slug=?").bind(slug).all();
+  return json({comments:rows.results,posts:posts.map(p=>({id:p.id,text:p.text})),settings:settings.results},200,origin);
+ }
+ if(action==="settings"&&exists(data?.post)&&typeof data.accepting==="boolean"){
+  await db.prepare("INSERT INTO feed_comment_settings(slug,post_id,accepting) VALUES(?,?,?) ON CONFLICT(slug,post_id) DO UPDATE SET accepting=excluded.accepting").bind(slug,data.post,data.accepting?1:0).run();return json({ok:true},200,origin);
+ }
+ if(action==="moderate"&&typeof data?.id==="string"&&["approved","archived"].includes(data.status)){
+  const row=await db.prepare("UPDATE feed_comments SET status=? WHERE slug=? AND id=? RETURNING id").bind(data.status,slug,data.id).first();return json(row?{ok:true}:{error:"No disponible"},row?200:404,origin);
+ }
+ return json({error:"Acción inválida"},400,origin);
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
@@ -277,6 +319,7 @@ export default {
     if (url.pathname === "/api/ask") {
       try { return await handleAsk(request, env, url, origin); } catch { return json({error:"Ask Peco no disponible"},500,origin); }
     }
+    if (url.pathname === "/api/comments") { try { return await handleComments(request,env,url,origin); } catch { return json({error:"Comentarios no disponibles"},503,origin); } }
     if (url.pathname === "/api/likes") {
       try { return await handleLikes(request,env,url,origin); } catch { return json({error:"Reacciones no disponibles"},503,origin); }
     }
