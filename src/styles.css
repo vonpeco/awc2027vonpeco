@@ -256,3 +256,23 @@
  .criteria-pack-panel .criteria-progress-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
  .challenge-detail-nav{align-items:flex-start;flex-direction:column}
 }
+
+/* Compact poster-first criterion editor */
+.criteria-pack-panel .criteria-edit-row.criteria-saved-row{grid-template-columns:24px minmax(0,1fr);gap:8px;padding:12px;align-items:start;justify-items:stretch;border:1px solid #393345;border-radius:10px;background:#15131d}
+.criteria-pack-panel .criteria-saved-row>.criteria-number{grid-column:1;grid-row:1}
+.criteria-pack-panel .criteria-saved-row>.criteria-row-order{grid-column:1;grid-row:1;margin-top:24px}
+.criteria-pack-panel .criteria-saved-row>.criteria-edit-main{grid-column:2;grid-row:1;display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;align-items:start;width:100%;min-width:0}
+.criteria-card-posters{display:grid;gap:8px;align-content:start}
+.criteria-card-posters img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px}
+.criteria-card-copy{display:grid;gap:7px;min-width:0;text-align:left;justify-items:stretch}
+.criteria-card-copy input:not([type=checkbox]),.criteria-card-copy select,.criteria-card-copy textarea{box-sizing:border-box;min-width:0;width:100%;background:#100f16;color:#eee9f7;border:1px solid #393345;border-radius:6px;padding:8px;font:14px "DM Sans",sans-serif;text-align:left;color-scheme:dark}
+.criteria-card-copy>input:first-child{font-size:16px;font-weight:600}
+.criteria-pack-panel .criteria-card-copy .criteria-anime-picker{padding:0;border:0;background:transparent;gap:6px}
+.criteria-pack-panel .criteria-card-copy .criteria-anime-picker-heading{justify-content:flex-start}
+.criteria-pack-panel .criteria-card-copy .criteria-anime-picker-heading button{width:auto;font-size:12px}
+.criteria-pack-panel .criteria-card-copy .criteria-anime-selected{display:flex;flex-wrap:wrap;gap:6px}
+.criteria-pack-panel .criteria-card-copy .criteria-anime-selected-item{display:flex;gap:8px;border:0;background:transparent;padding:0;border-radius:0}
+.criteria-pack-panel .criteria-card-copy .criteria-anime-selected-item b{font-size:16px}
+.criteria-card-copy .criteria-assignment-manual{font-size:12px}
+.criteria-card-copy>.comment-button{justify-self:start}
+@media(max-width:520px){.criteria-pack-panel .criteria-saved-row>.criteria-edit-main{grid-template-columns:76px minmax(0,1fr);gap:8px}.criteria-pack-panel .criteria-edit-row.criteria-saved-row{padding:8px;gap:4px}.criteria-card-copy>input:first-child{font-size:14px}}
