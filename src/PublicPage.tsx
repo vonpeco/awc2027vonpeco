@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import "./public.css";
+import MalBanner from "./MalBanner";
 
 type PublicAnime = { id: number; title: string; posterUrl?: string };
 type PublicCriterion = {
@@ -83,6 +84,7 @@ export default function PublicPage() {
       <span className="public-header-note">PUBLIC COLLECTION <b>✦</b></span>
     </header>
 
+    <MalBanner />
     <section className="public-hero">
       <div className="public-hero-copy">
         <p className="public-eyebrow">ANIME CHALLENGES · PUBLIC COLLECTION</p>
