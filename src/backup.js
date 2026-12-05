@@ -1,3 +1,4 @@
+import { isFeedPost } from "./animeFeed.js";
 
 export function isValidDateOnly(value) {
   if (value === undefined || value === null) return true;
@@ -120,6 +121,7 @@ export function validateBackup(data, checks) {
     return fail("Las fechas editadas del respaldo están incompletas o dañadas.");
   }
 
+  if (data.feedPosts !== undefined && (!Array.isArray(data.feedPosts) || !data.feedPosts.every(isFeedPost) || new Set(data.feedPosts.map(p=>p.id)).size !== data.feedPosts.length)) return fail("Publicaciones inválidas.");
   const relationError = validateWorkspaceRelations(data, { sections });
   if (relationError) return fail(relationError);
   return { ok: true, error: "" };
@@ -152,6 +154,7 @@ export function validateStoredWorkspace(data, checks) {
       (data.activeProfileId !== undefined && typeof data.activeProfileId !== "string")) {
     return fail("La configuración de sincronización o perfiles está dañada.");
   }
+  if (data.feedPosts !== undefined && (!Array.isArray(data.feedPosts) || !data.feedPosts.every(isFeedPost) || new Set(data.feedPosts.map(p=>p.id)).size !== data.feedPosts.length)) return fail("Publicaciones inválidas.");
   const relationError = validateWorkspaceRelations(data, { sections });
   if (relationError) return fail(relationError);
   return { ok: true, error: "" };
@@ -164,6 +167,7 @@ const cloneJson = value => JSON.parse(JSON.stringify(value));
 export function createBackupPayload(workspace, metadata = {}) {
   return {
     format: "awc2027-backup", version: 1,
+    feedPosts: cloneJson(workspace.feedPosts ?? []),
     exportedAt: metadata.exportedAt ?? new Date().toISOString(),
     username: metadata.username ?? "VonPeco",
     categories: cloneJson(workspace.categories ?? []),
@@ -185,6 +189,7 @@ export function createBackupPayload(workspace, metadata = {}) {
 /** Produces the exact workspace fields restored by the import flow. */
 export function restoreBackupPayload(data) {
   return {
+    feedPosts: cloneJson(data.feedPosts ?? []),
     categories: data.categories.map((category, index) => ({ ...cloneJson(category), kind: category.kind === "official" ? "official" : "custom", order: typeof category.order === "number" ? category.order : index })),
     missions: cloneJson(data.missions),
     externalEntries: cloneJson(data.externalEntries),
