@@ -1,3 +1,4 @@
+import AskPeco from "./AskPeco";
 import { FeedTimeline, type FeedPost } from "./AnimeFeed";
 import { useEffect, useMemo, useState } from "react";
 import "./public.css";
@@ -41,7 +42,7 @@ export default function PublicPage() {
   const [publication, setPublication] = useState<Publication | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [section,setSection]=useState<"feed"|"challenges">("feed");
+  const [section,setSection]=useState<"feed"|"challenges"|"ask">("feed");
   const [selectedChallenge, setSelectedChallenge] = useState("");
   const [selectedDifficulty, setSelectedDifficulty] = useState("all");
   const [selectedCategory,setSelectedCategory]=useState("");
@@ -92,8 +93,8 @@ export default function PublicPage() {
 
   return <main className="public-shell">
     <MalBanner />
-    <nav className="public-challenge-tabs" aria-label="Secciones">{([["feed","Anime Feed"],["challenges","Challenges"]] as const).map(([id,label])=><button key={id} type="button" className={section===id?"active":""} aria-pressed={section===id} onClick={()=>setSection(id)}>{label}</button>)}</nav>
-    {section==="feed"?<FeedTimeline posts={(publication.feedPosts??[]).filter(p=>p.visibility!=="private")}/>:<>
+    <nav className="public-challenge-tabs" aria-label="Secciones">{([["feed","Feed"],["challenges","Challenges"],["ask","Ask Peco"]] as const).map(([id,label])=><button key={id} type="button" className={section===id?"active":""} aria-pressed={section===id} onClick={()=>setSection(id)}>{label}</button>)}</nav>
+    {section==="feed"?<FeedTimeline posts={(publication.feedPosts??[]).filter(p=>p.visibility!=="private")}/>:section==="ask"?<AskPeco api={API} slug={slug}/>:<>
 
     {publication.challenges.length > 1 && <nav className="public-challenge-tabs" aria-label="Challenges">
       {publication.challenges.map(item => <button key={item.id} type="button" aria-pressed={selectedChallenge === item.id} className={selectedChallenge === item.id ? "active" : ""} onClick={() => {setSelectedChallenge(item.id);setSelectedCategory("");setSelectedDifficulty("all");}}>{item.name}</button>)}
