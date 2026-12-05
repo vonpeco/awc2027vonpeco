@@ -12,6 +12,7 @@ import { createRuleTemplateSnapshot, hasLinkedTemplateDrift } from "./templates.
 import { archiveChallenge, createChallengeRecord, migrateWorkspaceChallenges, restoreChallenge } from "./challenges.js";
 import { calculateMissionProgress, calculateObjectiveProgress, checkAnimeReuse } from "./missionEngine.js";
 import { NINETIES_CRITERIA, NINETIES_DIFFICULTIES } from "./ninetyCriteria";
+import { parseHistoricalAwcBbcode } from "./historicalAwc.js";
 
 type Entry = { node?: { id: number; title: string; type?: string; media_type?: string; alternative_titles?: { en?: string; ja?: string; synonyms?: string[] }; status?: string; rating?: string; nsfw?: string; rank?: number; num_scoring_users?: number; average_episode_duration?: number; start_date?: string; start_season?: { year?: number; season?: string }; num_episodes?: number; genres?: Array<{name?:string}>; studios?: Array<{name?:string}>; source?: string; mean?: number; num_list_users?: number; popularity?: number; main_picture?: { medium?: string } }; list_status?: { status?: string; score?: number; num_episodes_watched?: number; start_date?: string | null; finish_date?: string | null; updated_at?: string }; };
 type Section = "Dashboard" | "Config" | "Challenges" | "Stats" | "Import" | "Settings";
@@ -321,39 +322,19 @@ export default function App() {
   }
   async function importHistoricalAwc(file:File) {
     try {
-      const raw=await file.text();
-      const year=Number(raw.match(/Challenge Start Date:\[\/b\][^\n]*?(20\d{2})/i)?.[1]);
-      if(!year)throw Error("No se encontró el año del challenge.");
+      const parsed=parseHistoricalAwcBbcode(await file.text());
+      const {year,criteria,anime:imported}=parsed;
       const id="awc-"+year;
-      if(challenges.some(c=>c.id===id||c.year===year))throw Error("Ya existe un desafío de ese año. No se modificó nada.");
-      const clean=(v:string)=>v.replace(/\[\/?(?:b|u|i|url)(?:=[^\]]*)?\]/gi,"").trim();
-      const date=(v:string)=>{const d=new Date(v+" "+year+" UTC");if(Number.isNaN(d.getTime()))throw Error("Fecha inválida: "+v);return d.toISOString().slice(0,10);};
-      const sections=[...raw.matchAll(/\[size=140\]([^\n]+?)\[\/size\][\s\S]*?\[spoiler="Course #\d+"\]([\s\S]*?)\[\/spoiler\]/gi)];
-      const criteria:CriteriaPack["criteria"]=[];
-      const imported:Entry[]=[];
-      const groups:string[]=[];
-      for(const section of sections){
-        const group=section[1].trim();groups.push(group);
-        for(const block of section[2].split("[*]").slice(1)){
-          const m=block.match(/\[color=SEAGREEN\]\[Started: ([^\]]+)\] \[Finished: ([^\]]+)\]\[\/color\]\s*\((\d+)\)\s*([^\n]+)\s*\[url=https:\/\/myanimelist\.net\/anime\/(\d+)\]([^\n]+?)\[\/url\]/i);
-          if(!m)throw Error("Consigna no reconocida en "+group);
-          const animeId=Number(m[5]),start=date(m[1]),finish=date(m[2]);
-          criteria.push({id:id+"-"+m[3],order:criteria.length,title:"("+m[3]+") "+clean(m[4]),sourceText:block.trim(),group,difficulty:[],validationMode:"manual",automaticRule:null,manualInstructions:group,status:"completed",assignedAnimeIds:[animeId],notes:"Started: "+start+" | Finished: "+finish+"\n"+block.slice((m.index??0)+m[0].length).trim(),evidenceIds:[]});
-          imported.push({node:{id:animeId,title:m[6]},list_status:{status:"completed",start_date:start,finish_date:finish}});
-        }
-      }
-      if(!criteria.length||new Set(criteria.map(c=>c.id)).size!==criteria.length||new Set(imported.map(e=>e.node!.id)).size!==imported.length)throw Error("Consignas vacías o duplicadas.");
-      if(year===2026&&(criteria.length!==75||groups.length!==5))throw Error("El AWC 2026 debe tener 75 consignas y cinco cursos.");
-      if(!window.confirm("Agregar AWC "+year+" con "+criteria.length+" consignas completadas, sin reemplazar otros desafíos?"))return;
+      if(challenges.some(c=>c.id===id||c.kind==="annual"&&c.year===year))throw Error("Ya existe un desafío de ese año. No se modificó nada.");
+      if(!window.confirm("Agregar AWC "+year+" con "+criteria.length+" consignas completadas en "+parsed.groups.length+" grupos, sin reemplazar otros desafíos?"))return;
       const now=new Date().toISOString();
-      const start=raw.match(/Challenge Start Date:\[\/b\]\s*([^\n]+)/i)?.[1]?.trim();
-      const end=raw.match(/Challenge Finish Date:\[\/b\]\s*([^\n]+)/i)?.[1]?.trim();
-      const iso=(v:string|undefined)=>v?new Date(v+" UTC").toISOString().slice(0,10):undefined;
-      const record:Challenge={id,name:"Anime Watching Challenge "+year,kind:"annual",year,status:"completed",description:"Level "+(raw.match(/Level:\[\/b\]\s*(\d+)/i)?.[1]??"—")+" · "+criteria.length+" consignas completadas",startDate:iso(start),endDate:iso(end),createdAt:now,updatedAt:now,originalRulesText:raw};
-      const pack:CriteriaPack={id:id+"-historical",challengeId:id,title:"AWC "+year+" — Completed",source:"historical_bbcode",originalText:raw,criteria,createdAt:now,updatedAt:now};
-      setChallenges(old=>old.some(c=>c.id===id||c.year===year)?old:[...old,record]);
+      const record:Challenge={id,name:"Anime Watching Challenge "+year,kind:"annual",year,status:"completed",description:(parsed.level?"Level "+parsed.level+" · ":"")+criteria.length+" consignas completadas",startDate:parsed.startDate,endDate:parsed.endDate,createdAt:now,updatedAt:now,originalRulesText:parsed.originalText};
+      const pack:CriteriaPack={id:id+"-historical",challengeId:id,title:"AWC "+year+" — Completed",source:"historical_bbcode",originalText:parsed.originalText,criteria,createdAt:now,updatedAt:now};
+      setChallenges(old=>old.some(c=>c.id===id)?old:[...old,record]);
       setCriteriaPacks(old=>old.some(p=>p.id===pack.id)?old:[...old,pack]);
       setExternalEntries(old=>[...old,...imported.filter(e=>!old.some(o=>o.node?.id===e.node?.id)&&!entries.some(o=>o.node?.id===e.node?.id))]);
+      setChallengeDetailOpen(false);
+      setHistoricalView(id);
       setChallengeTab("archived");
       setNotice("AWC "+year+" importado: "+criteria.length+" consignas completadas. No se modificó MAL.");
     }catch(e){setNotice(e instanceof Error?e.message:"No se pudo importar el BBCode.");}
