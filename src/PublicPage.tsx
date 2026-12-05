@@ -74,7 +74,7 @@ export default function PublicPage() {
   const categoryParts = (name: string) => {
     const parts = name.split(" · ");
     const match = parts[0].match(/^MINI-GAME\s*#\d+\s*:\s*(.+)$/i);
-    return { tab: match ? match[1].trim() : parts[0], section: match ? parts.slice(1).join(" · ") || match[1].trim() : name };
+    return { tab: match ? match[1].trim() : parts[0].split(":")[0].trim(), section: match ? parts.slice(1).join(" · ") || match[1].trim() : name };
   };
   const tabs = [...new Set((challenge?.categories ?? []).map(c => categoryParts(c.name).tab))];
   const currentTab = tabs.includes(selectedCategory) ? selectedCategory : tabs[0];
