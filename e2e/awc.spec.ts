@@ -1179,13 +1179,16 @@ test("Feed image attaches to a draft and displays behind the public spoiler cont
   const draft=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)!).feedPosts[0],workspaceKey);
   expect(draft).toMatchObject({draft:true,visibility:"private",media,tags:["Cloudinary"]});
 
+  const gallery=["https://images.example/one.png","https://images.example/two.png"];
+  await page.route("https://images.example/**",route=>route.fulfill({contentType:"image/png",body:bytes}));
   await page.route(cloudOrigin+"/api/publication?slug=test-feed",route=>route.fulfill({json:{
-    publication:{challenges:[],feedPosts:[draft,{...draft,id:"published",draft:false,visibility:"public",spoiler:true}]}
+    publication:{challenges:[],feedPosts:[draft,{...draft,id:"published",draft:false,visibility:"public",spoiler:true},{...draft,id:"gallery",draft:false,visibility:"public",media:undefined,gallery}]}
   }}));
   await page.goto("./share/test-feed");
   await expect(page.getByText("Mostrar spoiler")).toBeVisible();
-  await expect(page.locator(".feed-post")).toHaveCount(1);
-  await expect(page.getByRole("button",{name:"#Cloudinary"})).toBeVisible();
+  await expect(page.locator(".feed-post")).toHaveCount(2);
+  await expect(page.getByRole("button",{name:"#Cloudinary"}).first()).toBeVisible();
+  await expect(page.getByRole("link",{name:"Abrir imagen 2"})).toHaveAttribute("href",gallery[1]);
   expect(publicRequests).toBe(0);
   await page.getByText("Mostrar spoiler").click();
   const image=page.getByRole("img",{name:"Imagen adjunta"});
