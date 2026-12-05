@@ -1133,3 +1133,60 @@ test("cloud sync restores and decrypts a newer remote workspace on a clean devic
   await expect(page.getByText("Misión recuperada desde la nube")).toBeVisible();
   expect(methods).toEqual(["GET"]);
 });
+
+test("Feed image attaches to a draft and displays behind the public spoiler control", async ({page})=>{
+  const id="a".repeat(32);
+  const syncCode=id+"."+"b".repeat(64);
+  const base64="iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9yoAAAAASUVORK5CYII=";
+  const bytes=Buffer.from(base64,"base64");
+  const media={kind:"cloudinary",mediaId:"feed/"+id+"/1d291448-1362-49ca-87b5-62442da632cf",format:"png"};
+  await page.addInitScript(({workspaceKey,syncCode})=>{
+    if(!localStorage.getItem(workspaceKey))localStorage.setItem(workspaceKey,JSON.stringify({syncCode}));
+  },{workspaceKey,syncCode});
+  await page.route(cloudOrigin+"/api/workspace**",route=>route.fulfill({json:{version:0,record:null}}));
+  let publicRequests=0;
+  await page.route(cloudOrigin+"/api/media?**",async route=>{
+    const request=route.request();
+    if(request.method()==="GET"){
+      const query=new URL(request.url()).searchParams;
+      expect(query.get("slug")).toBe("test-feed");
+      expect(query.get("media")).toBe(media.mediaId);
+      publicRequests++;
+      return route.fulfill({contentType:"image/png",body:bytes});
+    }
+    const payload=request.postDataJSON();
+    expect(payload.auth).toMatch(/^[a-f0-9]{64}$/);
+    if(payload.action==="upload"){
+      expect(payload.nonce).toMatch(/^[a-f0-9]{32}$/);
+      expect(payload.data).toBe(base64);
+      return route.fulfill({status:201,json:media});
+    }
+    expect(payload.action).toBe("read");
+    expect(payload.data).toEqual(media);
+    return route.fulfill({contentType:"image/png",body:bytes});
+  });
+  await page.goto("./");
+  await page.getByRole("button",{name:"Anime Feed",exact:true}).click();
+  await page.getByRole("button",{name:"Multimedia"}).click();
+  await page.getByLabel("Subir imagen").setInputFiles({name:"test.png",mimeType:"image/png",buffer:bytes});
+  const preview=page.getByRole("img",{name:"Vista previa del adjunto"});
+  await expect(preview).toBeVisible();
+  await expect.poll(()=>preview.evaluate((img:HTMLImageElement)=>img.naturalWidth)).toBeGreaterThan(0);
+  await page.getByRole("button",{name:"Guardar borrador"}).click();
+  await expect(page.getByText("Borradores (1)")).toBeVisible();
+  const draft=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)!).feedPosts[0],workspaceKey);
+  expect(draft).toMatchObject({draft:true,visibility:"private",media});
+
+  await page.route(cloudOrigin+"/api/publication?slug=test-feed",route=>route.fulfill({json:{
+    publication:{challenges:[],feedPosts:[draft,{...draft,id:"published",draft:false,visibility:"public",spoiler:true}]}
+  }}));
+  await page.goto("./share/test-feed");
+  await expect(page.getByText("Mostrar spoiler")).toBeVisible();
+  await expect(page.locator(".feed-post")).toHaveCount(1);
+  expect(publicRequests).toBe(0);
+  await page.getByText("Mostrar spoiler").click();
+  const image=page.getByRole("img",{name:"Imagen adjunta"});
+  await expect(image).toBeVisible();
+  await expect.poll(()=>image.evaluate((img:HTMLImageElement)=>img.naturalWidth)).toBeGreaterThan(0);
+  expect(publicRequests).toBe(1);
+});

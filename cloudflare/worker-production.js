@@ -221,47 +221,156 @@ async function handleAsk(request, env, url, origin) {
 }
 
 
-async function handleMedia(request, env, url, origin) {
-  if(request.method!=="POST" || !isAllowedOrigin(origin)) return json({error:"No autorizado"},403,origin);
-  if(!env.AWC_DB || !env.CLOUDINARY_CLOUD_NAME || !env.CLOUDINARY_API_KEY || !env.CLOUDINARY_API_SECRET) return json({error:"Multimedia no configurada"},503,origin);
-  const id=url.searchParams.get("id")||"";
-  if(!/^[a-f0-9]{32}$/.test(id)) return json({error:"No autorizado"},403,origin);
-  // Bound request size before parsing; the initial endpoint only checks credentials.
-  const reader=request.body?.getReader();
-  if(!reader) return json({error:"Solicitud inválida"},400,origin);
-  let raw="", size=0; const decoder=new TextDecoder();
-  while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>7000000){await reader.cancel();return json({error:"Solicitud demasiado grande"},413,origin)}raw+=decoder.decode(value,{stream:true})}
-  raw+=decoder.decode();
-  let body;try{body=JSON.parse(raw)}catch{return json({error:"JSON inválido"},400,origin)}
-  const {action,updatedAt,auth}=body||{};
-  if(!["check","upload"].includes(action) || typeof updatedAt!=="string" || !Number.isFinite(Date.parse(updatedAt)) || Math.abs(Date.now()-Date.parse(updatedAt))>60000) return json({error:"No autorizado"},403,origin);
-  const owner=await env.AWC_DB.prepare("SELECT auth_key FROM awc_workspaces WHERE id = ?").bind(id).first();
-  if(!owner || !safeEqual(auth,await signUpdate(owner.auth_key,0,updatedAt,"media:"+id,JSON.stringify(action==="upload"?{action,data:body.data}:{action})))) return json({error:"No autorizado"},403,origin);
-  const cloud=env.CLOUDINARY_CLOUD_NAME;
-  if(!/^[a-zA-Z0-9_-]+$/.test(cloud)) return json({error:"Configuración inválida"},503,origin);
-  if(action==="upload"){
-    const data=body.data;
-    if(typeof data!=="string" || data.length>6990510 || !/^[A-Za-z0-9+/]+={0,2}$/.test(data))return json({error:"Imagen inválida"},400,origin);
-    let bytes;try{bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0))}catch{return json({error:"Imagen inválida"},400,origin)}
-    if(bytes.length>5*1024*1024)return json({error:"Imagen demasiado grande"},413,origin);
-    const ascii=(start,end)=>String.fromCharCode(...bytes.slice(start,end));
-    const format=bytes[0]===255&&bytes[1]===216&&bytes[2]===255?"jpeg":bytes[0]===137&&ascii(1,4)==="PNG"&&bytes[4]===13&&bytes[5]===10&&bytes[6]===26&&bytes[7]===10?"png": ["GIF87a","GIF89a"].includes(ascii(0,6))?"gif":ascii(0,4)==="RIFF"&&ascii(8,12)==="WEBP"?"webp":null;
-    if(!format)return json({error:"Formato no admitido"},400,origin);
-    const timestamp=String(Math.floor(Date.now()/1000));
-    const publicId="feed/"+id+"/"+crypto.randomUUID();
-    const params="overwrite=false&public_id="+publicId+"&timestamp="+timestamp+"&type=authenticated";
-    const signature=bytesToHex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(params+env.CLOUDINARY_API_SECRET))));
-    const form=new FormData();
-    form.append("file",new Blob([bytes],{type:"image/"+format}),"image."+format);
-    form.append("api_key",env.CLOUDINARY_API_KEY);
-    form.append("timestamp",timestamp);form.append("public_id",publicId);form.append("type","authenticated");form.append("overwrite","false");form.append("signature",signature);
-    const uploaded=await fetch("https://api.cloudinary.com/v1_1/"+cloud+"/image/upload",{method:"POST",body:form,redirect:"error"});
-    if(!uploaded.ok)return json({error:"No se pudo subir la imagen"},502,origin);
-    const asset=await uploaded.json();
-    if(asset.type!=="authenticated"||asset.public_id!==publicId)return json({error:"Respuesta multimedia inválida"},502,origin);
-    return json({ok:true,mediaId:publicId,format:asset.format},201,origin);
+const MEDIA_ID = /^feed\/[a-f0-9]{32}\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+const IMAGE_TYPES = {jpg:"image/jpeg",png:"image/png",gif:"image/gif",webp:"image/webp"};
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MEDIA_WINDOW_MS = 60000;
+
+async function cloudinarySignature(params, secret) {
+  const message = new URLSearchParams(params);
+  message.sort();
+  const raw = [...message].map(([key,value]) => key+"="+value).join("&");
+  return bytesToHex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(raw+secret))));
+}
+
+async function serveImage(env, mediaId, format, origin) {
+  const params = {
+    public_id:mediaId, format, type:"authenticated",
+    expires_at:String(Math.floor(Date.now()/1000)+60)
+  };
+  const signature = await cloudinarySignature(params,env.CLOUDINARY_API_SECRET);
+  const query = new URLSearchParams({...params,api_key:env.CLOUDINARY_API_KEY,signature});
+  const response = await fetch("https://api.cloudinary.com/v1_1/"+env.CLOUDINARY_CLOUD_NAME+"/image/download?"+query,{redirect:"error"});
+  const contentType = response.headers.get("Content-Type")?.split(";")[0];
+  if(!response.ok || contentType!==IMAGE_TYPES[format]) {
+    await response.body?.cancel();
+    return json({error:"Imagen no disponible"},502,origin);
   }
-  const response=await fetch("https://api.cloudinary.com/v1_1/"+cloud+"/ping",{headers:{Authorization:"Basic "+btoa(env.CLOUDINARY_API_KEY+":"+env.CLOUDINARY_API_SECRET)},redirect:"error"});
+  return new Response(response.body,{headers:{
+    ...cors(origin),"Content-Type":contentType,"Cache-Control":"no-store",
+    "X-Content-Type-Options":"nosniff"
+  }});
+}
+
+async function handlePublicMedia(env, url, origin) {
+  const slug = url.searchParams.get("slug") || "";
+  const postId = url.searchParams.get("post") || "";
+  if(!/^[a-z0-9-]{3,48}$/.test(slug) || !postId || postId.length>128) {
+    return json({error:"Solicitud inválida"},400,origin);
+  }
+  const row = await env.AWC_DB.prepare("SELECT workspace_id,payload FROM awc_publications WHERE slug=?").bind(slug).first();
+  const post = row && JSON.parse(row.payload).feedPosts?.find(p=>p.id===postId && p.visibility!=="private" && p.draft!==true);
+  const media = post?.media;
+  if(media?.kind!=="cloudinary" || !validMediaReference(media,row.workspace_id) ||
+     url.searchParams.get("media")!==media.mediaId) return json({error:"Imagen no disponible"},404,origin);
+  return serveImage(env,media.mediaId,media.format,origin);
+}
+
+function validMediaReference(media, workspace) {
+  return typeof media?.mediaId==="string" && MEDIA_ID.test(media.mediaId) &&
+    media.mediaId.startsWith("feed/"+workspace+"/") && Object.hasOwn(IMAGE_TYPES,media.format);
+}
+
+async function readMediaRequest(request, origin) {
+  const reader = request.body?.getReader();
+  if(!reader) return json({error:"Solicitud inválida"},400,origin);
+  const decoder = new TextDecoder();
+  let raw = "", size = 0;
+  while(true) {
+    const {done,value} = await reader.read();
+    if(done) break;
+    size += value.byteLength;
+    if(size>7000000) {
+      await reader.cancel();
+      return json({error:"Solicitud demasiado grande"},413,origin);
+    }
+    raw += decoder.decode(value,{stream:true});
+  }
+  try { return JSON.parse(raw+decoder.decode()); }
+  catch { return json({error:"JSON inválido"},400,origin); }
+}
+
+function detectImageFormat(bytes) {
+  const ascii = (start,end) => String.fromCharCode(...bytes.slice(start,end));
+  if(bytes[0]===255 && bytes[1]===216 && bytes[2]===255) return "jpg";
+  if(bytes[0]===137 && ascii(1,8)==="PNG\r\n\x1a\n") return "png";
+  if(["GIF87a","GIF89a"].includes(ascii(0,6))) return "gif";
+  if(ascii(0,4)==="RIFF" && ascii(8,12)==="WEBP") return "webp";
+  return null;
+}
+
+async function uploadImage(env, id, nonce, data, origin) {
+  if(typeof data!=="string" || data.length>Math.ceil(MAX_IMAGE_BYTES/3)*4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) {
+    return json({error:"Imagen inválida"},400,origin);
+  }
+  let decoded;
+  try { decoded = atob(data); }
+  catch { return json({error:"Imagen inválida"},400,origin); }
+  if(decoded.length>MAX_IMAGE_BYTES) return json({error:"Imagen demasiado grande"},413,origin);
+  const bytes = Uint8Array.from(decoded,c=>c.charCodeAt(0));
+  const format = detectImageFormat(bytes);
+  if(!format) return json({error:"Formato no admitido"},400,origin);
+
+  const now = Date.now();
+  const cutoff = now-86400000;
+  await env.AWC_DB.prepare("DELETE FROM feed_media_uploads WHERE workspace_id=? AND attempted_at<=?").bind(id,cutoff).run();
+  const reservation = await env.AWC_DB.prepare(
+    "INSERT INTO feed_media_uploads(workspace_id,nonce,attempted_at) SELECT ?,?,? WHERE (SELECT COUNT(*) FROM feed_media_uploads WHERE workspace_id=? AND attempted_at>?)<20 ON CONFLICT(workspace_id,nonce) DO NOTHING RETURNING nonce"
+  ).bind(id,nonce,now,id,cutoff).first();
+  if(!reservation) return json({error:"La solicitud ya fue usada o alcanzaste el límite de 20 subidas cada 24 horas."},429,origin);
+
+  const publicId = "feed/"+id+"/"+crypto.randomUUID();
+  const params = {
+    allowed_formats:"jpg,png,gif,webp",overwrite:"false",public_id:publicId,
+    timestamp:String(Math.floor(now/1000)),type:"authenticated"
+  };
+  const signature = await cloudinarySignature(params,env.CLOUDINARY_API_SECRET);
+  const form = new FormData();
+  form.append("file",new Blob([bytes],{type:IMAGE_TYPES[format]}),"image."+format);
+  for(const [name,value] of Object.entries({...params,api_key:env.CLOUDINARY_API_KEY,signature})) form.append(name,value);
+  const uploaded = await fetch("https://api.cloudinary.com/v1_1/"+env.CLOUDINARY_CLOUD_NAME+"/image/upload",{method:"POST",body:form,redirect:"error"});
+  if(!uploaded.ok) {
+    await uploaded.body?.cancel();
+    return json({error:"No se pudo subir la imagen"},502,origin);
+  }
+  const asset = await uploaded.json();
+  if(asset.type!=="authenticated" || asset.resource_type!=="image" || asset.public_id!==publicId ||
+     asset.format!==format) return json({error:"Respuesta multimedia inválida"},502,origin);
+  return json({kind:"cloudinary",mediaId:publicId,format},201,origin);
+}
+
+async function handleMedia(request, env, url, origin) {
+  if(!env.AWC_DB || !/^[a-zA-Z0-9_-]+$/.test(env.CLOUDINARY_CLOUD_NAME||"") ||
+     !env.CLOUDINARY_API_KEY || !env.CLOUDINARY_API_SECRET) return json({error:"Multimedia no configurada"},503,origin);
+  if(request.method==="GET") return handlePublicMedia(env,url,origin);
+  if(request.method!=="POST" || !isAllowedOrigin(origin)) return json({error:"No autorizado"},403,origin);
+  const id = url.searchParams.get("id") || "";
+  if(!/^[a-f0-9]{32}$/.test(id)) return json({error:"No autorizado"},403,origin);
+
+  const body = await readMediaRequest(request,origin);
+  if(body instanceof Response) return body;
+  const {action,updatedAt,auth,data,nonce} = body || {};
+  if(!["check","upload","read"].includes(action) || typeof updatedAt!=="string" ||
+     !Number.isFinite(Date.parse(updatedAt)) || Math.abs(Date.now()-Date.parse(updatedAt))>MEDIA_WINDOW_MS) {
+    return json({error:"No autorizado"},403,origin);
+  }
+  const owner = await env.AWC_DB.prepare("SELECT auth_key FROM awc_workspaces WHERE id=?").bind(id).first();
+  const signed = action==="check"?{action}:action==="upload"?{action,data,nonce}:{action,data};
+  if(!owner || !safeEqual(auth,await signUpdate(owner.auth_key,0,updatedAt,"media:"+id,JSON.stringify(signed)))) {
+    return json({error:"No autorizado"},403,origin);
+  }
+  if(action==="read") {
+    if(!validMediaReference(data,id)) return json({error:"Imagen no disponible"},404,origin);
+    return serveImage(env,data.mediaId,data.format,origin);
+  }
+  if(action==="upload") {
+    if(typeof nonce!=="string" || !/^[a-f0-9]{32}$/.test(nonce)) return json({error:"Solicitud inválida"},400,origin);
+    return uploadImage(env,id,nonce,data,origin);
+  }
+  const response = await fetch("https://api.cloudinary.com/v1_1/"+env.CLOUDINARY_CLOUD_NAME+"/ping",{
+    headers:{Authorization:"Basic "+btoa(env.CLOUDINARY_API_KEY+":"+env.CLOUDINARY_API_SECRET)},redirect:"error"
+  });
+  await response.body?.cancel();
   return json(response.ok?{ok:true}:{error:"Cloudinary no disponible"},response.ok?200:502,origin);
 }
 
@@ -284,6 +393,48 @@ async function handleLikes(request,env,url,origin){
  return json({count:result.count,liked:result.liked===1},200,origin);
 }
 
+async function handleComments(request,env,url,origin){
+ const db=env.AWC_DB,slug=url.searchParams.get("slug")||"",post=url.searchParams.get("post")||"";
+ if(!db)return json({error:"No disponible"},503,origin);
+ if(!/^[a-z0-9-]{3,48}$/.test(slug)||post.length>128)return json({error:"Solicitud inválida"},400,origin);
+ const owner=await db.prepare("SELECT p.payload,w.auth_key FROM awc_publications p JOIN awc_workspaces w ON w.id=p.workspace_id WHERE p.slug=?").bind(slug).first();
+ if(!owner)return json({error:"No disponible"},404,origin);
+ const posts=(JSON.parse(owner.payload).feedPosts||[]).filter(p=>p.visibility!=="private");
+ const exists=id=>posts.some(p=>p.id===id);
+ const accepting=async id=>(await db.prepare("SELECT accepting FROM feed_comment_settings WHERE slug=? AND post_id=?").bind(slug,id).first())?.accepting===1;
+ if(request.method==="GET"){
+  if(!exists(post))return json({error:"No disponible"},404,origin);
+  const rows=await db.prepare("SELECT id,name,body,created_at FROM feed_comments WHERE slug=? AND post_id=? AND status='approved' ORDER BY created_at DESC LIMIT 100").bind(slug,post).all();
+  const count=await db.prepare("SELECT COUNT(*) AS count FROM feed_comments WHERE slug=? AND post_id=? AND status='approved'").bind(slug,post).first();
+  return json({accepting:await accepting(post),comments:rows.results,count:count.count},200,origin);
+ }
+ if(request.method!=="POST"||!isAllowedOrigin(origin))return json({error:"No autorizado"},403,origin);
+ const raw=await request.text();if(raw.length>8000)return json({error:"Solicitud demasiado grande"},413,origin);
+ let b;try{b=JSON.parse(raw)}catch{return json({error:"JSON inválido"},400,origin)}
+ if(b?.action==="submit"){
+  if(!exists(post)||!await accepting(post))return json({error:"Comentarios cerrados"},403,origin);
+  const name=typeof b.name==="string"?b.name.trim():"",body=typeof b.body==="string"?b.body.trim():"";
+  if(name.length>60||!body||body.length>1000||b.website)return json({error:"Comentario inválido"},400,origin);
+  const now=new Date().toISOString(),cutoff=new Date(Date.now()-60000).toISOString();
+  const row=await db.prepare("INSERT INTO feed_comments(id,slug,post_id,name,body,created_at) SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM feed_comments WHERE slug=? AND created_at>?)<10 RETURNING id").bind(crypto.randomUUID(),slug,post,name,body,now,slug,cutoff).first();
+  return json(row?{ok:true}:{error:"Intentá más tarde"},row?201:429,origin);
+ }
+ const {action,data,updatedAt,auth}=b||{};
+ if(typeof updatedAt!=="string"||!Number.isFinite(Date.parse(updatedAt))||Math.abs(Date.now()-Date.parse(updatedAt))>60000||!safeEqual(auth,await signUpdate(owner.auth_key,0,updatedAt,"comments:"+slug,JSON.stringify({action,data}))))return json({error:"No autorizado"},403,origin);
+ if(action==="inbox"){
+  const rows=await db.prepare("SELECT * FROM feed_comments WHERE slug=? ORDER BY created_at DESC LIMIT 200").bind(slug).all();
+  const settings=await db.prepare("SELECT post_id,accepting FROM feed_comment_settings WHERE slug=?").bind(slug).all();
+  return json({comments:rows.results,posts:posts.map(p=>({id:p.id,text:p.text})),settings:settings.results},200,origin);
+ }
+ if(action==="settings"&&exists(data?.post)&&typeof data.accepting==="boolean"){
+  await db.prepare("INSERT INTO feed_comment_settings(slug,post_id,accepting) VALUES(?,?,?) ON CONFLICT(slug,post_id) DO UPDATE SET accepting=excluded.accepting").bind(slug,data.post,data.accepting?1:0).run();return json({ok:true},200,origin);
+ }
+ if(action==="moderate"&&typeof data?.id==="string"&&["approved","archived"].includes(data.status)){
+  const row=await db.prepare("UPDATE feed_comments SET status=? WHERE slug=? AND id=? RETURNING id").bind(data.status,slug,data.id).first();return json(row?{ok:true}:{error:"No disponible"},row?200:404,origin);
+ }
+ return json({error:"Acción inválida"},400,origin);
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
@@ -299,6 +450,7 @@ export default {
     if (url.pathname === "/api/ask") {
       try { return await handleAsk(request, env, url, origin); } catch { return json({error:"Ask Peco no disponible"},500,origin); }
     }
+    if (url.pathname === "/api/comments") { try { return await handleComments(request,env,url,origin); } catch { return json({error:"Comentarios no disponibles"},503,origin); } }
     if (url.pathname === "/api/likes") {
       try { return await handleLikes(request,env,url,origin); } catch { return json({error:"Reacciones no disponibles"},503,origin); }
     }

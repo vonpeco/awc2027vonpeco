@@ -39,3 +39,11 @@ After deploying, open these URLs:
 - `https://vonpeco-challenges-sync.madcapsoru.workers.dev/api/publication?slug=not-published` should return HTTP 404 with a JSON error.
 
 A browser request from the final GitHub Pages origin should include `Access-Control-Allow-Origin: https://vonpeco.github.io`. Requests from preview origins must not receive that CORS header.
+
+## Feed image attachments
+
+Apply `migrations/0006_create_feed_media_uploads.sql` to the existing D1 database before deploying the updated Worker. It adds the upload-attempt table and index. Keep the existing database binding.
+
+Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` on the Worker. Use separate Cloudinary credentials and the staging D1 database for staging verification. Keep the API secret in Worker secrets.
+
+Before releasing the frontend, use a staging workspace to upload a JPEG, PNG, GIF or WebP under 5 MiB. Confirm that the owner can view it while it is a draft, that it becomes accessible from the public Feed after publishing, and that publishing an update which removes the image or makes the post private returns 404 from its former public media URL. The upload policy allows 20 attempts per workspace over 24 hours, including requests accepted by the Worker that later fail at Cloudinary.
