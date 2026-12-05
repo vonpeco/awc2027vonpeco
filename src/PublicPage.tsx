@@ -115,7 +115,7 @@ export default function PublicPage() {
         const items = visibleCriteria.filter(item => item.categoryId === category.id);
         if (!items.length) return null;
         return <section className="public-category" key={category.id}>
-          <div className="public-category-heading"><h3>{category.name}</h3><span>{items.length} CRITERIA</span></div>
+          <div className="public-category-heading"><h3>{category.name.includes(":")?category.name.slice(category.name.indexOf(":")+1).trim():category.name}</h3><span>{items.length} CRITERIA</span></div>
           <div className="public-grid">
             {items.map(item => <article className="public-item" key={item.id}>
               <div className="public-poster">
