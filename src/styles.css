@@ -186,3 +186,73 @@
 .official-criterion-copy small{font:11px "DM Sans";line-height:1.45;color:#aaa1b5}
 .official-criterion input:disabled{opacity:.45}
 @media(max-width:680px){.official-criteria-list{grid-template-columns:1fr}}
+
+
+/* Challenge workspace: clearer hierarchy, larger type, and left-aligned content. */
+.challenge-detail-nav{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 16px}
+.challenge-detail-nav>span{font:600 15px "Space Grotesk";color:#d8cef0}
+.challenge-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.challenge-layout>.panel,.criteria-pack-panel{width:100%;max-width:none;margin-left:0;margin-right:0;text-align:left}
+.challenge-layout .panel-head{align-items:center}
+.challenge-layout .panel-head h2{font-size:18px}
+.challenge-layout .panel-head p{font-size:14px;line-height:1.5}
+.criteria-pack-panel{padding:20px}
+.criteria-pack-panel .criteria-saved-list{margin:0 0 22px}
+.criteria-pack-panel .criteria-saved-list>h3{font:600 19px "Space Grotesk";margin:0 0 12px;color:#f3f0fa}
+.criteria-pack-panel .criteria-saved-item{margin:0;text-align:left}
+.criteria-pack-panel .criteria-saved-item>summary{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 16px}
+.criteria-pack-panel .criteria-saved-item>summary b{font-size:16px;text-align:left}
+.criteria-pack-panel .criteria-saved-item>summary small{font-size:13px;text-align:left}
+.criteria-pack-panel .criteria-progress-panel{padding:16px;text-align:left}
+.criteria-pack-panel .criteria-progress-heading b{font-size:15px}
+.criteria-pack-panel .criteria-progress-heading strong{font-size:22px}
+.criteria-pack-panel .criteria-progress-stats strong{font-size:20px}
+.criteria-pack-panel .criteria-progress-stats small{font-size:12px}
+.criteria-pack-panel .criteria-progress-filters label{font-size:13px}
+.criteria-pack-panel .criteria-progress-filters input,.criteria-pack-panel .criteria-progress-filters select{font-size:13px;padding:11px}
+.criteria-pack-panel .storage-note{font-size:13px;line-height:1.55}
+.criteria-pack-panel .criteria-edit-row{display:grid;grid-template-columns:34px 28px minmax(0,1fr);align-items:start;gap:12px;padding:16px;margin:0;text-align:left}
+.criteria-pack-panel .criteria-edit-main{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;text-align:left}
+.criteria-pack-panel .criteria-edit-main>input,.criteria-pack-panel .criteria-edit-main>select,.criteria-pack-panel .criteria-edit-main>textarea{font-size:14px;padding:11px 12px;text-align:left}
+.criteria-pack-panel .criteria-edit-main>input:first-child{font-size:16px;font-weight:600}
+.criteria-pack-panel .criteria-anime-picker{padding:14px;text-align:left}
+.criteria-pack-panel .criteria-anime-picker-heading label{font-size:14px}
+.criteria-pack-panel .criteria-anime-selected{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.criteria-pack-panel .criteria-anime-selected-item{display:grid;grid-template-columns:76px minmax(0,1fr) auto;align-items:center;gap:12px;min-width:0;padding:9px;text-align:left}
+.criteria-pack-panel .criteria-anime-selected-item img{width:76px;height:108px;object-fit:cover;border-radius:6px}
+.criteria-pack-panel .criteria-anime-selected-item b{font-size:14px;line-height:1.4;text-align:left}
+.criteria-pack-panel .criteria-anime-selected-item button{font-size:20px}
+.criteria-pack-panel .criteria-anime-picker-body{font-size:13px;text-align:left}
+.criteria-pack-panel .criteria-anime-picker-body>input{font-size:14px;padding:11px}
+.criteria-pack-panel .criteria-anime-option{font-size:13px;text-align:left}
+.criteria-pack-panel .criteria-anime-option img{width:48px;height:68px;object-fit:cover}
+.criteria-pack-panel .criteria-anime-option b{font-size:14px}
+.criteria-pack-panel .criteria-anime-option small{font-size:12px}
+.criteria-pack-panel .criteria-setting-field>label,.criteria-pack-panel .criteria-assignment-label{font-size:13px}
+.criteria-pack-panel .criteria-setting-field select,.criteria-pack-panel .criteria-setting-field textarea,.criteria-pack-panel .criteria-assignment-label input{font-size:14px;padding:11px}
+.criteria-pack-panel .criteria-validation-actions .criteria-result{font-size:13px}
+.criteria-pack-panel .criteria-difficulty-options{display:none}
+.criteria-pack-panel .criteria-difficulty-options+*{margin-top:0}
+.criteria-pack-panel .criteria-general-rules{font-size:14px;line-height:1.65;text-align:left}
+.criteria-pack-panel .criteria-general-rules h3{font-size:16px}
+.criteria-pack-panel .criteria-difficulty-tabs{justify-content:flex-start}
+.criteria-pack-panel .criteria-saved-list .criteria-pack-actions{justify-content:flex-start}
+.criteria-pack-panel .criteria-filtered-list{gap:10px}
+.criteria-pack-panel .criteria-number{font-size:14px}
+.criteria-pack-panel .criteria-row-order button{font-size:16px}
+.criteria-pack-panel .criteria-anime-selected>small{font-size:13px}
+.challenge-manager .challenge-row{align-items:center;text-align:left}
+.challenge-manager .challenge-row b{font-size:15px}
+.challenge-manager .challenge-row small{font-size:13px}
+.challenge-manager .command-actions button{font-size:13px}
+@media(max-width:720px){
+ .criteria-pack-panel{padding:13px}
+ .criteria-pack-panel .criteria-edit-row{grid-template-columns:25px minmax(0,1fr);gap:8px;padding:12px}
+ .criteria-pack-panel .criteria-edit-row>.criteria-row-order{grid-column:1;grid-row:1}
+ .criteria-pack-panel .criteria-edit-row>.criteria-edit-main{grid-column:2;grid-row:1}
+ .criteria-pack-panel .criteria-anime-selected{grid-template-columns:1fr}
+ .criteria-pack-panel .criteria-anime-selected-item{grid-template-columns:64px minmax(0,1fr) auto}
+ .criteria-pack-panel .criteria-anime-selected-item img{width:64px;height:92px}
+ .criteria-pack-panel .criteria-progress-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .challenge-detail-nav{align-items:flex-start;flex-direction:column}
+}
