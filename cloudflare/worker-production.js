@@ -230,15 +230,37 @@ async function handleMedia(request, env, url, origin) {
   const reader=request.body?.getReader();
   if(!reader) return json({error:"Solicitud inválida"},400,origin);
   let raw="", size=0; const decoder=new TextDecoder();
-  while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>4096){await reader.cancel();return json({error:"Solicitud demasiado grande"},413,origin)}raw+=decoder.decode(value,{stream:true})}
+  while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>7000000){await reader.cancel();return json({error:"Solicitud demasiado grande"},413,origin)}raw+=decoder.decode(value,{stream:true})}
   raw+=decoder.decode();
   let body;try{body=JSON.parse(raw)}catch{return json({error:"JSON inválido"},400,origin)}
   const {action,updatedAt,auth}=body||{};
-  if(action!=="check" || typeof updatedAt!=="string" || !Number.isFinite(Date.parse(updatedAt)) || Math.abs(Date.now()-Date.parse(updatedAt))>60000) return json({error:"No autorizado"},403,origin);
+  if(!["check","upload"].includes(action) || typeof updatedAt!=="string" || !Number.isFinite(Date.parse(updatedAt)) || Math.abs(Date.now()-Date.parse(updatedAt))>60000) return json({error:"No autorizado"},403,origin);
   const owner=await env.AWC_DB.prepare("SELECT auth_key FROM awc_workspaces WHERE id = ?").bind(id).first();
-  if(!owner || !safeEqual(auth,await signUpdate(owner.auth_key,0,updatedAt,"media:"+id,JSON.stringify({action})))) return json({error:"No autorizado"},403,origin);
+  if(!owner || !safeEqual(auth,await signUpdate(owner.auth_key,0,updatedAt,"media:"+id,JSON.stringify(action==="upload"?{action,data:body.data}:{action})))) return json({error:"No autorizado"},403,origin);
   const cloud=env.CLOUDINARY_CLOUD_NAME;
   if(!/^[a-zA-Z0-9_-]+$/.test(cloud)) return json({error:"Configuración inválida"},503,origin);
+  if(action==="upload"){
+    const data=body.data;
+    if(typeof data!=="string" || data.length>6990510 || !/^[A-Za-z0-9+/]+={0,2}$/.test(data))return json({error:"Imagen inválida"},400,origin);
+    let bytes;try{bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0))}catch{return json({error:"Imagen inválida"},400,origin)}
+    if(bytes.length>5*1024*1024)return json({error:"Imagen demasiado grande"},413,origin);
+    const ascii=(start,end)=>String.fromCharCode(...bytes.slice(start,end));
+    const format=bytes[0]===255&&bytes[1]===216&&bytes[2]===255?"jpeg":bytes[0]===137&&ascii(1,4)==="PNG"&&bytes[4]===13&&bytes[5]===10&&bytes[6]===26&&bytes[7]===10?"png": ["GIF87a","GIF89a"].includes(ascii(0,6))?"gif":ascii(0,4)==="RIFF"&&ascii(8,12)==="WEBP"?"webp":null;
+    if(!format)return json({error:"Formato no admitido"},400,origin);
+    const timestamp=String(Math.floor(Date.now()/1000));
+    const publicId="feed/"+id+"/"+crypto.randomUUID();
+    const params="overwrite=false&public_id="+publicId+"&timestamp="+timestamp+"&type=authenticated";
+    const signature=bytesToHex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(params+env.CLOUDINARY_API_SECRET))));
+    const form=new FormData();
+    form.append("file",new Blob([bytes],{type:"image/"+format}),"image."+format);
+    form.append("api_key",env.CLOUDINARY_API_KEY);
+    form.append("timestamp",timestamp);form.append("public_id",publicId);form.append("type","authenticated");form.append("overwrite","false");form.append("signature",signature);
+    const uploaded=await fetch("https://api.cloudinary.com/v1_1/"+cloud+"/image/upload",{method:"POST",body:form,redirect:"error"});
+    if(!uploaded.ok)return json({error:"No se pudo subir la imagen"},502,origin);
+    const asset=await uploaded.json();
+    if(asset.type!=="authenticated"||asset.public_id!==publicId)return json({error:"Respuesta multimedia inválida"},502,origin);
+    return json({ok:true,mediaId:publicId,format:asset.format},201,origin);
+  }
   const response=await fetch("https://api.cloudinary.com/v1_1/"+cloud+"/ping",{headers:{Authorization:"Basic "+btoa(env.CLOUDINARY_API_KEY+":"+env.CLOUDINARY_API_SECRET)},redirect:"error"});
   return json(response.ok?{ok:true}:{error:"Cloudinary no disponible"},response.ok?200:502,origin);
 }
