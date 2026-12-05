@@ -1,3 +1,4 @@
+import Schedule from "./Schedule";
 import {CommentInbox} from "./FeedComments";
 import AskInbox from "./AskInbox";
 import AnimeFeed, { type FeedPost } from "./AnimeFeed";
@@ -19,7 +20,7 @@ import { NINETIES_CRITERIA, NINETIES_DIFFICULTIES } from "./ninetyCriteria";
 import { parseHistoricalAwcBbcode } from "./historicalAwc.js";
 
 type Entry = { node?: { id: number; title: string; type?: string; media_type?: string; alternative_titles?: { en?: string; ja?: string; synonyms?: string[] }; status?: string; rating?: string; nsfw?: string; rank?: number; num_scoring_users?: number; average_episode_duration?: number; start_date?: string; start_season?: { year?: number; season?: string }; num_episodes?: number; genres?: Array<{name?:string}>; studios?: Array<{name?:string}>; source?: string; mean?: number; num_list_users?: number; popularity?: number; main_picture?: { medium?: string } }; list_status?: { status?: string; score?: number; num_episodes_watched?: number; start_date?: string | null; finish_date?: string | null; updated_at?: string }; };
-type Section = "Ask Peco" | "Anime Feed" | "Dashboard" | "Config" | "Challenges" | "Stats" | "Import" | "Settings";
+type Section = "Schedule" | "Ask Peco" | "Anime Feed" | "Dashboard" | "Config" | "Challenges" | "Stats" | "Import" | "Settings";
 type Category = { id: string; challengeId?: string; name: string; kind: "official"|"custom"; order: number; description?: string };
 type RuleTemplate = { id:string; name:string; rule:ValidationRule; createdAt:string };
 type ActivityEntry = { id:string; challengeId?:string; type:"mission"|"category"|"assignment"|"validation"|"backup"|"official"|"template"|"date"|"command"|"challenge"; title:string; detail:string; at:string; kind?:string; missionId?:string; categoryId?:string; animeId?:number };
@@ -28,7 +29,7 @@ type CommandAction = "navigate"|"sync"|"new-mission"|"new-category"|"backup"|"co
 type CommandProfile = { id:string; name:string; description?:string };
 type QuickCommand = { id:string; name:string; action:CommandAction; target?:Section; scope:"global"|"profile"; profileId?:string; favorite:boolean; payload?:string };
 type CloudConflict = { version:number; record:CloudWorkspaceRecord };
-const sections: {name:Section;icon:string}[] = [{name:"Anime Feed",icon:"▤"},{name:"Ask Peco",icon:"✉"},{name:"Dashboard",icon:"⌂"},{name:"Config",icon:"⚙"},{name:"Challenges",icon:"▦"},{name:"Stats",icon:"◷"},{name:"Import",icon:"⇧"},{name:"Settings",icon:"☷"}];
+const sections: {name:Section;icon:string}[] = [{name:"Schedule",icon:"▦"},{name:"Anime Feed",icon:"▤"},{name:"Ask Peco",icon:"✉"},{name:"Dashboard",icon:"⌂"},{name:"Config",icon:"⚙"},{name:"Challenges",icon:"▦"},{name:"Stats",icon:"◷"},{name:"Import",icon:"⇧"},{name:"Settings",icon:"☷"}];
 const isPreviewHost = window.location.hostname.startsWith("awc2027vonpeco-preview-");
 const workerUrl = isPreviewHost || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" ? "https://mal-awc2027-staging.madcapsoru.workers.dev" : "https://mal-awc2027.madcapsoru.workers.dev";
 const cloudWorkerUrl = isPreviewHost || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
@@ -942,7 +943,7 @@ export default function App() {
       {!storageWritable&&storageReady&&<div className="notice">El guardado automático está pausado para proteger tus datos locales. No se sobrescribió el contenido que no pudo validarse. Podés recuperar el espacio importando un respaldo válido. <button onClick={()=>setActive("Import")}>Ir a respaldos</button></div>}
       <section className="heading"><div><small>ANIME WATCHING CHALLENGE · 2027</small><h1>{titles[active]}</h1><p>Un espacio personal para organizar y seguir tu recorrido anime.</p></div><span className="edition">● EDICIÓN 2027</span></section>
       {notice&&<div className="notice" role="status" aria-live="polite">{notice}<button onClick={()=>setNotice("")} aria-label="Cerrar aviso">×</button></div>}
-      {active==="Ask Peco"?<AskInbox api={cloudWorkerUrl} slug={publicSlugDraft.trim().toLowerCase()} syncCode={syncCode}/>:active==="Anime Feed"?<><AnimeFeed posts={feedPosts} onChange={setFeedPosts} anime={Array.from(new Map([...entries,...externalEntries].flatMap(e=>e.node?[[e.node.id,{id:e.node.id,title:e.node.title}] as const]:[])).values())}/><CommentInbox api={cloudWorkerUrl} slug={publicSlugDraft.trim().toLowerCase()} syncCode={syncCode}/></>:active==="Dashboard"?<>
+      {active==="Schedule"?<Schedule/>:active==="Ask Peco"?<AskInbox api={cloudWorkerUrl} slug={publicSlugDraft.trim().toLowerCase()} syncCode={syncCode}/>:active==="Anime Feed"?<><AnimeFeed posts={feedPosts} onChange={setFeedPosts} anime={Array.from(new Map([...entries,...externalEntries].flatMap(e=>e.node?[[e.node.id,{id:e.node.id,title:e.node.title}] as const]:[])).values())}/><CommentInbox api={cloudWorkerUrl} slug={publicSlugDraft.trim().toLowerCase()} syncCode={syncCode}/></>:active==="Dashboard"?<>
         <section className="hero"><div><small>TU RECORRIDO EMPIEZA ACÁ</small><h2>Un año. Nuevos desafíos.<br/><em>Tu propia selección.</em></h2><p>Vos elegís qué anime va en cada misión.</p></div><div className="hero-art" aria-hidden="true"><span>27</span></div><footer><span>● ESPACIO PERSONAL</span><span>VONPECO / 2027</span></footer></section>
         <div className="section-title"><div><h2>Tu actividad en MAL</h2><p>Datos de tu lista personal</p></div><button onClick={()=>void loadAnime()}>Actualizar datos ↗</button></div>
         {error&&<div className="error"><b>No pudimos conectar con MyAnimeList.</b> {error} <button onClick={()=>void loadAnime()}>Reintentar</button></div>}
