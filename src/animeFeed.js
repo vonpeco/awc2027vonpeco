@@ -4,6 +4,7 @@ export function isFeedPost(p) {
     typeof p.createdAt === "string" && Number.isFinite(Date.parse(p.createdAt)) &&
     ["private", "public"].includes(p.visibility) && typeof p.spoiler === "boolean" &&
     (p.draft == null || typeof p.draft === "boolean") &&
+    (p.customDate == null || typeof p.customDate === "boolean") &&
     (p.pinned == null || typeof p.pinned === "boolean") &&
     (p.animeId == null || Number.isSafeInteger(p.animeId) && p.animeId > 0) &&
     (p.animeTitle == null || typeof p.animeTitle === "string" && p.animeTitle.length <= 300) &&
