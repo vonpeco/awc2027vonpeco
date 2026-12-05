@@ -74,7 +74,7 @@ export default function PublicPage() {
   const categoryParts = (name: string) => {
     const parts = name.split(" · ");
     const match = parts[0].match(/^MINI-GAME\s*#\d+\s*:\s*(.+)$/i);
-    return { tab: match ? match[1].trim() : parts[0], section: match ? parts.slice(1).join(" · ") || match[1].trim() : name };
+    return { tab: match ? match[1].trim() : parts[0].split(":")[0].trim(), section: match ? parts.slice(1).join(" · ") || match[1].trim() : name };
   };
   const tabs = [...new Set((challenge?.categories ?? []).map(c => categoryParts(c.name).tab))];
   const currentTab = tabs.includes(selectedCategory) ? selectedCategory : tabs[0];
@@ -109,7 +109,7 @@ export default function PublicPage() {
         <article className="public-stat"><span className="public-stat-label">ANIME ASSIGNED</span><strong>{assigned}</strong><small>in this challenge</small></article>
       </section>
 
-      {tabs.length>1&&<nav className="public-challenge-tabs" aria-label="Categorías">{tabs.map(tab=>{const items=criteria.filter(c=>categoryParts(c.categoryName).tab===tab);return <button key={tab} type="button" aria-pressed={currentTab===tab} className={currentTab===tab?"active":""} onClick={()=>setSelectedCategory(tab)}>{tab} · {items.filter(c=>c.status==="completed").length}/{items.length}</button>})}</nav>}
+      {tabs.length>1&&<nav className="public-challenge-tabs" aria-label="Categorías">{tabs.map(tab=>{return <button key={tab} type="button" aria-pressed={currentTab===tab} className={currentTab===tab?"active":""} onClick={()=>setSelectedCategory(tab)}>{tab}</button>})}</nav>}
       <div className="public-list-heading"><div><p className="public-section-kicker">THE LINEUP</p></div><span>{visibleCriteria.length} SHOWN</span></div>
       <div className="public-filters" aria-label="Filtrar estado">
         {[["all", "Todas"], ["not_started", "Sin empezar"], ["in_progress", "Empezadas"], ["completed", "Finalizadas"], ["pending_validation", "Pendientes"]].map(([value, label]) =>
