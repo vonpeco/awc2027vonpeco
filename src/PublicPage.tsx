@@ -33,7 +33,7 @@ const statusLabel: Record<PublicCriterion["status"], string> = {
 
 export default function PublicPage() {
   const appPath = window.location.pathname.startsWith(import.meta.env.BASE_URL) ? "/" + window.location.pathname.slice(import.meta.env.BASE_URL.length) : window.location.pathname;
-  const slug = appPath.split("/").filter(Boolean)[1] || "";
+  const slug = appPath.split("/").filter(Boolean)[1] || "vonpeco-challenges";
   const [publication, setPublication] = useState<Publication | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
