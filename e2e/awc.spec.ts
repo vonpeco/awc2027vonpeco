@@ -1191,7 +1191,7 @@ test("Feed image attaches to a draft and displays behind the public spoiler cont
   await expect(page.getByRole("link",{name:"Abrir imagen 2"})).toHaveAttribute("href",gallery[1]);
   expect(publicRequests).toBe(0);
   await page.getByText("Mostrar spoiler").click();
-  const image=page.getByRole("img",{name:"Imagen adjunta"});
+  const image=page.getByRole("img",{name:"Imagen adjunta",exact:true});
   await expect(image).toBeVisible();
   await expect.poll(()=>image.evaluate((img:HTMLImageElement)=>img.naturalWidth)).toBeGreaterThan(0);
   expect(publicRequests).toBe(1);
