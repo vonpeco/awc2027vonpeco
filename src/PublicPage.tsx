@@ -78,21 +78,26 @@ export default function PublicPage() {
     const match = parts[0].match(/^MINI-GAME\s*#\d+\s*:\s*(.+)$/i);
     return { tab: match ? match[1].trim() : parts[0].split(":")[0].trim(), section: match ? parts.slice(1).join(" · ") || match[1].trim() : name };
   };
-  const tabs = [...new Set((challenge?.categories ?? []).map(c => categoryParts(c.name).tab))];
+  const nineties = challenge?.id === "90s-decade";
+  const targets: Record<string, number> = {Easy:15, Medium:25, Hard:35};
+  const tabs = nineties ? Object.keys(targets) : [...new Set((challenge?.categories ?? []).map(c => categoryParts(c.name).tab))];
   const currentTab = tabs.includes(selectedCategory) ? selectedCategory : tabs[0];
-  const visibleCriteria = criteria.filter(item => categoryParts(item.categoryName).tab===currentTab && (selectedDifficulty === "all" || item.status === selectedDifficulty));
-  const completed = criteria.filter(item => item.status === "completed").length;
-  const started = criteria.filter(item => item.status === "in_progress").length;
-  const pending = criteria.filter(item => item.status === "pending_validation").length;
-  const assigned = criteria.reduce((total, item) => total + item.anime.length, 0);
-  const progress = criteria.length ? Math.round(completed / criteria.length * 100) : 0;
+  const visibleCriteria = criteria.filter(item => categoryParts(item.categoryName).tab===currentTab && (selectedDifficulty === "all" || (selectedDifficulty === "pending_validation" ? item.status !== "completed" : item.status === selectedDifficulty)));
+  const scoped = nineties ? criteria.filter(c=>categoryParts(c.categoryName).tab===currentTab) : criteria;
+  const target = nineties ? targets[currentTab] ?? 0 : scoped.length;
+  const unselected = Math.max(0,target-scoped.length);
+  const completed = scoped.filter(item => item.status === "completed").length;
+  const started = scoped.filter(item => item.status === "in_progress").length;
+  const pending = scoped.filter(item => item.status === "pending_validation").length;
+  const assigned = scoped.reduce((total, item) => total + item.anime.length, 0);
+  const progress = target ? Math.min(100,Math.round(completed / target * 100)) : 0;
 
   if (loading) return <main className="public-state">Cargando challenge…</main>;
   if (error || !publication) return <main className="public-state"><h1>Challenge no disponible</h1><p>{error || "Esta publicación no existe o todavía no fue publicada."}</p></main>;
 
   return <main className="public-shell">
     <MalBanner />
-    <nav className="public-challenge-tabs" aria-label="Secciones">{([["feed","Anime Feed"],["challenges","Challenges"]] as const).map(([id,label])=><button key={id} type="button" className={section===id?"active":""} aria-pressed={section===id} onClick={()=>setSection(id)}>{label}</button>)}</nav>
+    <nav className="public-challenge-tabs" aria-label="Secciones">{([["feed","Feed"],["challenges","Challenges"]] as const).map(([id,label])=><button key={id} type="button" className={section===id?"active":""} aria-pressed={section===id} onClick={()=>setSection(id)}>{label}</button>)}</nav>
     {section==="feed"?<FeedTimeline posts={(publication.feedPosts??[]).filter(p=>p.visibility!=="private")}/>:<>
 
     {publication.challenges.length > 1 && <nav className="public-challenge-tabs" aria-label="Challenges">
@@ -107,13 +112,13 @@ export default function PublicPage() {
 
       <section className="public-stats" aria-label="Challenge progress">
         <article className="public-stat public-stat-featured"><span className="public-stat-label">PROGRESS</span><strong>{progress}<small>%</small></strong><div className="public-progress-track"><i style={{width: progress + "%"}}/></div></article>
-        <article className="public-stat"><span className="public-stat-label">CRITERIA</span><strong>{criteria.length}</strong><small>total</small></article>
+        <article className="public-stat"><span className="public-stat-label">CRITERIA</span><strong>{target}</strong><small>total</small></article>
         <article className="public-stat"><span className="public-stat-label">COMPLETED</span><strong>{completed}</strong><small>finished</small></article>
         <article className="public-stat"><span className="public-stat-label">IN PROGRESS</span><strong>{started + pending}</strong><small>{pending} pending validation</small></article>
         <article className="public-stat"><span className="public-stat-label">ANIME ASSIGNED</span><strong>{assigned}</strong><small>in this challenge</small></article>
       </section>
 
-      {tabs.length>1&&<nav className="public-challenge-tabs" aria-label="Categorías">{tabs.map(tab=>{const items=criteria.filter(c=>categoryParts(c.categoryName).tab===tab);return <button key={tab} type="button" aria-pressed={currentTab===tab} className={currentTab===tab?"active":""} onClick={()=>setSelectedCategory(tab)}>{tab} · {items.filter(c=>c.status==="completed").length}/{items.length}</button>})}</nav>}
+      {tabs.length>1&&<nav className="public-challenge-tabs" aria-label="Categorías">{tabs.map(tab=>{const items=criteria.filter(c=>categoryParts(c.categoryName).tab===tab);return <button key={tab} type="button" aria-pressed={currentTab===tab} className={currentTab===tab?"active":""} onClick={()=>setSelectedCategory(tab)}>{nineties?tab.toUpperCase():tab} · {items.filter(c=>c.status==="completed").length}/{nineties?targets[tab]:items.length}</button>})}</nav>}
       <div className="public-list-heading"><div><p className="public-section-kicker">THE LINEUP</p></div><span>{visibleCriteria.length} SHOWN</span></div>
       <div className="public-filters" aria-label="Filtrar estado">
         {[["all", "Todas"], ["not_started", "Sin empezar"], ["in_progress", "Empezadas"], ["completed", "Finalizadas"], ["pending_validation", "Pendientes"]].map(([value, label]) =>
@@ -145,7 +150,8 @@ export default function PublicPage() {
           </div>
         </section>;
       })}
-      {!visibleCriteria.length && <p className="public-empty">No hay consignas para este estado.</p>}
+      {nineties && unselected>0 && (selectedDifficulty==="all" || selectedDifficulty==="pending_validation") && <p className="public-empty">{unselected} consignas todavía por seleccionar.</p>}
+      {!visibleCriteria.length && !(nineties && unselected>0 && (selectedDifficulty==="all" || selectedDifficulty==="pending_validation")) && <p className="public-empty">No hay consignas para este estado.</p>}
     </>}
     </>}
     <footer className="public-footer"><span>VONPECO · ANIME CHALLENGES</span><span>Actualizado {publication.updatedAt ? new Date(publication.updatedAt).toLocaleDateString("es-AR") : "recientemente"}</span></footer>
