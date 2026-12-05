@@ -92,7 +92,7 @@ export default function PublicPage() {
 
   return <main className="public-shell">
     <MalBanner />
-    <nav className="public-challenge-tabs" aria-label="Secciones">{([["feed","Anime Feed"],["challenges","Challenges"]] as const).map(([id,label])=><button key={id} type="button" className={section===id?"active":""} aria-pressed={section===id} onClick={()=>setSection(id)}>{label}</button>)}</nav>
+    <nav className="public-challenge-tabs" aria-label="Secciones">{([["feed","Feed"],["challenges","Challenges"]] as const).map(([id,label])=><button key={id} type="button" className={section===id?"active":""} aria-pressed={section===id} onClick={()=>setSection(id)}>{label}</button>)}</nav>
     {section==="feed"?<FeedTimeline posts={(publication.feedPosts??[]).filter(p=>p.visibility!=="private")}/>:<>
 
     {publication.challenges.length > 1 && <nav className="public-challenge-tabs" aria-label="Challenges">
