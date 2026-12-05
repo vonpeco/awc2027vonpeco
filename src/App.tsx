@@ -427,7 +427,7 @@ export default function App() {
       .filter(entry=>entry.node&&(!normalized||entry.node.title.toLowerCase().includes(normalized)||String(entry.node.id).includes(normalized)))
       .slice(0,16);
   }
-  const titles:Record<Section,string> = {"Ask Peco":"Ask Peco","Anime Feed":"Anime Feed",Dashboard:"Tu challenge, a tu manera.",Config:"Configuración",Challenges:"Tus misiones",Stats:"Estadísticas",Import:"Importar y sincronizar",Settings:"Preferencias"};
+  const titles:Record<Section,string> = {Schedule:"Calendario semanal de emisiones","Ask Peco":"Ask Peco","Anime Feed":"Anime Feed",Dashboard:"Tu challenge, a tu manera.",Config:"Configuración",Challenges:"Tus misiones",Stats:"Estadísticas",Import:"Importar y sincronizar",Settings:"Preferencias"};
   const filteredAnime = [...entries,...externalEntries.filter(external=>!entries.some(entry=>entry.node?.id===external.node?.id))].filter(e => (e.node?.title ?? "").toLowerCase().includes(animeSearch.toLowerCase()) || String(e.node?.id ?? "").includes(animeSearch)).slice(0,30);
   const filteredMissionIds=new Set(missions.filter(m=>{
     const query=missionSearch.trim().toLowerCase();
