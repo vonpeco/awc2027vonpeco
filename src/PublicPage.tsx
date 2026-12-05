@@ -83,22 +83,7 @@ export default function PublicPage() {
   if (error || !publication) return <main className="public-state"><h1>Challenge no disponible</h1><p>{error || "Esta publicación no existe o todavía no fue publicada."}</p></main>;
 
   return <main className="public-shell">
-    <header className="public-header">
-      <a className="public-wordmark" href={import.meta.env.BASE_URL}> <span className="public-mark">V</span> VONPECO <i>CHALLENGES</i></a>
-      <span className="public-header-note">PUBLIC COLLECTION <b>✦</b></span>
-    </header>
-
     <MalBanner />
-    <section className="public-hero">
-      <div className="public-hero-copy">
-        <p className="public-eyebrow">ANIME CHALLENGES · PUBLIC COLLECTION</p>
-        <h1>{publication.title || "Anime Challenges"}</h1>
-        <p className="public-subtitle">Una colección de desafíos, objetivos y anime por descubrir.</p>
-        <div className="public-hero-meta"><span><i/> PUBLIC PAGE</span><span>{publication.challenges.length} CHALLENGE{publication.challenges.length === 1 ? "" : "S"}</span></div>
-      </div>
-      <div className="public-hero-art" aria-hidden="true"><span>V</span><i>✦</i></div>
-      <div className="public-hero-footer"><span>VONPECO'S COLLECTION</span><span>ANIME · COMMUNITY · CHALLENGES</span></div>
-    </section>
 
     {publication.challenges.length > 1 && <nav className="public-challenge-tabs" aria-label="Challenges">
       {publication.challenges.map(item => <button key={item.id} type="button" aria-pressed={selectedChallenge === item.id} className={selectedChallenge === item.id ? "active" : ""} onClick={() => {setSelectedChallenge(item.id);setSelectedCategory("");setSelectedDifficulty("all");}}>{item.name}</button>)}
@@ -119,7 +104,7 @@ export default function PublicPage() {
       </section>
 
       {(challenge.categories.length>1)&&<nav className="public-challenge-tabs" aria-label="Categorías">{challenge.categories.map(category=><button key={category.id} type="button" aria-pressed={currentCategory?.id===category.id} className={currentCategory?.id===category.id?"active":""} onClick={()=>setSelectedCategory(category.id)}>{category.name.split(":")[0]} · {category.criteria.filter(c=>c.status==="completed").length}/{category.criteria.length}</button>)}</nav>}
-      <div className="public-list-heading"><div><p className="public-section-kicker">THE LINEUP</p><h2>Challenge criteria</h2></div><span>{visibleCriteria.length} SHOWN</span></div>
+      <div className="public-list-heading"><div><p className="public-section-kicker">THE LINEUP</p></div><span>{visibleCriteria.length} SHOWN</span></div>
       <div className="public-filters" aria-label="Filtrar estado">
         {[["all", "Todas"], ["not_started", "Sin empezar"], ["in_progress", "Empezadas"], ["completed", "Finalizadas"], ["pending_validation", "Pendientes"]].map(([value, label]) =>
           <button key={value} type="button" aria-pressed={selectedDifficulty === value} className={selectedDifficulty === value ? "active" : ""} onClick={() => setSelectedDifficulty(value)}>{label}</button>
