@@ -71,7 +71,7 @@ for(const [name,worker] of [["production",production],["staging",staging]]) {
     t.mock.method(globalThis,"fetch",async (url,options)=>{
       upstream++;
       assert.equal(url,"https://api.cloudinary.com/v1_1/test-cloud/image/upload");
-      assert.equal(options.redirect,"error");
+      assert.equal(options.redirect,"manual");
       const form=options.body;
       confirmSignature(form);
       assert.equal(form.get("type"),"authenticated");
@@ -113,7 +113,8 @@ for(const [name,worker] of [["production",production],["staging",staging]]) {
       assert.equal(download.pathname,"/v1_1/test-cloud/image/download");
       assert.equal(download.searchParams.get("public_id"),post.media.mediaId);
       assert.equal(download.searchParams.get("type"),"authenticated");
-      assert.equal(options.redirect,"error");
+      assert.match(download.searchParams.get("timestamp"),/^\d{10}$/);
+      assert.equal(options.redirect,"manual");
       confirmSignature(download.searchParams);
       return new Response(Buffer.from(png,"base64"),{headers:{"Content-Type":"image/png"}});
     });

@@ -257,11 +257,12 @@ async function cloudinarySignature(params, secret) {
 async function serveImage(env, mediaId, format, origin) {
   const params = {
     public_id:mediaId, format, type:"authenticated",
+    timestamp:String(Math.floor(Date.now()/1000)),
     expires_at:String(Math.floor(Date.now()/1000)+60)
   };
   const signature = await cloudinarySignature(params,env.CLOUDINARY_API_SECRET);
   const query = new URLSearchParams({...params,api_key:env.CLOUDINARY_API_KEY,signature});
-  const response = await fetch("https://api.cloudinary.com/v1_1/"+env.CLOUDINARY_CLOUD_NAME+"/image/download?"+query,{redirect:"error"});
+  const response = await fetch("https://api.cloudinary.com/v1_1/"+env.CLOUDINARY_CLOUD_NAME+"/image/download?"+query,{redirect:"manual"});
   const contentType = response.headers.get("Content-Type")?.split(";")[0];
   if(!response.ok || contentType!==IMAGE_TYPES[format]) {
     await response.body?.cancel();
@@ -349,7 +350,7 @@ async function uploadImage(env, id, nonce, data, origin) {
   const form = new FormData();
   form.append("file",new Blob([bytes],{type:IMAGE_TYPES[format]}),"image."+format);
   for(const [name,value] of Object.entries({...params,api_key:env.CLOUDINARY_API_KEY,signature})) form.append(name,value);
-  const uploaded = await fetch("https://api.cloudinary.com/v1_1/"+env.CLOUDINARY_CLOUD_NAME+"/image/upload",{method:"POST",body:form,redirect:"error"});
+  const uploaded = await fetch("https://api.cloudinary.com/v1_1/"+env.CLOUDINARY_CLOUD_NAME+"/image/upload",{method:"POST",body:form,redirect:"manual"});
   if(!uploaded.ok) {
     await uploaded.body?.cancel();
     return json({error:"No se pudo subir la imagen"},502,origin);
@@ -389,7 +390,7 @@ async function handleMedia(request, env, url, origin) {
     return uploadImage(env,id,nonce,data,origin);
   }
   const response = await fetch("https://api.cloudinary.com/v1_1/"+env.CLOUDINARY_CLOUD_NAME+"/ping",{
-    headers:{Authorization:"Basic "+btoa(env.CLOUDINARY_API_KEY+":"+env.CLOUDINARY_API_SECRET)},redirect:"error"
+    headers:{Authorization:"Basic "+btoa(env.CLOUDINARY_API_KEY+":"+env.CLOUDINARY_API_SECRET)},redirect:"manual"
   });
   await response.body?.cancel();
   return json(response.ok?{ok:true}:{error:"Cloudinary no disponible"},response.ok?200:502,origin);
