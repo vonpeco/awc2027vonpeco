@@ -19,6 +19,7 @@ async function mockMal(page) {
 
 async function openChallenges(page) {
   await page.locator("button.nav").filter({ hasText: "Challenges" }).click();
+  if (await page.getByRole("button", { name: /Todos los desafíos/ }).isVisible()) return;
   const openButton = page.locator(".challenge-row .command-actions button").first();
   await expect(openButton).toBeVisible();
   await openButton.click();
