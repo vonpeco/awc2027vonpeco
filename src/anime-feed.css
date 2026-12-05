@@ -59,3 +59,9 @@
 .feed-youtube-play svg{width:28px;height:28px}
 .feed-youtube-preview:hover .feed-youtube-play{background:#8055ad}
 .feed-youtube-source{display:inline-block;margin-top:5px;color:#a99db9;font-size:11px;text-decoration:none}
+
+.feed-emoji-picker{margin-bottom:8px;max-width:100%}
+.feed-emoji-tabs{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}
+.feed-emoji-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(34px,1fr));gap:3px;max-height:190px;overflow-y:auto}
+.feed-emoji-grid button{font-size:22px;line-height:1.3;padding:4px 0;border:0;border-radius:6px;background:transparent;cursor:pointer;color:inherit}
+.feed-emoji-grid button:hover,.feed-emoji-grid button:focus-visible{background:#392b49;outline:1px solid #a575d9}
