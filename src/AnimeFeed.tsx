@@ -11,10 +11,15 @@ function youtubeId(value:string) {
   return id&&/^[A-Za-z0-9_-]{11}$/.test(id)?id:null;
  } catch {return null;}
 }
+function YouTubePreview({id}:{id:string}) {
+ const [playing,setPlaying]=useState(false);
+ const watch="https://www.youtube.com/watch?v="+id;
+ return <div className="feed-youtube">{playing?<iframe title="Video de YouTube" src={"https://www.youtube-nocookie.com/embed/"+id+"?autoplay=1"} referrerPolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen/>:<button type="button" className="feed-youtube-preview" aria-label="Reproducir video de YouTube" onClick={()=>setPlaying(true)}><img src={"https://i.ytimg.com/vi/"+id+"/hqdefault.jpg"} alt="" loading="lazy" referrerPolicy="no-referrer"/><span className="feed-youtube-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span></button>}<a className="feed-youtube-source" href={watch} target="_blank" rel="noopener noreferrer">youtube.com ↗</a></div>;
+}
 function Media({post}:{post:FeedPost}) {
  const m=post.media;if(!m||!/^https:\/\//i.test(m.url))return null;
  const id=youtubeId(m.url);
- if(id)return <div style={{width:"100%",maxWidth:560}}><iframe title="Video de YouTube" src={"https://www.youtube-nocookie.com/embed/"+id} style={{width:"100%",aspectRatio:"16 / 9",border:0,borderRadius:12}} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen/><a className="feed-anime" href={"https://www.youtube.com/watch?v="+id} target="_blank" rel="noopener noreferrer">Ver en YouTube ↗</a></div>;
+ if(id)return <YouTubePreview key={id} id={id}/>;
  return m.kind==="video"?<><video className="feed-media" src={m.url} controls preload="none" playsInline/><a className="feed-anime" href={m.url} target="_blank" rel="noopener noreferrer">Abrir video ↗</a></>:<img className="feed-media" src={m.url} alt="Imagen adjunta" loading="lazy" referrerPolicy="no-referrer"/>;
 }
 export function FeedTimeline({posts,onEdit,onDelete}:{posts:FeedPost[];onEdit?:(post:FeedPost)=>void;onDelete?:(id:string)=>void}) {
