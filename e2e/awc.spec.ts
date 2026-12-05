@@ -1166,7 +1166,7 @@ test("Feed image attaches to a draft and displays behind the public spoiler cont
     return route.fulfill({contentType:"image/png",body:bytes});
   });
   await page.goto("./");
-  await page.getByRole("button",{name:"Anime Feed",exact:true}).click();
+  await page.getByRole("button",{name:/Anime Feed/}).click();
   await page.getByRole("button",{name:"Multimedia"}).click();
   await page.getByLabel("Subir imagen").setInputFiles({name:"test.png",mimeType:"image/png",buffer:bytes});
   const preview=page.getByRole("img",{name:"Vista previa del adjunto"});
