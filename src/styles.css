@@ -276,3 +276,10 @@
 .criteria-card-copy .criteria-assignment-manual{font-size:12px}
 .criteria-card-copy>.comment-button{justify-self:start}
 @media(max-width:520px){.criteria-pack-panel .criteria-saved-row>.criteria-edit-main{grid-template-columns:76px minmax(0,1fr);gap:8px}.criteria-pack-panel .criteria-edit-row.criteria-saved-row{padding:8px;gap:4px}.criteria-card-copy>input:first-child{font-size:14px}}
+
+/* Saved packages are full-width disclosure panels, not two-column detail rows. */
+.criteria-pack-panel .criteria-saved-list{display:block;width:100%;min-width:0;text-align:left}
+.criteria-pack-panel details.criteria-saved-item.detail{display:block;width:100%;max-width:none;min-width:0;margin:0;padding:0;text-align:left}
+.criteria-pack-panel details.criteria-saved-item>summary{display:flex;justify-content:flex-start;flex-wrap:wrap;gap:12px;padding:12px 0;cursor:pointer}
+.criteria-pack-panel details.criteria-saved-item>summary small{margin:0;text-align:left}
+.criteria-pack-panel details.criteria-saved-item>div,.criteria-pack-panel details.criteria-saved-item>p,.criteria-pack-panel details.criteria-saved-item>details{width:100%;max-width:none;margin-left:0;margin-right:0;min-width:0;text-align:left}
