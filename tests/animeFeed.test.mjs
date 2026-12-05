@@ -6,3 +6,5 @@ test("media-only posts preserve attachments and spoiler flag",()=>{const p={...b
 test("reject empty posts and unsafe attachment URLs",()=>{assert.equal(isFeedPost(base),false);for(const url of ["javascript:alert(1)","http://example.com/a","https://"])assert.equal(isFeedPost({...base,media:{kind:"image",url}}),false);});
 
  test("public feed keeps pinned public post first and excludes private pins",()=>{const base={text:"test",spoiler:false,visibility:"public"};const result=publicFeed([{...base,id:"new",createdAt:"2026-12-05"},{...base,id:"old",createdAt:"2026-12-01",pinned:true},{...base,id:"private",createdAt:"2026-12-06",visibility:"private",pinned:true}]);assert.deepEqual(result.map(p=>p.id),["old","new"]);assert.equal(result[0].pinned,true);});
+
+test("drafts never appear in public feed even with public visibility",()=>{const p={...base,text:"draft",draft:true};assert.equal(isFeedPost(p),true);assert.deepEqual(publicFeed([p]),[]);assert.equal(isFeedPost({...p,draft:"true"}),false);});
