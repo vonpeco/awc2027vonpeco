@@ -79,3 +79,14 @@ test("re-import preserves progress when criterion wording changes in place", () 
   assert.deepEqual(merged.criteria[0].assignedAnimeIds, [5114]);
   assert.equal(merged.criteria[0].notes, "already watched");
 });
+
+test("candidate IDs survive pack updates without becoming assignments", () => {
+  const old = createCriteriaPack({
+    title: "90s", criteria: [{ id: "a", title: "TV", assignedAnimeIds: [1], candidateAnimeIds: [2, 1, 2, -1, 3] }]
+  });
+  const updated = createCriteriaPack({ title: "90s", criteria: [{ id: "a", title: "Series de TV" }] });
+  const [criterion] = mergeCriteriaPack(old, updated).criteria;
+  assert.deepEqual(criterion.candidateAnimeIds, [2, 3]);
+  assert.deepEqual(criterion.assignedAnimeIds, [1]);
+  assert.equal(criterion.status, "not_started");
+});

@@ -1,3 +1,4 @@
+import { normalizeCandidateAnimeIds, validCandidateAnimeIds } from "./criteriaPacks.js";
 import {CommentInbox} from "./FeedComments";
 import AskInbox from "./AskInbox";
 import AnimeStatistics from "./AnimeStatistics";
@@ -45,7 +46,7 @@ function isValidationRule(value:unknown):boolean{return isRecord(value)&&typeof 
 function isValidationResult(value:unknown):boolean{return isRecord(value)&&typeof value.ruleId==="string"&&["passed","failed","pending","needs_review"].includes(value.status)&&(value.manualConfirmed===undefined||typeof value.manualConfirmed==="boolean");}
 function isMission(value:unknown):boolean{return isRecord(value)&&typeof value.id==="string"&&!!value.id.trim()&&(value.challengeId===undefined||typeof value.challengeId==="string")&&typeof value.categoryId==="string"&&!!value.categoryId.trim()&&typeof value.title==="string"&&typeof value.description==="string"&&Array.isArray(value.requirements)&&value.requirements.every(isValidationRule)&&(value.objectives===undefined||Array.isArray(value.objectives)&&value.objectives.every((objective:any)=>isRecord(objective)&&typeof objective.id==="string"&&Number.isInteger(objective.targetCount)&&objective.targetCount>0&&["anime","episodes"].includes(objective.unit)&&["assigned","completed"].includes(objective.scope??"assigned")&&(objective.criteria===undefined||isRuleGroup(objective.criteria))))&&Array.isArray(value.assignedAnimeIds)&&value.assignedAnimeIds.every((id:unknown)=>Number.isInteger(id)&&Number(id)>0)&&new Set(value.assignedAnimeIds).size===value.assignedAnimeIds.length&&["unassigned","in_progress","completed","pending_validation","needs_attention"].includes(value.status)&&(value.validationResults===undefined||Array.isArray(value.validationResults)&&value.validationResults.every(isValidationResult)&&new Set(value.validationResults.map((item:any)=>item.ruleId)).size===value.validationResults.length&&value.validationResults.every((item:any)=>value.requirements.some((rule:any)=>rule.id===item.ruleId)))&&(value.assignmentHistory===undefined||Array.isArray(value.assignmentHistory)&&value.assignmentHistory.every((item:any)=>isRecord(item)&&Number.isInteger(item.animeId)&&item.animeId>0&&["assigned","removed"].includes(item.action)&&typeof item.at==="string"&&!Number.isNaN(Date.parse(item.at))));}
 function isRuleTemplate(value:unknown):boolean{return isRecord(value)&&typeof value.id==="string"&&typeof value.name==="string"&&isValidationRule(value.rule)&&typeof value.createdAt==="string";}
-function isCriteriaPack(value:unknown):boolean{return isRecord(value)&&typeof value.id==="string"&&typeof value.challengeId==="string"&&typeof value.title==="string"&&typeof value.originalText==="string"&&Array.isArray(value.criteria)&&value.criteria.every((item:unknown)=>isRecord(item)&&typeof item.id==="string"&&typeof item.title==="string"&&typeof item.sourceText==="string"&&["automatic","manual","mixed"].includes(item.validationMode)&&Array.isArray(item.difficulty)&&Array.isArray(item.assignedAnimeIds)&&item.assignedAnimeIds.every((id:unknown)=>Number.isInteger(id)&&Number(id)>0)&&(item.validationResult===undefined||item.validationResult===null||isValidationResult(item.validationResult))&&Array.isArray(item.evidenceIds))&&typeof value.createdAt==="string"&&typeof value.updatedAt==="string";}
+function isCriteriaPack(value:unknown):boolean{return isRecord(value)&&typeof value.id==="string"&&typeof value.challengeId==="string"&&typeof value.title==="string"&&typeof value.originalText==="string"&&Array.isArray(value.criteria)&&value.criteria.every((item:unknown)=>isRecord(item)&&typeof item.id==="string"&&typeof item.title==="string"&&typeof item.sourceText==="string"&&["automatic","manual","mixed"].includes(item.validationMode)&&Array.isArray(item.difficulty)&&Array.isArray(item.assignedAnimeIds)&&item.assignedAnimeIds.every((id:unknown)=>Number.isInteger(id)&&Number(id)>0)&&validCandidateAnimeIds(item.candidateAnimeIds,item.assignedAnimeIds)&&(item.validationResult===undefined||item.validationResult===null||isValidationResult(item.validationResult))&&Array.isArray(item.evidenceIds))&&typeof value.createdAt==="string"&&typeof value.updatedAt==="string";}
 function isDateOverride(value:unknown):boolean{return isRecord(value)&&["startDateOriginal","finishDateOriginal","startDateEdited","finishDateEdited"].every(key=>isValidDateOnly(value[key]));}
 function isActivityEntry(value:unknown):boolean{return isRecord(value)&&typeof value.id==="string"&&(value.challengeId===undefined||typeof value.challengeId==="string")&&["mission","category","assignment","validation","backup","official","template","date","command","challenge"].includes(value.type)&&typeof value.title==="string"&&typeof value.detail==="string"&&typeof value.at==="string";}
 function isCommandProfile(value:unknown):boolean{return isRecord(value)&&typeof value.id==="string"&&typeof value.name==="string";}
@@ -275,7 +276,7 @@ export default function App() {
   useEffect(() => {
     if (!storageReady) return;
     const knownIds = new Set([...entries, ...externalEntries].map(entry => entry.node?.id).filter((id): id is number => typeof id === "number" && Number.isInteger(id)));
-    const missingIds = [...new Set(criteriaPacks.flatMap(pack => pack.criteria.flatMap(criterion => criterion.assignedAnimeIds)))]
+    const missingIds = [...new Set(criteriaPacks.flatMap(pack => pack.criteria.flatMap(criterion => [...criterion.assignedAnimeIds,...(criterion.candidateAnimeIds??[])])))]
       .filter(id => !knownIds.has(id) && !animeMetadataLookups.current.has(id));
     if (!missingIds.length) return;
     missingIds.forEach(id => animeMetadataLookups.current.add(id));
@@ -376,6 +377,7 @@ export default function App() {
           difficulty:["easy" as const],validationMode:"manual" as const,automaticRule:null,
           manualInstructions:source.detail??"",status:"completed" as const,validationResult:null,
           assignedAnimeIds:[item.animeId],
+          candidateAnimeIds:normalizeCandidateAnimeIds(oldCriterion?.candidateAnimeIds,[item.animeId]),
           notes:oldCriterion?.notes||"Completada antes de cargar el progreso en la aplicación.",
           evidenceIds:oldCriterion?.evidenceIds??[]
         };
@@ -421,6 +423,15 @@ export default function App() {
     if(!assigned){const usedElsewhere=criteriaPacks.some(otherPack=>otherPack.challengeId===pack.challengeId&&otherPack.criteria.some(otherCriterion=>!(otherPack.id===packId&&otherCriterion.id===criterionId)&&otherCriterion.assignedAnimeIds.includes(animeId)));if(usedElsewhere){setNotice("Este anime ya está asignado a otra consigna del challenge. No se puede repetir entre dificultades.");return;}}
     updateSavedCriterion(packId,criterionId,{assignedAnimeIds:assigned?criterion.assignedAnimeIds.filter(id=>id!==animeId):[...criterion.assignedAnimeIds,animeId]});
   }
+  function addCriterionCandidate(packId:string,criterionId:string,animeId:number) {
+    const criterion=criteriaPacks.find(pack=>pack.id===packId)?.criteria.find(item=>item.id===criterionId);
+    if(!criterion||!Number.isSafeInteger(animeId)||animeId<=0)return;
+    if(criterion.assignedAnimeIds.includes(animeId)){
+      setNotice("Este anime ya está asignado a la consigna.");
+      return;
+    }
+    updateSavedCriterion(packId,criterionId,{candidateAnimeIds:[...new Set([...(criterion.candidateAnimeIds??[]),animeId])]});
+  }
   function criteriaAnimeOptions(query:string) {
     const normalized=query.trim().toLowerCase();
     return [...entries,...externalEntries.filter(external=>!entries.some(entry=>entry.node?.id===external.node?.id))]
@@ -452,7 +463,12 @@ export default function App() {
     setNotice("Paquete eliminado.");
   }
   function updateSavedCriterion(packId:string,criterionId:string,patch:Partial<CriteriaPack["criteria"][number]>) {
-    setCriteriaPacks(old=>old.map(pack=>pack.id!==packId?pack:{...pack,updatedAt:new Date().toISOString(),criteria:pack.criteria.map(item=>item.id===criterionId?{...item,...patch}:item)}));
+    setCriteriaPacks(old=>old.map(pack=>pack.id!==packId?pack:{...pack,updatedAt:new Date().toISOString(),criteria:pack.criteria.map(item=>item.id===criterionId?{
+      ...item,...patch,
+      ...(patch.assignedAnimeIds&&item.candidateAnimeIds
+        ?{candidateAnimeIds:normalizeCandidateAnimeIds(patch.candidateAnimeIds??item.candidateAnimeIds,patch.assignedAnimeIds)}
+        :{})
+    }:item)}));
   }
   function confirmManualCriterion(packId:string,criterionId:string) {
     const pack=criteriaPacks.find(item=>item.id===packId);
@@ -1002,10 +1018,33 @@ export default function App() {
   <div className="criteria-anime-selected">{criterion.assignedAnimeIds.length?criterion.assignedAnimeIds.map(id=>{const anime=[...entries,...externalEntries].find(entry=>entry.node?.id===id);return <span className="criteria-anime-selected-item" key={id}><b>{anime?.node?.title??"MAL #"+id}</b><button type="button" aria-label={"Quitar "+(anime?.node?.title??id)} onClick={()=>toggleCriterionAnime(pack.id,criterion.id,id)}>×</button></span>}):<small>Todavía no hay anime asignados.</small>}</div>
   {criteriaAnimePickerOpen===pack.id+":"+criterion.id&&<div className="criteria-anime-picker-body">
     <input aria-label="Buscar anime en mi lista MAL" value={criteriaAnimeSearch[pack.id+":"+criterion.id]??""} onChange={e=>setCriteriaAnimeSearch(old=>({...old,[pack.id+":"+criterion.id]:e.target.value}))} placeholder="Buscar por título o ID MAL"/>
-    {!entries.length&&!externalEntries.length?<p className="storage-note">Todavía no hay una lista MAL cargada. Sincronizá tu lista desde la sección Importar.</p>:<div className="criteria-anime-results">{criteriaAnimeOptions(criteriaAnimeSearch[pack.id+":"+criterion.id]??"").map(entry=>{const anime=entry.node!;const checked=criterion.assignedAnimeIds.includes(anime.id);return <label key={anime.id} className={checked?"criteria-anime-option selected":"criteria-anime-option"}><input type="checkbox" checked={checked} onChange={()=>toggleCriterionAnime(pack.id,criterion.id,anime.id)}/>{anime.main_picture?.medium&&<img src={anime.main_picture.medium} alt=""/>}<span><b>{anime.title}</b><small>MAL #{anime.id} · {entry.list_status?.status??"sin estado"}</small></span></label>})}{criteriaAnimeOptions(criteriaAnimeSearch[pack.id+":"+criterion.id]??"").length===0&&<small>No encontré coincidencias.</small>}</div>}
+    {!entries.length&&!externalEntries.length?<p className="storage-note">Todavía no hay una lista MAL cargada. Sincronizá tu lista desde la sección Importar.</p>:<div className="criteria-anime-results">{criteriaAnimeOptions(criteriaAnimeSearch[pack.id+":"+criterion.id]??"").map(entry=>{const anime=entry.node!;const checked=criterion.assignedAnimeIds.includes(anime.id);return <div key={anime.id}><label className={checked?"criteria-anime-option selected":"criteria-anime-option"}><input type="checkbox" checked={checked} onChange={()=>toggleCriterionAnime(pack.id,criterion.id,anime.id)}/>{anime.main_picture?.medium&&<img src={anime.main_picture.medium} alt=""/>}<span><b>{anime.title}</b><small>MAL #{anime.id} · {entry.list_status?.status??"sin estado"}</small></span></label><button type="button" className="secondary" disabled={checked||criterion.candidateAnimeIds?.includes(anime.id)}
+      aria-label={"Guardar candidato "+anime.title} onClick={()=>addCriterionCandidate(pack.id,criterion.id,anime.id)}>Guardar candidato</button></div>})}{criteriaAnimeOptions(criteriaAnimeSearch[pack.id+":"+criterion.id]??"").length===0&&<small>No encontré coincidencias.</small>}</div>}
     <small>Podés asignar varios títulos. La selección se guarda con la consigna y se usa en la validación automática.</small>
   </div>}
   <label className="criteria-assignment-manual">O agregar IDs manualmente<input aria-label={"IDs MAL asignados a consigna "+(index+1)} value={criterion.assignedAnimeIds.join(", ")} onChange={e=>setCriterionAnimeIdsManually(pack.id,criterion.id,e.target.value)} placeholder="Ej. 30, 199, 5114"/></label>
+  <details className="detail">
+    <summary>Candidatos ({criterion.candidateAnimeIds?.length??0})</summary>
+    <small>Elegí cuáles asignar cuando quieras que cuenten para la consigna.</small>
+    <div className="criteria-anime-selected">
+      {(criterion.candidateAnimeIds??[]).map(id=>{
+        const title=animeById(id)?.title??"MAL #"+id;
+        return <span key={id} className="criteria-anime-selected-item"><b>{title}</b>
+          <button type="button" aria-label={"Asignar "+title} onClick={()=>toggleCriterionAnime(pack.id,criterion.id,id)}>Asignar</button>
+          <button type="button" aria-label={"Quitar candidato "+title} onClick={()=>updateSavedCriterion(pack.id,criterion.id,{candidateAnimeIds:criterion.candidateAnimeIds?.filter(candidate=>candidate!==id)})}>×</button>
+        </span>;
+      })}
+    </div>
+    <form className="criteria-assignment-manual" onSubmit={event=>{
+      event.preventDefault();
+      const form=event.currentTarget;
+      addCriterionCandidate(pack.id,criterion.id,Number(new FormData(form).get("candidate")));
+      form.reset();
+    }}>
+      <label>ID MAL del candidato<input aria-label={"ID MAL del candidato para "+criterion.title} name="candidate" type="number" min="1" step="1" required/></label>
+      <button type="submit" className="secondary">Guardar candidato</button>
+    </form>
+  </details>
 </div><select aria-label={"Estado de consigna "+(index+1)} value={criterion.status} onChange={e=>updateSavedCriterion(pack.id,criterion.id,{status:e.target.value as CriteriaPack["criteria"][number]["status"]})}><option value="not_started">Sin empezar</option><option value="in_progress">En progreso</option><option value="completed">Completada</option><option value="pending_validation">Pendiente de validar</option></select><input aria-label={"Notas de consigna "+(index+1)} value={criterion.notes} onChange={e=>updateSavedCriterion(pack.id,criterion.id,{notes:e.target.value})} placeholder="Notas"/><button type="button" className="comment-button danger" onClick={()=>retireSavedCriterion(pack.id,criterion.id)}>Retirar consigna</button><CriterionSettingsEditor criterion={criterion} onChange={patch=>updateSavedCriterion(pack.id,criterion.id,patch)}/>{criterion.validationMode!=="manual"&&<div className="criteria-validation-actions"><button className="secondary" onClick={()=>evaluateSavedCriterion(pack.id,criterion.id)} disabled={loading}>Comprobar con MAL</button>{criterion.validationMode==="mixed"&&(criterion.validationResult?.manualConfirmed||criterion.validationResult?.message?.includes("Falta la confirmación manual"))&&<button className="secondary" onClick={()=>evaluateSavedCriterion(pack.id,criterion.id,!(criterion.validationResult?.manualConfirmed??false))}>{criterion.validationResult?.manualConfirmed?"Reabrir revisión manual":"Confirmar revisión manual"}</button>}{criterion.validationResult&&<small className={"criteria-result "+criterion.validationResult.status}>{criterion.validationResult.status==="passed"?"Cumplida":criterion.validationResult.status==="failed"?"No cumple":criterion.validationResult.status==="pending"?"Pendiente":"Revisar"} · {criterion.validationResult.message}</small>}</div>}{criterion.validationMode==="manual"&&<div className="criteria-validation-actions"><button className="secondary" onClick={()=>confirmManualCriterion(pack.id,criterion.id)}>{criterion.validationResult?.manualConfirmed?"Reabrir validación manual":"Confirmar validación manual"}</button></div>}{criterion.validationMode!=="automatic"&&criterion.manualInstructions&&<small className="storage-note">{criterion.manualInstructions}</small>}</div></div>}</div>)}</div>{pack.criteria.some(item=>item.retired)&&<details className="criteria-retired-history"><summary>Historial · {pack.criteria.filter(item=>item.retired).length} consignas retiradas</summary>{pack.criteria.filter(item=>item.retired).map(item=><div className="criteria-retired-row" key={item.id}><span><b>{item.title}</b><small>{item.assignedAnimeIds.length} anime asignados · {item.status}</small></span><button type="button" className="secondary" onClick={()=>updateSavedCriterion(pack.id,item.id,{retired:false})}>Restaurar</button></div>)}</details>}</details>}):<p className="storage-note">Todavía no hay paquetes importados. La lista oficial no se completa automáticamente.</p>}
           {criteriaDifficultyDraft==="easy"&&(()=>{const imported=[{criterionId:1,animeId:633},{criterionId:2,animeId:160},{criterionId:3,animeId:43},{criterionId:4,animeId:164},{criterionId:5,animeId:404},{criterionId:6,animeId:207},{criterionId:32,animeId:666},{criterionId:33,animeId:33},{criterionId:34,animeId:1674},{criterionId:37,animeId:81},{criterionId:38,animeId:975},{criterionId:46,animeId:1777},{criterionId:47,animeId:320},{criterionId:48,animeId:155},{criterionId:50,animeId:201}];const pack=criteriaPacks.find(item=>item.challengeId===activeChallengeId&&item.title==="90's Decade — Easy");const loaded=imported.every(item=>pack?.criteria.some(criterion=>criterion.id==="90s-"+item.criterionId&&criterion.assignedAnimeIds.includes(item.animeId)&&criterion.status==="completed"));return <div className="criteria-pack-actions"><button type="button" className="secondary" onClick={importCompletedNinetiesEasy} disabled={loaded}>{loaded?"✓ Easy ya cargado (15/15)":"＋ Cargar mis 15 Easy completados"}</button><small>{loaded?"Las 15 consignas y sus anime ya están guardados. No hace falta volver a cargarlos.":"Importa tus 15 consignas y sus IDs de MAL. No modifica tu Anime List."}</small></div>})()}
           <p className="storage-note">Estás editando el paquete <b>90's Decade — {criteriaDifficultyDraft==="easy"?"Easy":criteriaDifficultyDraft==="medium"?"Medium":"Hard"}</b>. Los anime asignados a otro paquete quedan bloqueados para evitar repeticiones.</p>
