@@ -1,0 +1,8 @@
+.ask-inbox .feed-post-content { min-width: 0; width: 100%; }
+.ask-inbox .ask-answer { display: block; box-sizing: border-box; width: 100%; min-height: 140px; resize: vertical; padding: 14px; margin: 12px 0; background: #17151d; color: #f1edf5; border: 1px solid #51435f; border-radius: 10px; font: inherit; line-height: 1.5; }
+.ask-inbox .ask-answer:focus { outline: 2px solid #a575d9; outline-offset: 2px; }
+.ask-inbox .ask-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.ask-inbox .ask-actions button { font: inherit; font-weight: 600; padding: 10px 16px; border-radius: 8px; cursor: pointer; min-height: 42px; }
+.ask-inbox .ask-publish { background: #a575d9; color: #17101f; border: 1px solid #a575d9; }
+.ask-inbox .ask-archive { background: transparent; color: #c8bfd2; border: 1px solid #51435f; }
+.ask-inbox .ask-actions button:disabled { opacity: .45; cursor: not-allowed; }
