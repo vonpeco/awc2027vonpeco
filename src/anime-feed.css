@@ -65,3 +65,7 @@
 .feed-emoji-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(34px,1fr));gap:3px;max-height:190px;overflow-y:auto}
 .feed-emoji-grid button{font-size:22px;line-height:1.3;padding:4px 0;border:0;border-radius:6px;background:transparent;cursor:pointer;color:inherit}
 .feed-emoji-grid button:hover,.feed-emoji-grid button:focus-visible{background:#392b49;outline:1px solid #a575d9}
+
+.feed-post-actions .feed-like{display:inline-flex;align-items:center;gap:5px;color:#a99db9;background:transparent;border:0;padding:5px;cursor:pointer}
+.feed-like svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6}
+.feed-post-actions .feed-like.liked{color:#a575d9}.feed-like.liked svg{fill:currentColor}
