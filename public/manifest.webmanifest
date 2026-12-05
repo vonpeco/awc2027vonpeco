@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "VonPeco Challenges",
+  "short_name": "Challenges",
+  "description": "Tu espacio personal para organizar desafíos de anime.",
+  "lang": "es-AR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0d0c12",
+  "theme_color": "#0d0c12",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

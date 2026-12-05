@@ -1,153 +1,18 @@
 <!doctype html>
 <html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Anime Watching Challenge 2027</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;600;800&display=swap" rel="stylesheet">
-<style>
-:root{--bg:#fbfaff;--ink:#17141f;--mut:#6d6783;--line:#e3def2;--edge:#17141f;--acc:#7c4dff;--ok:#1fa97a;--warn:#e89a1c;--card:#fff}
-@media (prefers-color-scheme:dark){:root{--bg:#000;--ink:#f4f1ff;--mut:#a39cc4;--line:#2a2540;--edge:#fff;--acc:#9b7bff;--ok:#34d3a0;--warn:#f5b14a;--card:#0e0c16}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:'Work Sans',system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.4}
-#app{max-width:860px;margin:0 auto;padding:22px 16px 60px}
-h1{margin:0;font-size:clamp(1.6rem,6vw,2.4rem);font-weight:800}
-.sub{color:var(--mut);margin:2px 0 0}
-.big{display:flex;align-items:center;gap:14px;margin:16px 0 6px}
-.big b{font-size:2rem;font-weight:800;min-width:78px}
-.track{flex:1;height:10px;border-radius:99px;background:var(--line);overflow:hidden}
-.fill{height:100%;width:0;background:var(--acc);transition:width .4s}
-.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--mut);font-size:.85rem}
-.status{color:var(--mut);font-size:.82rem;margin:10px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.status.err{color:#ff6b8a}
-button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 12px;font:inherit;font-size:.82rem;cursor:pointer}
-.sec{margin:26px 0}
-.sec h2{font-size:1.1rem;font-weight:600;margin:0 0 10px;display:flex;gap:10px;align-items:baseline}
-.sec h2 small{color:var(--mut);font-weight:400;font-size:.8rem}
-.tiles{display:flex;flex-wrap:wrap;gap:10px}
-.tiles a{display:block;color:inherit;text-decoration:none}
-.tile{position:relative;width:92px;aspect-ratio:5/7;border:1px solid var(--edge);background:var(--card);overflow:hidden}
-.tile img{width:100%;height:100%;object-fit:cover;display:block}
-.tile.p img{filter:grayscale(1) brightness(.45)}
-.tile.w{outline:2px solid var(--warn);outline-offset:1px}
-.ph{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px;font-size:.72rem;color:var(--mut);border:1px dashed var(--mut)}
-.ck{position:absolute;right:3px;bottom:3px;background:var(--ok);color:#fff;border-radius:50%;width:20px;height:20px;font-size:.75rem;display:flex;align-items:center;justify-content:center;font-weight:700}
-</style>
-</head>
-<body>
-<div id="app"></div>
-<script>
-/* ===================== EDITA SOLO ESTE BLOQUE =====================
-   workerUrl: URL del Cloudflare Worker que configuraremos.
-   items: IDs de MAL (recomendado) o títulos exactos.
-   Cada sección agrupa las misiones del challenge.
-*/
-const CONFIG = {
-  user: "VonPeco",
-  title: "Anime Watching Challenge 2027",
-  subtitle: "Mi progreso en MyAnimeList",
-  workerUrl: "https://mal-awc2027.madcapsoru.workers.dev",
-  sections: [
-    { name: "Sección de ejemplo", items: [5114, 9253] }
-    // { name: "Soda", items: [ ... ] },
-    // { name: "Gyoza", items: [ ... ] },
-  ]
-};
-/* ================================================================ */
-
-const $ = s => document.querySelector(s);
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const h = (t, p = {}, ...k) => { const e = document.createElement(t); for (const [a, v] of Object.entries(p)) { if (a === 'class') e.className = v; else if (a === 'text') e.textContent = v; else if (a.startsWith('on')) e.addEventListener(a.slice(2), v); else e.setAttribute(a, v) } e.append(...k.filter(x => x != null)); return e };
-const user = new URLSearchParams(location.search).get('user') || CONFIG.user;
-const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} } };
-function apiUrl(path) {
-  if (!CONFIG.workerUrl || CONFIG.workerUrl.includes("PEGAR_AQUI")) throw new Error("Falta configurar la URL del Cloudflare Worker.");
-  return CONFIG.workerUrl.replace(/\/$/, "") + path;
-}
-async function api(path) {
-  const r = await fetch(apiUrl(path));
-  const body = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(body.error || ("Error HTTP " + r.status));
-  return body;
-}
-function norm(node, status) {
-  const img = node.main_picture?.large || node.main_picture?.medium || "";
-  return { id: node.id, title: node.title || "", img, s: status === "completed" ? "c" : status === "watching" ? "w" : "p" };
-}
-async function loadList() {
-  const cached = store.get("awc-mal-list");
-  if (cached && cached.user === user && Date.now() - cached.t < 10 * 60e3) return cached.data;
-  const out = []; let offset = 0;
-  while (true) {
-    const j = await api("/api/animelist?user=" + encodeURIComponent(user) + "&offset=" + offset);
-    const entries = j.data || [];
-    out.push(...entries.map(e => norm(e.node, e.list_status?.status)));
-    if (!j.paging?.next || !entries.length) break;
-    offset += entries.length;
-  }
-  store.set("awc-mal-list", { user, t: Date.now(), data: out });
-  return out;
-}
-async function lookup(item) {
-  const key = "awc-mal-item-" + item, cached = store.get(key);
-  if (cached) return cached;
-  const j = typeof item === "number"
-    ? await api("/api/anime/" + item)
-    : await api("/api/search?q=" + encodeURIComponent(item));
-  const node = j.data?.node || j.data?.[0]?.node || j.data?.[0] || j.data;
-  const result = node?.id ? norm(node, "plan_to_watch") : { id: null, title: String(item), img: "", s: "p" };
-  store.set(key, result);
-  return result;
-}
-function tile(x) {
-  const t = h("div", { class: "tile " + x.s, title: x.title });
-  t.append(x.img && x.img.startsWith("https://") ? h("img", { src: x.img, alt: x.title, loading: "lazy", referrerpolicy: "no-referrer" }) : h("div", { class: "ph", text: x.title || "?" }));
-  if (x.s === "c") t.append(h("span", { class: "ck", text: "✓" }));
-  return x.id ? h("a", { href: "https://myanimelist.net/anime/" + x.id, target: "_blank", rel: "noopener" }, t) : t;
-}
-function paint(data, note, isErr) {
-  const app = $("#app"); app.replaceChildren();
-  const all = data.flatMap(s => s.items), n = all.length, c = all.filter(x => x.s === "c").length, w = all.filter(x => x.s === "w").length;
-  const pct = n ? Math.round(c / n * 100) : 0;
-  app.append(h("h1", { text: CONFIG.title }), h("p", { class: "sub", text: CONFIG.subtitle }),
-    h("div", { class: "big" }, h("b", { text: pct + "%" }), h("div", { class: "track" }, h("div", { class: "fill", style: "width:" + pct + "%" }))),
-    h("div", { class: "legend" }, h("span", { text: c + " de " + n + " completados" }), h("span", { text: w + " viendo" }), h("span", { text: (n - c - w) + " pendientes" })),
-    h("div", { class: "status" + (isErr ? " err" : "") }, h("span", { text: note }),
-      h("button", { text: "Actualizar", onclick: () => { localStorage.removeItem("awc-mal-list"); init() } })));
-  data.forEach(s => {
-    const done = s.items.filter(x => x.s === "c").length;
-    app.append(h("section", { class: "sec" }, h("h2", { text: s.name }, h("small", { text: done + "/" + s.items.length })), h("div", { class: "tiles" }, ...s.items.map(tile))));
-  });
-}
-async function init() {
-  const skeleton = CONFIG.sections.map(s => ({ name: s.name, items: s.items.map(i => ({ id: typeof i === "number" ? i : null, title: String(i), img: "", s: "p" })) }));
-  paint(skeleton, "Conectando con MyAnimeList…");
-  try {
-    if (!user) throw new Error("No se indicó un usuario de MAL.");
-    const list = await loadList();
-    const byId = new Map(list.map(e => [e.id, e])), byTitle = new Map();
-    list.forEach(e => byTitle.set(e.title.toLowerCase(), e));
-    const data = [];
-    for (const sec of CONFIG.sections) {
-      const items = [];
-      for (const item of sec.items) {
-        let entry = typeof item === "number" ? byId.get(item) : byTitle.get(String(item).toLowerCase());
-        if (!entry) {
-          try { entry = await lookup(item); }
-          catch (err) { entry = { id: typeof item === "number" ? item : null, title: String(item), img: "", s: "p" }; }
-        }
-        items.push(entry);
-      }
-      data.push({ name: sec.name, items });
-      paint(data.concat(skeleton.slice(data.length)), "Cargando misiones…");
-    }
-    paint(data, "Lista de " + user + " · actualizada " + new Date().toLocaleString("es"));
-  } catch (err) {
-    paint(skeleton, "No se pudo cargar: " + err.message, true);
-  }
-}
-init();
-</script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0d0c12" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <meta name="description" content="VonPeco Challenges — organizá tus desafíos de anime" />
+    <title>VonPeco Challenges</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>
