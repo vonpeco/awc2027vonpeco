@@ -221,25 +221,157 @@ async function handleAsk(request, env, url, origin) {
 }
 
 
-async function handleMedia(request, env, url, origin) {
-  if(request.method!=="POST" || !isAllowedOrigin(origin)) return json({error:"No autorizado"},403,origin);
-  if(!env.AWC_DB || !env.CLOUDINARY_CLOUD_NAME || !env.CLOUDINARY_API_KEY || !env.CLOUDINARY_API_SECRET) return json({error:"Multimedia no configurada"},503,origin);
-  const id=url.searchParams.get("id")||"";
-  if(!/^[a-f0-9]{32}$/.test(id)) return json({error:"No autorizado"},403,origin);
-  // Bound request size before parsing; the initial endpoint only checks credentials.
-  const reader=request.body?.getReader();
+const MEDIA_ID = /^feed\/[a-f0-9]{32}\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+const IMAGE_TYPES = {jpg:"image/jpeg",png:"image/png",gif:"image/gif",webp:"image/webp"};
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MEDIA_WINDOW_MS = 60000;
+
+async function cloudinarySignature(params, secret) {
+  const message = new URLSearchParams(params);
+  message.sort();
+  const raw = [...message].map(([key,value]) => key+"="+value).join("&");
+  return bytesToHex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(raw+secret))));
+}
+
+async function serveImage(env, mediaId, format, origin) {
+  const params = {
+    public_id:mediaId, format, type:"authenticated",
+    timestamp:String(Math.floor(Date.now()/1000)),
+    expires_at:String(Math.floor(Date.now()/1000)+60)
+  };
+  const signature = await cloudinarySignature(params,env.CLOUDINARY_API_SECRET);
+  const query = new URLSearchParams({...params,api_key:env.CLOUDINARY_API_KEY,signature});
+  const response = await fetch("https://api.cloudinary.com/v1_1/"+env.CLOUDINARY_CLOUD_NAME+"/image/download?"+query,{redirect:"manual"});
+  const contentType = response.headers.get("Content-Type")?.split(";")[0];
+  if(!response.ok || contentType!==IMAGE_TYPES[format]) {
+    await response.body?.cancel();
+    return json({error:"Imagen no disponible"},502,origin);
+  }
+  return new Response(response.body,{headers:{
+    ...cors(origin),"Content-Type":contentType,"Cache-Control":"no-store",
+    "X-Content-Type-Options":"nosniff"
+  }});
+}
+
+async function handlePublicMedia(env, url, origin) {
+  const slug = url.searchParams.get("slug") || "";
+  const postId = url.searchParams.get("post") || "";
+  if(!/^[a-z0-9-]{3,48}$/.test(slug) || !postId || postId.length>128) {
+    return json({error:"Solicitud inválida"},400,origin);
+  }
+  const row = await env.AWC_DB.prepare("SELECT workspace_id,payload FROM awc_publications WHERE slug=?").bind(slug).first();
+  const post = row && JSON.parse(row.payload).feedPosts?.find(p=>p.id===postId && p.visibility!=="private" && p.draft!==true);
+  const media = post?.media;
+  if(media?.kind!=="cloudinary" || !validMediaReference(media,row.workspace_id) ||
+     url.searchParams.get("media")!==media.mediaId) return json({error:"Imagen no disponible"},404,origin);
+  return serveImage(env,media.mediaId,media.format,origin);
+}
+
+function validMediaReference(media, workspace) {
+  return typeof media?.mediaId==="string" && MEDIA_ID.test(media.mediaId) &&
+    media.mediaId.startsWith("feed/"+workspace+"/") && Object.hasOwn(IMAGE_TYPES,media.format);
+}
+
+async function readMediaRequest(request, origin) {
+  const reader = request.body?.getReader();
   if(!reader) return json({error:"Solicitud inválida"},400,origin);
-  let raw="", size=0; const decoder=new TextDecoder();
-  while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>4096){await reader.cancel();return json({error:"Solicitud demasiado grande"},413,origin)}raw+=decoder.decode(value,{stream:true})}
-  raw+=decoder.decode();
-  let body;try{body=JSON.parse(raw)}catch{return json({error:"JSON inválido"},400,origin)}
-  const {action,updatedAt,auth}=body||{};
-  if(action!=="check" || typeof updatedAt!=="string" || !Number.isFinite(Date.parse(updatedAt)) || Math.abs(Date.now()-Date.parse(updatedAt))>60000) return json({error:"No autorizado"},403,origin);
-  const owner=await env.AWC_DB.prepare("SELECT auth_key FROM awc_workspaces WHERE id = ?").bind(id).first();
-  if(!owner || !safeEqual(auth,await signUpdate(owner.auth_key,0,updatedAt,"media:"+id,JSON.stringify({action})))) return json({error:"No autorizado"},403,origin);
-  const cloud=env.CLOUDINARY_CLOUD_NAME;
-  if(!/^[a-zA-Z0-9_-]+$/.test(cloud)) return json({error:"Configuración inválida"},503,origin);
-  const response=await fetch("https://api.cloudinary.com/v1_1/"+cloud+"/ping",{headers:{Authorization:"Basic "+btoa(env.CLOUDINARY_API_KEY+":"+env.CLOUDINARY_API_SECRET)},redirect:"error"});
+  const decoder = new TextDecoder();
+  let raw = "", size = 0;
+  while(true) {
+    const {done,value} = await reader.read();
+    if(done) break;
+    size += value.byteLength;
+    if(size>7000000) {
+      await reader.cancel();
+      return json({error:"Solicitud demasiado grande"},413,origin);
+    }
+    raw += decoder.decode(value,{stream:true});
+  }
+  try { return JSON.parse(raw+decoder.decode()); }
+  catch { return json({error:"JSON inválido"},400,origin); }
+}
+
+function detectImageFormat(bytes) {
+  const ascii = (start,end) => String.fromCharCode(...bytes.slice(start,end));
+  if(bytes[0]===255 && bytes[1]===216 && bytes[2]===255) return "jpg";
+  if(bytes[0]===137 && ascii(1,8)==="PNG\r\n\x1a\n") return "png";
+  if(["GIF87a","GIF89a"].includes(ascii(0,6))) return "gif";
+  if(ascii(0,4)==="RIFF" && ascii(8,12)==="WEBP") return "webp";
+  return null;
+}
+
+async function uploadImage(env, id, nonce, data, origin) {
+  if(typeof data!=="string" || data.length>Math.ceil(MAX_IMAGE_BYTES/3)*4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) {
+    return json({error:"Imagen inválida"},400,origin);
+  }
+  let decoded;
+  try { decoded = atob(data); }
+  catch { return json({error:"Imagen inválida"},400,origin); }
+  if(decoded.length>MAX_IMAGE_BYTES) return json({error:"Imagen demasiado grande"},413,origin);
+  const bytes = Uint8Array.from(decoded,c=>c.charCodeAt(0));
+  const format = detectImageFormat(bytes);
+  if(!format) return json({error:"Formato no admitido"},400,origin);
+
+  const now = Date.now();
+  const cutoff = now-86400000;
+  await env.AWC_DB.prepare("DELETE FROM feed_media_uploads WHERE attempted_at<=?").bind(cutoff).run();
+  const reservation = await env.AWC_DB.prepare(
+    "INSERT INTO feed_media_uploads(workspace_id,nonce,attempted_at) SELECT ?,?,? WHERE (SELECT COUNT(*) FROM feed_media_uploads WHERE workspace_id=? AND attempted_at>?)<20 AND (SELECT COUNT(*) FROM feed_media_uploads WHERE attempted_at>?)<40 ON CONFLICT(workspace_id,nonce) DO NOTHING RETURNING nonce"
+  ).bind(id,nonce,now,id,cutoff,cutoff).first();
+  if(!reservation) return json({error:"La solicitud ya fue usada o se alcanzó el límite de subidas cada 24 horas."},429,origin);
+
+  const publicId = "feed/"+id+"/"+crypto.randomUUID();
+  const params = {
+    allowed_formats:"jpg,png,gif,webp",overwrite:"false",public_id:publicId,
+    timestamp:String(Math.floor(now/1000)),type:"authenticated"
+  };
+  const signature = await cloudinarySignature(params,env.CLOUDINARY_API_SECRET);
+  const form = new FormData();
+  form.append("file",new Blob([bytes],{type:IMAGE_TYPES[format]}),"image."+format);
+  for(const [name,value] of Object.entries({...params,api_key:env.CLOUDINARY_API_KEY,signature})) form.append(name,value);
+  const uploaded = await fetch("https://api.cloudinary.com/v1_1/"+env.CLOUDINARY_CLOUD_NAME+"/image/upload",{method:"POST",body:form,redirect:"manual"});
+  if(!uploaded.ok) {
+    await uploaded.body?.cancel();
+    return json({error:"No se pudo subir la imagen"},502,origin);
+  }
+  const asset = await uploaded.json();
+  if(asset.type!=="authenticated" || asset.resource_type!=="image" || asset.public_id!==publicId ||
+     asset.format!==format) return json({error:"Respuesta multimedia inválida"},502,origin);
+  return json({kind:"cloudinary",mediaId:publicId,format},201,origin);
+}
+
+async function handleMedia(request, env, url, origin) {
+  if(!env.AWC_DB || !/^[a-zA-Z0-9_-]+$/.test(env.CLOUDINARY_CLOUD_NAME||"") ||
+     !env.CLOUDINARY_API_KEY || !env.CLOUDINARY_API_SECRET) return json({error:"Multimedia no configurada"},503,origin);
+  if(request.method==="GET") return handlePublicMedia(env,url,origin);
+  if(request.method!=="POST" || !isAllowedOrigin(origin)) return json({error:"No autorizado"},403,origin);
+  const id = url.searchParams.get("id") || "";
+  if(!/^[a-f0-9]{32}$/.test(id)) return json({error:"No autorizado"},403,origin);
+
+  const body = await readMediaRequest(request,origin);
+  if(body instanceof Response) return body;
+  const {action,updatedAt,auth,data,nonce} = body || {};
+  if(!["check","upload","read"].includes(action) || typeof updatedAt!=="string" ||
+     !Number.isFinite(Date.parse(updatedAt)) || Math.abs(Date.now()-Date.parse(updatedAt))>MEDIA_WINDOW_MS) {
+    return json({error:"No autorizado"},403,origin);
+  }
+  const owner = await env.AWC_DB.prepare("SELECT auth_key FROM awc_workspaces WHERE id=?").bind(id).first();
+  const signed = action==="check"?{action}:action==="upload"?{action,data,nonce}:{action,data};
+  if(!owner || !safeEqual(auth,await signUpdate(owner.auth_key,0,updatedAt,"media:"+id,JSON.stringify(signed)))) {
+    return json({error:"No autorizado"},403,origin);
+  }
+  if(action==="read") {
+    if(!validMediaReference(data,id)) return json({error:"Imagen no disponible"},404,origin);
+    return serveImage(env,data.mediaId,data.format,origin);
+  }
+  if(action==="upload") {
+    if(typeof nonce!=="string" || !/^[a-f0-9]{32}$/.test(nonce)) return json({error:"Solicitud inválida"},400,origin);
+    return uploadImage(env,id,nonce,data,origin);
+  }
+  const response = await fetch("https://api.cloudinary.com/v1_1/"+env.CLOUDINARY_CLOUD_NAME+"/ping",{
+    headers:{Authorization:"Basic "+btoa(env.CLOUDINARY_API_KEY+":"+env.CLOUDINARY_API_SECRET)},redirect:"manual"
+  });
+  await response.body?.cancel();
   return json(response.ok?{ok:true}:{error:"Cloudinary no disponible"},response.ok?200:502,origin);
 }
 
