@@ -125,6 +125,7 @@ export default {
       endpoint = new URL(MAL_API + "/users/" + encodeURIComponent(user) + "/animelist");
       endpoint.searchParams.set("fields", "list_status," + ANIME_METADATA_FIELDS);
       endpoint.searchParams.set("limit", "1000");
+      endpoint.searchParams.set("nsfw", "true");
       endpoint.searchParams.set("offset", String(offset));
     } else if (/^\/api\/anime\/\d+$/.test(incoming.pathname)) {
       const id = incoming.pathname.split("/").pop();
