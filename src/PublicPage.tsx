@@ -71,8 +71,14 @@ export default function PublicPage() {
   const criteria = useMemo(() => (challenge?.categories || []).flatMap(category =>
     category.criteria.map(criterion => ({ ...criterion, categoryId: category.id, categoryName: category.name }))
   ), [challenge]);
-  const currentCategory=challenge?.categories.find(c=>c.id===selectedCategory)??challenge?.categories[0];
-  const visibleCriteria = criteria.filter(item => item.categoryId===currentCategory?.id && (selectedDifficulty === "all" || item.status === selectedDifficulty));
+  const categoryParts = (name: string) => {
+    const parts = name.split(" · ");
+    const match = parts[0].match(/^MINI-GAME\s*#\d+\s*:\s*(.+)$/i);
+    return { tab: match ? match[1].trim() : parts[0], section: match ? parts.slice(1).join(" · ") || match[1].trim() : name };
+  };
+  const tabs = [...new Set((challenge?.categories ?? []).map(c => categoryParts(c.name).tab))];
+  const currentTab = tabs.includes(selectedCategory) ? selectedCategory : tabs[0];
+  const visibleCriteria = criteria.filter(item => categoryParts(item.categoryName).tab===currentTab && (selectedDifficulty === "all" || item.status === selectedDifficulty));
   const completed = criteria.filter(item => item.status === "completed").length;
   const started = criteria.filter(item => item.status === "in_progress").length;
   const pending = criteria.filter(item => item.status === "pending_validation").length;
@@ -103,7 +109,7 @@ export default function PublicPage() {
         <article className="public-stat"><span className="public-stat-label">ANIME ASSIGNED</span><strong>{assigned}</strong><small>in this challenge</small></article>
       </section>
 
-      {(challenge.categories.length>1)&&<nav className="public-challenge-tabs" aria-label="Categorías">{challenge.categories.map(category=><button key={category.id} type="button" aria-pressed={currentCategory?.id===category.id} className={currentCategory?.id===category.id?"active":""} onClick={()=>setSelectedCategory(category.id)}>{category.name.split(":")[0]} · {category.criteria.filter(c=>c.status==="completed").length}/{category.criteria.length}</button>)}</nav>}
+      {tabs.length>1&&<nav className="public-challenge-tabs" aria-label="Categorías">{tabs.map(tab=>{const items=criteria.filter(c=>categoryParts(c.categoryName).tab===tab);return <button key={tab} type="button" aria-pressed={currentTab===tab} className={currentTab===tab?"active":""} onClick={()=>setSelectedCategory(tab)}>{tab} · {items.filter(c=>c.status==="completed").length}/{items.length}</button>})}</nav>}
       <div className="public-list-heading"><div><p className="public-section-kicker">THE LINEUP</p></div><span>{visibleCriteria.length} SHOWN</span></div>
       <div className="public-filters" aria-label="Filtrar estado">
         {[["all", "Todas"], ["not_started", "Sin empezar"], ["in_progress", "Empezadas"], ["completed", "Finalizadas"], ["pending_validation", "Pendientes"]].map(([value, label]) =>
@@ -115,7 +121,7 @@ export default function PublicPage() {
         const items = visibleCriteria.filter(item => item.categoryId === category.id);
         if (!items.length) return null;
         return <section className="public-category" key={category.id}>
-          <div className="public-category-heading"><h3>{category.name.includes(":")?category.name.slice(category.name.indexOf(":")+1).trim():category.name}</h3><span>{items.length} CRITERIA</span></div>
+          <div className="public-category-heading"><h3>{categoryParts(category.name).section}</h3><span>{items.length} CRITERIA</span></div>
           <div className="public-grid">
             {items.map(item => <article className="public-item" key={item.id}>
               <div className="public-poster">
